@@ -42,7 +42,8 @@
     { "name": "7\" Single", "speed": "45 RPM", "description": "Petit format (17cm)" },
     { "name": "10\" EP", "speed": "33/45 RPM", "description": "Format intermédiaire (25cm)" },
     { "name": "12\" Maxi", "speed": "45 RPM", "description": "Grand format, souvent pour les clubs" },
-    { "name": "10\" 78 RPM", "speed": "78 RPM", "description": "Vieux disques en gomme-laque (Shellac)" }
+    { "name": "10\" 78 RPM", "speed": "78 RPM", "description": "Vieux disques en gomme-laque (Shellac)" },
+    { "name": "CD", "description": "Disque compact (12 cm)" }
   ],
   "albums": [
     {

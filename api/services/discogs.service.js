@@ -24,25 +24,28 @@ const EDITION_COLORS = [
 ];
 
 const GENERIC_FORMAT_WORDS = new Set([
-  "vinyl", "lp", "album", "single", "ep", "maxi", "maxi-single", "stereo",
+  "vinyl", "cd", "compact disc", "lp", "album", "single", "ep", "maxi", "maxi-single", "stereo",
   "mono", "12\"", "10\"", "7\"", "33 ⅓ rpm", "45 rpm", "78 rpm",
 ]);
 
-const buildEdition = (release) => {
-  const vinylFormat =
-    (release.formats || []).find((format) => /vinyl/i.test(format.name || "")) ||
-    release.formats?.[0] ||
+export const buildEdition = (release) => {
+  const formats = release.formats || [];
+  const releaseFormat =
+    formats.find((format) => /vinyl/i.test(format.name || "")) ||
+    formats.find((format) => /\bcd\b|compact disc/i.test(format.name || "")) ||
+    formats[0] ||
     {};
-  const descriptions = vinylFormat.descriptions || [];
-  const haystack = [vinylFormat.text, ...descriptions]
+  const descriptions = releaseFormat.descriptions || [];
+  const haystack = [releaseFormat.text, ...descriptions]
     .filter(Boolean)
     .join(" ")
     .toLowerCase();
 
-  const color = EDITION_COLORS.find((word) =>
-    new RegExp(`\\b${word}\\b`).test(haystack),
-  );
-  const editionDetails = [vinylFormat.text, ...descriptions]
+  const isCd = /\bcd\b|compact disc/i.test(releaseFormat.name || "");
+  const color = isCd
+    ? undefined
+    : EDITION_COLORS.find((word) => new RegExp(`\\b${word}\\b`).test(haystack));
+  const editionDetails = [releaseFormat.text, ...descriptions]
     .filter(Boolean)
     .filter((detail) => !GENERIC_FORMAT_WORDS.has(detail.toLowerCase()))
     .filter(

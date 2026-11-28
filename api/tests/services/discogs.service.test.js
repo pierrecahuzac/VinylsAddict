@@ -1,7 +1,23 @@
 import { describe, it, expect } from 'vitest';
-import { DiscogsService } from '../../services/discogs.service.js';
+import { DiscogsService, buildEdition } from '../../services/discogs.service.js';
 
 describe('DiscogsService', () => {
+  it('construit une édition CD sans couleur de vinyle', () => {
+    const edition = buildEdition({
+      id: 123,
+      formats: [{ name: 'CD', descriptions: ['Album', 'Compilation'] }],
+      labels: [{ name: 'Exemple Records', catno: 'EX-001' }],
+      year: 2020,
+      country: 'FR',
+    });
+
+    expect(edition.color).toBe('');
+    expect(edition.edition).toContain('Compilation');
+    expect(edition.edition).not.toContain('CD');
+    expect(edition.label).toBe('Exemple Records');
+    expect(edition.catno).toBe('EX-001');
+  });
+
   it('recherche des albums sur Discogs', async () => {
     // Si pas de token ou test hors ligne, on peut soit skipper soit tester si l'appel fonctionne
     if (!process.env.DISCOGS_TOKEN) {

@@ -1,4 +1,5 @@
 import { AlbumService } from "../services/album.service.js";
+import { FormatService } from "../services/format.service.js";
 
 const AlbumController = {
   getOneAlbum: async (req, res) => {
@@ -66,6 +67,10 @@ const AlbumController = {
 
       if (!title || !artist || !formatId) {
         return res.status(400).json({ message: "title, artist et formatId sont requis." });
+      }
+      const format = await FormatService.getById(String(formatId));
+      if (!format) {
+        return res.status(400).json({ message: "formatId invalide." });
       }
       const parsedYear = year ? Number(year) : null;
       const parsedDiskNumber = diskNumber || diskCount ? Number(diskNumber || diskCount) : null;

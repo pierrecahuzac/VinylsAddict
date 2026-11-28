@@ -13,6 +13,7 @@ vi.mock('../../database/prismaClient.js', () => ({
       delete: vi.fn(),
     },
     user: { findUnique: vi.fn() },
+    format: { findUnique: vi.fn() },
     $transaction: vi.fn(),
   },
 }));
@@ -25,6 +26,7 @@ describe('AlbumController', () => {
     req = { params: {}, query: {}, body: {}, cookies: {} };
     res = { status: vi.fn().mockReturnThis(), json: vi.fn() };
     vi.clearAllMocks();
+    prisma.format.findUnique.mockResolvedValue({ id: "f1", name: "CD" });
   });
 
   it('getAllAlbums returns 200 with albums', async () => {
@@ -41,6 +43,15 @@ describe('AlbumController', () => {
     req.body = { artist: 'A', formatId: 'f1' };
     await AlbumController.create(req, res);
     expect(res.status).toHaveBeenCalledWith(400);
+  });
+
+  it('create returns 400 if formatId does not exist', async () => {
+    req.userId = 'u1';
+    req.body = { title: 'T', artist: 'A', formatId: 'unknown' };
+    prisma.format.findUnique.mockResolvedValueOnce(null);
+    await AlbumController.create(req, res);
+    expect(res.status).toHaveBeenCalledWith(400);
+    expect(res.json).toHaveBeenCalledWith({ message: 'formatId invalide.' });
   });
 
   it('create returns 400 if year is not numeric', async () => {

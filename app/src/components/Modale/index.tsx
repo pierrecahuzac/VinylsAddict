@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/no-explicit-any -- Les réponses Discogs et l'état du formulaire sont hétérogènes et non typées. */
 import { useState, type ChangeEvent } from "react";
 import type { ModaleProps } from "../../types/modale";
 import type { MetadataItem } from "../../types/album";
@@ -38,13 +39,27 @@ const COLOR_WORDS = [
   "translucent", "opaque", "turquoise", "violet", "maroon", "beige", "cream",
 ];
 
-const getDiscogsVinylFormat = (release: any) =>
+const isCdName = (value: string) =>
+  /\bcd\b|compact disc/.test(normalize(value || ""));
+
+const isDiscogsCd = (release: any) =>
+  (release.formats || []).some((format: any) => isCdName(format.name || ""));
+
+const getDiscogsFormat = (release: any) =>
   (release.formats || []).find((format: any) =>
     normalize(format.name || "").includes("vinyl"),
-  ) || release.formats?.[0] || {};
+  ) ||
+  (release.formats || []).find((format: any) => isCdName(format.name || "")) ||
+  release.formats?.[0] ||
+  {};
 
 const matchDiscogsFormat = (release: any, formats: MetadataItem[] = []) => {
-  const discogsFormat = getDiscogsVinylFormat(release);
+  if (isDiscogsCd(release)) {
+    const cdFormat = formats.find((format) => isCdName(format.name || ""));
+    return cdFormat?.id || "";
+  }
+
+  const discogsFormat = getDiscogsFormat(release);
   const descriptions: string[] = discogsFormat.descriptions || [];
   const haystack = normalize(
     [discogsFormat.name, discogsFormat.text, ...descriptions]
@@ -87,7 +102,9 @@ const matchDiscogsFormat = (release: any, formats: MetadataItem[] = []) => {
 };
 
 const matchDiscogsVariant = (release: any, variants: MetadataItem[] = []) => {
-  const discogsFormat = getDiscogsVinylFormat(release);
+  if (isDiscogsCd(release)) return "";
+
+  const discogsFormat = getDiscogsFormat(release);
   const haystack = normalize(
     [discogsFormat.text, ...(discogsFormat.descriptions || []), release.notes]
       .filter(Boolean)
@@ -112,7 +129,9 @@ const hasColorWord = (value: string) => {
 };
 
 const findDiscogsColor = (release: any) => {
-  const discogsFormat = getDiscogsVinylFormat(release);
+  if (isDiscogsCd(release)) return "";
+
+  const discogsFormat = getDiscogsFormat(release);
   const candidates = [
     discogsFormat.text,
     ...(discogsFormat.descriptions || []),
@@ -254,10 +273,11 @@ const Modale = ({
             normalize(identifier.value) !== "none",
         )?.value || "";
 
-      const vinylFormats = (release.formats || []).filter((item: any) =>
-        normalize(item.name || "").includes("vinyl"),
-      );
-      const diskCount = vinylFormats.reduce(
+      const physicalFormats = (release.formats || []).filter((item: any) => {
+        const name = normalize(item.name || "");
+        return name.includes("vinyl") || isCdName(name);
+      });
+      const diskCount = physicalFormats.reduce(
         (total: number, item: any) => total + (Number(item.qty) || 1),
         0,
       );
@@ -319,6 +339,21 @@ const Modale = ({
       await stopBarcodeScanner();
     } else {
       await startBarcodeScanner();
+    }
+  };
+
+  const selectedFormatName =
+    allMetadata?.formats?.find((format) => format.id === album.formatId)?.name || "";
+  const isCdFormat = isCdName(selectedFormatName);
+
+  const handleFormatChange = (e: ChangeEvent<HTMLSelectElement>) => {
+    const formatId = e.target.value;
+    changeDataAlbum(e);
+    const cd = isCdName(
+      allMetadata?.formats?.find((format) => format.id === formatId)?.name || "",
+    );
+    if (cd && setAlbum) {
+      setAlbum((prev: any) => ({ ...prev, variantId: "", color: "" }));
     }
   };
 
@@ -526,12 +561,12 @@ const Modale = ({
 
           {/* Technical Selects */}
           <div className="grid grid-cols-2 gap-4">
-            <div className="space-y-1">
+            <div className={`space-y-1 ${isCdFormat ? "col-span-2" : ""}`}>
               <label className="text-[10px] font-black uppercase tracking-widest text-gray-500 ml-1">Format</label>
               <select
                 name="formatId"
                 value={album.formatId}
-                onChange={changeDataAlbum}
+                onChange={handleFormatChange}
                 className="w-full bg-[#0a0a0a] border border-white/10 rounded-xl p-3 text-white focus:outline-none focus:border-[#8b5cf6] transition-all"
               >
                 <option value="">-- Format --</option>
@@ -540,20 +575,22 @@ const Modale = ({
                 ))}
               </select>
             </div>
-            <div className="space-y-1">
-              <label className="text-[10px] font-black uppercase tracking-widest text-gray-500 ml-1">Variante</label>
-              <select
-                name="variantId"
-                value={album.variantId}
-                onChange={changeDataAlbum}
-                className="w-full bg-[#0a0a0a] border border-white/10 rounded-xl p-3 text-white focus:outline-none focus:border-[#8b5cf6] transition-all"
-              >
-                <option value="">-- Variante --</option>
-                {allMetadata?.variants?.map((v: MetadataItem) => (
-                  <option key={v.id} value={v.id}>{v.nameFR || v.nameEN || v.name}</option>
-                ))}
-              </select>
-            </div>
+            {!isCdFormat && (
+              <div className="space-y-1">
+                <label className="text-[10px] font-black uppercase tracking-widest text-gray-500 ml-1">Variante</label>
+                <select
+                  name="variantId"
+                  value={album.variantId}
+                  onChange={changeDataAlbum}
+                  className="w-full bg-[#0a0a0a] border border-white/10 rounded-xl p-3 text-white focus:outline-none focus:border-[#8b5cf6] transition-all"
+                >
+                  <option value="">-- Variante --</option>
+                  {allMetadata?.variants?.map((v: MetadataItem) => (
+                    <option key={v.id} value={v.id}>{v.nameFR || v.nameEN || v.name}</option>
+                  ))}
+                </select>
+              </div>
+            )}
           </div>
 
           <div className="grid grid-cols-2 gap-4">
@@ -588,17 +625,19 @@ const Modale = ({
             </div>
           </div>
 
-          <div className="space-y-1">
-            <label className="text-[10px] font-black uppercase tracking-widest text-gray-500 ml-1">Couleur précise</label>
-            <input
-              type="text"
-              placeholder="Ex: Transparent Blue"
-              name="color"
-              value={album.color}
-              onChange={changeDataAlbum}
-              className="w-full bg-[#0a0a0a] border border-white/10 rounded-xl p-3 text-white focus:outline-none focus:border-[#8b5cf6] transition-all"
-            />
-          </div>
+          {!isCdFormat && (
+            <div className="space-y-1">
+              <label className="text-[10px] font-black uppercase tracking-widest text-gray-500 ml-1">Couleur précise</label>
+              <input
+                type="text"
+                placeholder="Ex: Transparent Blue"
+                name="color"
+                value={album.color}
+                onChange={changeDataAlbum}
+                className="w-full bg-[#0a0a0a] border border-white/10 rounded-xl p-3 text-white focus:outline-none focus:border-[#8b5cf6] transition-all"
+              />
+            </div>
+          )}
 
           {/* Collection Checkbox */}
           {!isCollectionContext && (
@@ -689,7 +728,7 @@ const Modale = ({
                   rows={3}
                   value={album.notes ?? ""}
                   onChange={changeDataAlbum}
-                  placeholder="Une info particulière sur ce vinyle..."
+                  placeholder="Une info particulière sur cet album..."
                   className="w-full bg-[#0a0a0a] border border-white/10 rounded-xl p-3 text-white focus:outline-none focus:border-[#8b5cf6] transition-all resize-y"
                 />
               </div>

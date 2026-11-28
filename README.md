@@ -1,6 +1,6 @@
 # Vinyls Addict
 
-Application web de gestion de collection de vinyles : catalogue communautaire, collection personnelle (état, prix, photos, dédicace) et liste de souhaits.
+Application web de gestion de collection de vinyles et de CDs : catalogue communautaire, collection personnelle (état, prix, photos, dédicace) et liste de souhaits.
 
 ## Sommaire
 

@@ -1,7 +1,7 @@
 # CONTEXT.md - Project: vinyls_addict
 
 ## English
-This project is a web-based application designed for music enthusiasts to manage and track their vinyl record collections and wishlists.
+This project is a web-based application designed for music enthusiasts to manage and track their vinyl record and CD collections and wishlists.
 
 ### Tech Stack
 - **Backend:** Node.js with Express.
@@ -34,7 +34,7 @@ The application allows users to:
 ---
 
 ## Français
-Ce projet est une application web conçue pour les passionnés de musique afin de gérer et de suivre leurs collections de vinyles et leurs listes de souhaits.
+Ce projet est une application web conçue pour les passionnés de musique afin de gérer et de suivre leurs collections de vinyles et de CDs, ainsi que leurs listes de souhaits.
 
 ### Pile Technologique
 - **Backend :** Node.js avec Express.
