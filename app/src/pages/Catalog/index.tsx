@@ -19,12 +19,8 @@ import { ALBUM_GRID_CLASS } from "../../lib/layout.ts";
 import { groupAlbumsByInitial } from "../../lib/alphabet.ts";
 import AlphabetIndex from "../../components/AlphabetIndex/index.tsx";
 import SortBar from "../../components/SortBar/index.tsx";
-import {
-  nextSort,
-  sortAlbumsBy,
-  type SortKey,
-  type SortState,
-} from "../../lib/sort.ts";
+import { nextSort, type SortKey, type SortState } from "../../lib/sort.ts";
+import Pagination from "../../components/Pagination/index.tsx";
 
 import type { AlbumState, AlbumData } from "../../types/album.ts";
 
@@ -50,16 +46,17 @@ const initialAlbumState: AlbumState = {
 };
 
 const Catalog = () => {
-  const { albums, isLoading, getAllAlbums, getAllMetadata, allMetadata } =
+  const { albums, albumsTotal, isLoading, getAllAlbums, getAllMetadata, allMetadata } =
     useCollection<AlbumData>("albums");
   const { userIsLogged } = useUser();
-
   const navigate = useNavigate();
   const [modaleAddNewAlbum, setModaleAddNewAlbum] = useState(false);
 
   const [album, setAlbum] = useState<AlbumState>(initialAlbumState);
   const [addAlbumToCollection, setAddAlbumToCollection] = useState(false);
   const [sort, setSort] = useState<SortState | null>(null);
+  const [page, setPage] = useState(0);
+  const [pageSize, setPageSize] = useState(24);
 
   const changeDataAlbum = (
     e: ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>,
@@ -79,10 +76,20 @@ const Catalog = () => {
     }));
   };
 
+  const ALL_ALBUMS_TAKE = 200;
+
+  const loadAlbums = (targetPage?: number) =>
+    getAllAlbums({
+      take: sort ? pageSize : ALL_ALBUMS_TAKE,
+      skip: sort ? (targetPage ?? page) * pageSize : 0,
+      sort: sort?.key,
+      order: sort?.direction,
+    });
+
   useEffect(() => {
-    getAllAlbums();
+    loadAlbums();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [page, pageSize, sort]);
 
   const submitNewAlbum = async (e: SyntheticEvent<HTMLFormElement>) => {
     e.preventDefault();
@@ -109,7 +116,7 @@ const Catalog = () => {
       );
       setAlbum(initialAlbumState);
       setModaleAddNewAlbum(false);
-      getAllAlbums();
+      loadAlbums(0);
     } catch (error) {
       console.error("Erreur création album:", error);
     }
@@ -124,22 +131,15 @@ const Catalog = () => {
     setModaleAddNewAlbum(true);
   };
 
-  const displayAlbums = useMemo(
-    () =>
-      sort
-        ? sortAlbumsBy(albums, sort, {
-            title: (item) => item.title,
-            artist: (item) => item.artist,
-            year: (item) => item.releaseDate,
-          })
-        : albums,
-    [albums, sort],
-  );
+  const displayAlbums = albums;
   const groups = useMemo(
     () => (sort ? [] : groupAlbumsByInitial(displayAlbums, (item) => item.title)),
     [displayAlbums, sort],
   );
-  const handleSort = (key: SortKey) => setSort((current) => nextSort(current, key));
+  const handleSort = (key: SortKey) => {
+    setSort((current) => nextSort(current, key));
+    setPage(0);
+  };
   const scrollToLetter = (letter: string) => {
     document
       .getElementById(`letter-${letter}`)
@@ -153,9 +153,21 @@ const Catalog = () => {
           Catalogue
         </h1>
         <div className="text-gray-400 text-sm font-medium">
-          Il y a{" "}
-          <span className="text-[#8b5cf6] font-bold">{albums.length}</span>{" "}
-          album{albums.length > 1 ? "s" : ""} dans les derniers ajouts.
+          {sort ? (
+            <>
+              Il y a{" "}
+              <span className="text-[#8b5cf6] font-bold">
+                {albumsTotal ?? albums.length}
+              </span>{" "}
+              album{albumsTotal && albumsTotal > 1 ? "s" : ""} au total dans le catalogue.
+            </>
+          ) : (
+            <>
+              Il y a{" "}
+              <span className="text-[#8b5cf6] font-bold">{albums.length}</span>{" "}
+              album{albums.length > 1 ? "s" : ""} dans les derniers ajouts.
+            </>
+          )}
         </div>
       </header>
 
@@ -213,21 +225,33 @@ const Catalog = () => {
 
         <h2 className="text-lg font-bold text-white tracking-tight">Tous les albums</h2>
         {sort ? (
-          <div className={ALBUM_GRID_CLASS}>
-            {displayAlbums.map((item: AlbumData) => (
-              <Album
-                id={item.id}
-                key={item.id}
-                title={item.title}
-                artist={item.artist}
-                cover={item.coverUrl}
-                year={String(item.releaseDate)}
-                color={item.color}
-                onClick={() => openAlbumDetails(item.id)}
-                className="w-full"
-              />
-            ))}
-          </div>
+          <>
+            <div className={ALBUM_GRID_CLASS}>
+              {displayAlbums.map((item: AlbumData) => (
+                <Album
+                  id={item.id}
+                  key={item.id}
+                  title={item.title}
+                  artist={item.artist}
+                  cover={item.coverUrl}
+                  year={String(item.releaseDate)}
+                  color={item.color}
+                  onClick={() => openAlbumDetails(item.id)}
+                  className="w-full"
+                />
+              ))}
+            </div>
+            <Pagination
+              page={page}
+              pageSize={pageSize}
+              total={albumsTotal ?? albums.length}
+              onPageChange={setPage}
+              onPageSizeChange={(size) => {
+                setPageSize(size);
+                setPage(0);
+              }}
+            />
+          </>
         ) : (
           albums.length > 0 && (
             <div className="flex flex-col-reverse gap-4 sm:flex-row sm:items-start">
