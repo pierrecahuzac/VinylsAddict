@@ -5,7 +5,7 @@ import mainRouter from '../../routers/index.js';
 
 vi.mock('../../database/prismaClient.js', () => ({
   default: {
-    album: { findMany: vi.fn().mockResolvedValue([]) },
+    album: { findMany: vi.fn().mockResolvedValue([]), count: vi.fn().mockResolvedValue(0) },
     user: { findUnique: vi.fn() },
   },
 }));
