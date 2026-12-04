@@ -59,6 +59,7 @@ const Catalog = () => {
   const [page, setPage] = useState(0);
   const [pageSize, setPageSize] = useState(24);
   const carouselRef = useRef<HTMLDivElement>(null);
+  const [wishlistAlbumIds, setWishlistAlbumIds] = useState<Set<string>>(new Set());
 
   const changeDataAlbum = (
     e: ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>,
@@ -92,6 +93,70 @@ const Catalog = () => {
     loadAlbums();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [page, pageSize, sort]);
+
+  const fetchUserWishlist = async () => {
+    if (!userIsLogged) return;
+    try {
+      const result = await axios.get(
+        `${import.meta.env.VITE_BACKEND_URL_DEV}/wishlists`,
+        {
+          withCredentials: true,
+        },
+      );
+      const entries: AlbumData[] = Array.isArray(result.data) ? result.data : [];
+      setWishlistAlbumIds(
+        new Set(entries.map((entry) => entry.id).filter((id) => Boolean(id))),
+      );
+    } catch (error) {
+      console.error("Erreur wishlist:", error);
+      setWishlistAlbumIds(new Set());
+    }
+  };
+
+  useEffect(() => {
+    if (!userIsLogged) return;
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    fetchUserWishlist();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [userIsLogged]);
+
+  const toggleWishlistAlbum = async (albumId: string) => {
+    if (!userIsLogged) return;
+    const isWishlisted = wishlistAlbumIds.has(albumId);
+    try {
+      if (isWishlisted) {
+        const result = await axios.delete(
+          `${import.meta.env.VITE_BACKEND_URL_DEV}/wishlists/${albumId}`,
+          {
+            withCredentials: true,
+          },
+        );
+        if (result.status === 200) {
+          setWishlistAlbumIds((prev) => {
+            const next = new Set(prev);
+            next.delete(albumId);
+            return next;
+          });
+        }
+      } else {
+        await axios.post(
+          `${import.meta.env.VITE_BACKEND_URL_DEV}/wishlists/${albumId}`,
+          {},
+          {
+            withCredentials: true,
+          },
+        );
+        // 200 = ajouté, 404 = déjà présent dans la wishlist.
+        setWishlistAlbumIds((prev) => {
+          const next = new Set(prev);
+          next.add(albumId);
+          return next;
+        });
+      }
+    } catch (error) {
+      console.error("Erreur wishlist:", error);
+    }
+  };
 
   const submitNewAlbum = async (e: SyntheticEvent<HTMLFormElement>) => {
     e.preventDefault();
@@ -265,6 +330,8 @@ const Catalog = () => {
                   cover={item.coverUrl}
                   year={String(item.releaseDate)}
                   color={item.color}
+                  isWishlisted={userIsLogged && wishlistAlbumIds.has(item.id)}
+                  onToggleWishlist={toggleWishlistAlbum}
                   onClick={() => openAlbumDetails(item.id)}
                   className="w-full"
                 />
@@ -304,6 +371,8 @@ const Catalog = () => {
                           cover={item.coverUrl}
                           year={String(item.releaseDate)}
                           color={item.color}
+                          isWishlisted={userIsLogged && wishlistAlbumIds.has(item.id)}
+                          onToggleWishlist={toggleWishlistAlbum}
                           onClick={() => openAlbumDetails(item.id)}
                           className="w-full"
                         />
