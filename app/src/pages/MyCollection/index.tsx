@@ -1,4 +1,10 @@
-import { useEffect, useState, type ChangeEvent, type SyntheticEvent } from "react";
+import {
+  useEffect,
+  useMemo,
+  useState,
+  type ChangeEvent,
+  type SyntheticEvent,
+} from "react";
 import { useNavigate } from "react-router";
 import axios from "axios";
 
@@ -61,6 +67,12 @@ const MyCollection = () => {
   const [modaleAddNewAlbum, setModaleAddNewAlbum] = useState(false);
   const [album, setAlbum] = useState<AlbumState>(initialAlbumState);
   const [addAlbumToCollection, setAddAlbumToCollection] = useState(true);
+  const [filters, setFilters] = useState({
+    title: "",
+    artist: "",
+    year: "",
+    styleId: "",
+  });
 
   const changeDataAlbum = (
     e: ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>,
@@ -82,6 +94,7 @@ const MyCollection = () => {
 
   useEffect(() => {
     getAllUserAlbums();
+    getAllMetadata();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -126,7 +139,57 @@ const MyCollection = () => {
     navigate(`/collection/album/${albumId}`);
   };
 
-  const groups = groupAlbumsByInitial(albums, (item) => item.album?.title || "");
+  const artists = useMemo(
+    () =>
+      Array.from(
+        new Set(
+          albums
+            .map((item) => item.album?.artist)
+            .filter((artist): artist is string => Boolean(artist)),
+        ),
+      ).sort((a, b) => a.localeCompare(b)),
+    [albums],
+  );
+  const years = useMemo(
+    () =>
+      Array.from(
+        new Set(
+          albums
+            .map((item) =>
+              item.album?.releaseDate != null
+                ? String(item.album.releaseDate)
+                : "",
+            )
+            .filter(Boolean),
+        ),
+      ).sort((a, b) => Number(b) - Number(a)),
+    [albums],
+  );
+
+  const filteredAlbums = useMemo(() => {
+    const title = filters.title.trim().toLowerCase();
+    return albums.filter((item) => {
+      if (title && !(item.album?.title || "").toLowerCase().includes(title)) return false;
+      if (filters.artist && item.album?.artist !== filters.artist) return false;
+      if (filters.year && String(item.album?.releaseDate) !== filters.year) return false;
+      if (filters.styleId && !(item.album?.styles ?? []).some((s) => s.id === filters.styleId)) {
+        return false;
+      }
+      return true;
+    });
+  }, [albums, filters]);
+
+  const hasFilters = Object.values(filters).some((value) => value !== "");
+  const resetFilters = () =>
+    setFilters({ title: "", artist: "", year: "", styleId: "" });
+  const handleFilterChange = (
+    e: ChangeEvent<HTMLInputElement | HTMLSelectElement>,
+  ) => {
+    const { name, value } = e.target;
+    setFilters((prev) => ({ ...prev, [name]: value }));
+  };
+
+  const groups = groupAlbumsByInitial(filteredAlbums, (item) => item.album?.title || "");
   const scrollToLetter = (letter: string) => {
     document
       .getElementById(`letter-${letter}`)
@@ -139,10 +202,78 @@ const MyCollection = () => {
         <h1 className="text-3xl font-bold text-white">Ma Collection</h1>
         {!isLoading && (
           <div className="text-gray-400 text-sm">
-            Tu possèdes <span className="text-[#8b5cf6] font-bold">{albums.length}</span> album{albums.length > 1 ? "s" : ""} au total.
+            {hasFilters ? (
+              <>
+                <span className="text-[#8b5cf6] font-bold">{filteredAlbums.length}</span> album{filteredAlbums.length > 1 ? "s" : ""} correspondent à ta recherche.
+              </>
+            ) : (
+              <>
+                Tu possèdes <span className="text-[#8b5cf6] font-bold">{albums.length}</span> album{albums.length > 1 ? "s" : ""} au total.
+              </>
+            )}
           </div>
         )}
       </header>
+
+      <section className="rounded-2xl border border-white/10 bg-white/5 p-4">
+        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+          <input
+            type="search"
+            name="title"
+            value={filters.title}
+            onChange={handleFilterChange}
+            placeholder="Album..."
+            aria-label="Filtrer par album"
+            className="w-full rounded-xl border border-white/10 bg-[#0a0a0a] p-3 text-sm text-white placeholder:text-gray-600 focus:border-[#8b5cf6] focus:outline-none"
+          />
+          <select
+            name="artist"
+            value={filters.artist}
+            onChange={handleFilterChange}
+            aria-label="Filtrer par artiste"
+            className="w-full rounded-xl border border-white/10 bg-[#0a0a0a] p-3 text-sm text-white focus:border-[#8b5cf6] focus:outline-none"
+          >
+            <option value="">Tous les artistes</option>
+            {artists.map((artist) => (
+              <option key={artist} value={artist}>{artist}</option>
+            ))}
+          </select>
+          <select
+            name="year"
+            value={filters.year}
+            onChange={handleFilterChange}
+            aria-label="Filtrer par année"
+            className="w-full rounded-xl border border-white/10 bg-[#0a0a0a] p-3 text-sm text-white focus:border-[#8b5cf6] focus:outline-none"
+          >
+            <option value="">Toutes les années</option>
+            {years.map((year) => (
+              <option key={year} value={year}>{year}</option>
+            ))}
+          </select>
+          <select
+            name="styleId"
+            value={filters.styleId}
+            onChange={handleFilterChange}
+            aria-label="Filtrer par style"
+            className="w-full rounded-xl border border-white/10 bg-[#0a0a0a] p-3 text-sm text-white focus:border-[#8b5cf6] focus:outline-none"
+          >
+            <option value="">Tous les styles</option>
+            {allMetadata?.styles?.map((style) => (
+              <option key={style.id} value={style.id}>
+                {style.nameFR || style.nameEN || style.name}
+              </option>
+            ))}
+          </select>
+        </div>
+        {hasFilters && (
+          <button
+            onClick={resetFilters}
+            className="mt-3 text-xs font-semibold text-[#8b5cf6] hover:underline"
+          >
+            Réinitialiser les filtres
+          </button>
+        )}
+      </section>
 
       <main className="w-full">
         {isLoading && (
@@ -151,19 +282,32 @@ const MyCollection = () => {
           </div>
         )}
 
-        {!isLoading && albums.length === 0 && (
+        {!isLoading && filteredAlbums.length === 0 && (
           <div className="flex flex-col items-center justify-center py-20 text-gray-500 space-y-4">
-            <p className="italic text-center">Ta collection est vide. Il est temps de chiner !</p>
-            <button 
-              onClick={openModaleAddNewAlbum}
-              className="text-[#8b5cf6] hover:underline font-medium"
-            >
-              Ajouter mon premier disque →
-            </button>
+            <p className="italic text-center">
+              {hasFilters
+                ? "Aucun album ne correspond à ces filtres."
+                : "Ta collection est vide. Il est temps de chiner !"}
+            </p>
+            {hasFilters ? (
+              <button
+                onClick={resetFilters}
+                className="text-[#8b5cf6] hover:underline font-medium"
+              >
+                Réinitialiser les filtres
+              </button>
+            ) : (
+              <button
+                onClick={openModaleAddNewAlbum}
+                className="text-[#8b5cf6] hover:underline font-medium"
+              >
+                Ajouter mon premier disque →
+              </button>
+            )}
           </div>
         )}
 
-        {albums.length > 0 && (
+        {filteredAlbums.length > 0 && (
           <div className="flex flex-col-reverse gap-4 sm:flex-row sm:items-start">
             <div className="min-w-0 flex-1 space-y-8">
               {groups.map((group) => (

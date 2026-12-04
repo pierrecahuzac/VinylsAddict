@@ -2,7 +2,10 @@ import prisma from "../database/prismaClient.js";
 
 export const WishlistService = {
   getAllByUser: async (userId) =>
-    prisma.wishlist.findMany({ where: { userId }, include: { album: true } }),
+    prisma.wishlist.findMany({
+      where: { userId },
+      include: { album: { include: { styles: true } } },
+    }),
   findEntry: async (userId, albumId) =>
     prisma.wishlist.findUnique({ where: { userId_albumId: { userId, albumId } } }),
   create: async (userId, albumId) => prisma.wishlist.create({ data: { userId, albumId } }),
