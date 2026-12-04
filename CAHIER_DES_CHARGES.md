@@ -372,7 +372,7 @@ Aligné `UPDATE.md:31-35` (3 phases) + `REVUE_CODE.md:90-112` + `TODO.md:26-38`.
 
 ### P3 — Fonctionnalités futures : index alphabétique des albums
 
-**Statut : spécifié, non implémenté.**
+**Statut : implémenté le 04/12/2026** (`app/src/lib/alphabet.ts`, `app/src/components/AlphabetIndex/index.tsx`, pages `MyCollection`, `Catalog`, `MyWishlist`).
 
 **Objectif.** Ajouter un index **A → Z** sur le bord **droit** de `MyCollection`, `Catalog` et `MyWishlist` pour sauter directement aux albums dont le titre commence par la lettre cliquée.
 
@@ -382,9 +382,9 @@ Aligné `UPDATE.md:31-35` (3 phases) + `REVUE_CODE.md:90-112` + `TODO.md:26-38`.
 - une lettre sans album correspondant **reste cliquable mais n'a aucun effet** (pas de grisage/désactivation) ;
 - initiales normalisées (accents ramenés à la lettre de base), bucket `#` pour les titres commençant par un chiffre ou un symbole.
 
-**Technique :** extraire un composant partagé `AlphabetIndex` et un utilitaire `groupAlbumsByInitial` ; les 3 pages utilisent actuellement `ALBUM_GRID_CLASS` (`app/src/lib/layout.ts`), prévoir une variante si la zone disponible se réduit.
+**Technique :** composant partagé `AlphabetIndex` (colonne verticale `sticky` à droite sur `sm+`, bandeau horizontal sur mobile) + utilitaire `groupAlbumsByInitial` (accents normalisés, bucket `#`). Chaque groupe porte un `id="letter-X"` et un `scroll-mt-20` pour le `scrollIntoView`. Les cartes restent dans `ALBUM_GRID_CLASS` (`app/src/lib/layout.ts`).
 
-**À trancher à l'implémentation :** comportement sur mobile (index horizontal ou masqué), éventuel passage à une seule colonne de cartes compactes à gauche de l'index, offset du `scrollIntoView` selon l'en-tête.
+**Évolution possible :** passer les cartes en une seule colonne compacte à gauche de l'index si la densité doit augmenter.
 
 ---
 

@@ -15,6 +15,8 @@ import Modale from "../../components/Modale/index.tsx";
 import { IoAddOutline } from "react-icons/io5";
 import AddAlbumFab from "../../components/AddAlbumFab/index.tsx";
 import { ALBUM_GRID_CLASS } from "../../lib/layout.ts";
+import { groupAlbumsByInitial } from "../../lib/alphabet.ts";
+import AlphabetIndex from "../../components/AlphabetIndex/index.tsx";
 
 import type { AlbumState, AlbumData } from "../../types/album.ts";
 
@@ -113,6 +115,13 @@ const Catalog = () => {
     setModaleAddNewAlbum(true);
   };
 
+  const groups = groupAlbumsByInitial(albums, (item) => item.title);
+  const scrollToLetter = (letter: string) => {
+    document
+      .getElementById(`letter-${letter}`)
+      ?.scrollIntoView({ behavior: "smooth", block: "start" });
+  };
+
   return (
     <div className="p-4 flex flex-col gap-6 max-w-6xl mx-auto w-full">
       <header className="text-center space-y-2">
@@ -177,22 +186,39 @@ const Catalog = () => {
         )}
 
         <h2 className="text-lg font-bold text-white tracking-tight">Tous les albums</h2>
-        <div className={ALBUM_GRID_CLASS}>
-          {albums.length > 0 &&
-            albums?.map((item: AlbumData) => (
-              <Album
-                id={item.id}
-                key={item.id}
-                title={item.title}
-                artist={item.artist}
-                cover={item.coverUrl}
-                year={String(item.releaseDate)}
-                color={item.color}
-                onClick={() => openAlbumDetails(item.id)}
-                className="w-full"
-              />
-            ))}
-        </div>
+        {albums.length > 0 && (
+          <div className="flex flex-col-reverse gap-4 sm:flex-row sm:items-start">
+            <div className="min-w-0 flex-1 space-y-8">
+              {groups.map((group) => (
+                <section
+                  key={group.letter}
+                  id={`letter-${group.letter}`}
+                  className="scroll-mt-20"
+                >
+                  <h3 className="mb-3 border-b border-white/10 pb-1 text-lg font-black text-[#8b5cf6]">
+                    {group.letter}
+                  </h3>
+                  <div className={ALBUM_GRID_CLASS}>
+                    {group.items.map((item: AlbumData) => (
+                      <Album
+                        id={item.id}
+                        key={item.id}
+                        title={item.title}
+                        artist={item.artist}
+                        cover={item.coverUrl}
+                        year={String(item.releaseDate)}
+                        color={item.color}
+                        onClick={() => openAlbumDetails(item.id)}
+                        className="w-full"
+                      />
+                    ))}
+                  </div>
+                </section>
+              ))}
+            </div>
+            <AlphabetIndex groups={groups} onSelect={scrollToLetter} />
+          </div>
+        )}
       </main>
 
       {userIsLogged && <AddAlbumFab onClick={openModaleAddNewAlbum} />}

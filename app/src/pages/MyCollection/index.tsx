@@ -9,6 +9,8 @@ import Modale from "../../components/Modale/index.tsx";
 import AddAlbumFab from "../../components/AddAlbumFab/index.tsx";
 import Album from "../../components/Album/index.tsx";
 import { ALBUM_GRID_CLASS } from "../../lib/layout.ts";
+import { groupAlbumsByInitial } from "../../lib/alphabet.ts";
+import AlphabetIndex from "../../components/AlphabetIndex/index.tsx";
 
 interface AlbumState {
   artist: string;
@@ -124,6 +126,13 @@ const MyCollection = () => {
     navigate(`/collection/album/${albumId}`);
   };
 
+  const groups = groupAlbumsByInitial(albums, (item) => item.album?.title || "");
+  const scrollToLetter = (letter: string) => {
+    document
+      .getElementById(`letter-${letter}`)
+      ?.scrollIntoView({ behavior: "smooth", block: "start" });
+  };
+
   return (
     <div className="p-4 flex flex-col gap-6 bg-[#0a0a0a] min-h-full max-w-6xl mx-auto w-full">
       <header className="text-center space-y-2">
@@ -154,21 +163,38 @@ const MyCollection = () => {
           </div>
         )}
 
-        <div className={ALBUM_GRID_CLASS}>
-          {albums.length > 0 &&
-            albums.map((item: UserAlbumData) => (
-              <Album
-                id={item.id}
-                key={item.id}
-                title={item?.album?.title}
-                artist={item?.album?.artist}
-                cover={item?.album?.coverUrl}
-                year={String(item?.album?.releaseDate)}
-                onClick={() => openAlbumDetails(item.id)}
-                className="w-full"
-              />
-            ))}
-        </div>
+        {albums.length > 0 && (
+          <div className="flex flex-col-reverse gap-4 sm:flex-row sm:items-start">
+            <div className="min-w-0 flex-1 space-y-8">
+              {groups.map((group) => (
+                <section
+                  key={group.letter}
+                  id={`letter-${group.letter}`}
+                  className="scroll-mt-20"
+                >
+                  <h2 className="mb-3 border-b border-white/10 pb-1 text-lg font-black text-[#8b5cf6]">
+                    {group.letter}
+                  </h2>
+                  <div className={ALBUM_GRID_CLASS}>
+                    {group.items.map((item: UserAlbumData) => (
+                      <Album
+                        id={item.id}
+                        key={item.id}
+                        title={item?.album?.title}
+                        artist={item?.album?.artist}
+                        cover={item?.album?.coverUrl}
+                        year={String(item?.album?.releaseDate)}
+                        onClick={() => openAlbumDetails(item.id)}
+                        className="w-full"
+                      />
+                    ))}
+                  </div>
+                </section>
+              ))}
+            </div>
+            <AlphabetIndex groups={groups} onSelect={scrollToLetter} />
+          </div>
+        )}
       </main>
 
       <AddAlbumFab onClick={openModaleAddNewAlbum} />

@@ -5,6 +5,8 @@ import { useNavigate } from "react-router";
 import type { AlbumData } from "../../types/album";
 import { IoTrashOutline, IoCloseOutline } from "react-icons/io5";
 import { ALBUM_GRID_CLASS } from "../../lib/layout.ts";
+import { groupAlbumsByInitial } from "../../lib/alphabet.ts";
+import AlphabetIndex from "../../components/AlphabetIndex/index.tsx";
 
 interface WishlistEntry extends AlbumData {
   wishlistId: string;
@@ -43,6 +45,13 @@ const MyWishlist = () => {
 
   const openAlbumDetails = (albumId: string) => {
     navigate(`/album/${albumId}`);
+  };
+
+  const groups = groupAlbumsByInitial(userWishlist, (item) => item.title);
+  const scrollToLetter = (letter: string) => {
+    document
+      .getElementById(`letter-${letter}`)
+      ?.scrollIntoView({ behavior: "smooth", block: "start" });
   };
 
   const submitDeleteAlbumFromWishlist = async (
@@ -89,31 +98,47 @@ const MyWishlist = () => {
             </button>
           </div>
         ) : (
-          <div className={ALBUM_GRID_CLASS}>
-            {userWishlist.map((album) => (
-              <div key={album.wishlistId} className="relative group">
-                <Album
-                  id={album.id}
-                  title={album.title}
-                  artist={album.artist}
-                  cover={album.coverUrl}
-                  year={String(album.releaseDate)}
-                  onClick={() => openAlbumDetails(album.id)}
-                  className="w-full"
-                />
-                <button
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    setAlbumToDelete(album.id);
-                    setModaleDeleteFromWishlist(true);
-                  }}
-                  className="absolute top-2 right-2 p-2 bg-black/60 backdrop-blur-md text-gray-400 hover:text-red-500 rounded-lg opacity-0 group-hover:opacity-100 transition-all z-10 border border-white/5"
-                  aria-label="Supprimer de la wishlist"
+          <div className="flex flex-col-reverse gap-4 sm:flex-row sm:items-start">
+            <div className="min-w-0 flex-1 space-y-8">
+              {groups.map((group) => (
+                <section
+                  key={group.letter}
+                  id={`letter-${group.letter}`}
+                  className="scroll-mt-20"
                 >
-                  <IoTrashOutline size={18} />
-                </button>
-              </div>
-            ))}
+                  <h2 className="mb-3 border-b border-white/10 pb-1 text-lg font-black text-[#8b5cf6]">
+                    {group.letter}
+                  </h2>
+                  <div className={ALBUM_GRID_CLASS}>
+                    {group.items.map((album) => (
+                      <div key={album.wishlistId} className="relative group">
+                        <Album
+                          id={album.id}
+                          title={album.title}
+                          artist={album.artist}
+                          cover={album.coverUrl}
+                          year={String(album.releaseDate)}
+                          onClick={() => openAlbumDetails(album.id)}
+                          className="w-full"
+                        />
+                        <button
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            setAlbumToDelete(album.id);
+                            setModaleDeleteFromWishlist(true);
+                          }}
+                          className="absolute top-2 right-2 p-2 bg-black/60 backdrop-blur-md text-gray-400 hover:text-red-500 rounded-lg opacity-100 md:opacity-0 md:group-hover:opacity-100 transition-all z-10 border border-white/5"
+                          aria-label="Supprimer de la wishlist"
+                        >
+                          <IoTrashOutline size={18} />
+                        </button>
+                      </div>
+                    ))}
+                  </div>
+                </section>
+              ))}
+            </div>
+            <AlphabetIndex groups={groups} onSelect={scrollToLetter} />
           </div>
         )}
       </main>
