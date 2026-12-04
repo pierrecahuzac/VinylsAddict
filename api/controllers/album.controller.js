@@ -23,7 +23,20 @@ const AlbumController = {
       const { artist, title } = req.query;
       const take = Math.min(Math.max(parseInt(req.query.take) || 100, 1), 200);
       const skip = Math.max(parseInt(req.query.skip) || 0, 0);
-      const albums = await AlbumService.getAll({ artist, title, take, skip });
+      const sort = ["year", "title", "artist"].includes(req.query.sort)
+        ? req.query.sort
+        : undefined;
+      const order = ["asc", "desc"].includes(req.query.order)
+        ? req.query.order
+        : undefined;
+
+      const [albums, total] = await Promise.all([
+        AlbumService.getAll({ artist, title, take, skip, sort, order }),
+        AlbumService.count({ artist, title }),
+      ]);
+      if (typeof res.setHeader === "function") {
+        res.setHeader("X-Total-Count", String(total));
+      }
       const sanitized = albums.map((a) => {
         const { userId, ...rest } = a;
         return rest;

@@ -53,7 +53,7 @@ Document source : `CONTEXT.md:1-35`, `api/prisma/schema.prisma:1-141`, `app/src/
 
 ### 3.1 Dans le périmètre MVP
 - Auth JWT httpOnly, rôles USER/ADMIN (`api/prisma/schema.prisma:10-13`)
-- Catalogue : CRUD Album + filtres `?artist` / `?title` + pages Artist/Versions (`api/controllers/album.controller.js:33-183`, `app/src/pages/Catalog|Artist|Versions`)
+- Catalogue : CRUD Album + tri `?sort(year|title|artist)&order` + pagination `?take&skip` + pages Artist/Versions (`api/controllers/album.controller.js`, `app/src/pages/Catalog|Artist|Versions`)
 - Collection : `UserAlbum` + photos WebP + condition/prix/notes (`api/controllers/collection.controller.js:1-173`)
 - Wishlist (`api/controllers/wishlist.controller.js:1-110`)
 - Métadonnées : Genre/Style/Format/Condition/VinylVariant (`api/controllers/metadata.controller.js:1-32`)
@@ -96,13 +96,13 @@ Voir §16. Recherche Discogs (`app/src/components/SearchBar/index.tsx:1-39` stub
 ### 5.2 Catalogue (MasterAlbum)
 | ID | Fonction | Détail |
 |----|----------|--------|
-| F-CAT-01 | Lister | `GET /albums` sans pagination (dette `REVUE_CODE.md:53`), filtre `?artist`/`?title` `mode:insensitive` `album.controller.js:33-50` |
+| F-CAT-01 | Lister | `GET /albums` paginé `?take&skip` + tri `?sort(year|title|artist)&order(asc|desc)` + total via header `X-Total-Count` `album.controller.js`, `album.service.js` ; UI `Catalog` (tri via `SortBar`, pagination `Pagination`) |
 | F-CAT-02 | Détail | `GET /albums/:id` include `format,genres,styles,vinylVariant` + strip `userId/creator` (anonymat) `album.controller.js:12-30` |
 | F-CAT-03 | Créer | `POST /albums` (cookie `va_token` vérifié dans controller, pas via middleware — dette), tx `album.create` + opt `userAlbum.create` si `addAlbumToCollection:true`, génère `diskNumber/trackCount/formatId/genres/styles`, champs optionnels `editionSize`, `copyNumber`, `boughtAt`, `notes`, `signed`, `gifted` |
 | F-CAT-04 | Modifier/Suppr. | `PUT /albums/:id`, `DELETE /albums/:id` (`album.router.js:1-14`) — pas de check auth/owner actuel |
 | F-CAT-05 | Versions | `GET /albums?title=` → groupe par titre (`Versions/index.tsx:1-127`) |
 | F-CAT-06 | Artistes | `GET /albums?artist=` → groupe par artiste (`Artist/index.tsx:1-101`) |
-| F-CAT-07 | Tri | Boutons **Année / Album / Artiste** dans `Catalog` : tri client, sens inversé au second clic. Par défaut, regroupement alphabétique A→Z ; quand un tri est actif, l'index est masqué et la liste est plate |
+| F-CAT-07 | Tri | Boutons **Année / Album / Artiste** dans `Catalog` (`SortBar`) : sens inversé au second clic ; tri serveur `?sort(year|title|artist)&order(asc|desc)` + pagination `?take&skip` + total `X-Total-Count` ; par défaut regroupement alphabétique A→Z ; quand un tri est actif, l'index est masqué et la liste est plate |
 
 Frontend : `Catalog/index.tsx` (liste + FAB d'ajout + CTA si vide), `MasterAlbum/index.tsx` (hero, actions **Posséder / Dans ma collection** via `GET /users/albums/check/:id`, Wishlist), `Album/index.tsx` (card 9 rem). Grille centrée via `ALBUM_GRID_CLASS` (`app/src/lib/layout.ts`).
 
@@ -284,7 +284,7 @@ Dette : axios non centralisé (pas d'instance `withCredentials`/interceptor 401)
 
 | Catégorie | Exigence | État actuel |
 |-----------|----------|-------------|
-| Perf | Lister `GET /albums` paginé `?take=20&skip=` | ❌ Non impl. (`REVUE_CODE.md:53`) — future |
+| Perf | Lister `GET /albums` paginé `?take=20&skip=` | ✅ Impl. (tri `?sort&order` + `X-Total-Count`) |
 | PWA | Manifest `VA` standalone, icons 64/192/512 maskable, autoUpdate | ✅ `vite.config.ts:13-43`, `main.tsx:registerSW` ; ❌ pas de `runtimeCaching` API |
 | Style | Tailwind 4 unifié, plus de Sass | ✅ Migré (`0693308`) — `styles/index.css:2-8` |
 | Typage | TS strict front, JS ESM back | ⚠️ Hybride `server.js` vs `server.ts` (`REVUE_CODE.md:38`) |
@@ -368,7 +368,7 @@ Aligné `UPDATE.md:31-35` (3 phases) + `REVUE_CODE.md:90-112` + `TODO.md:26-38`.
 
 ### P2 — Qualité & Features (1 mois) — Phase 3 `UPDATE.md:34`
 - [ ] Tests intégration `vitest+supertest` sur `db_test:55433` (`POST /albums`, collection, wishlist, deleteAccount), CI + husky
-- [ ] Features backlog : update/delete collection, CRUD metadata admin, form création vinyle front, `Dashboard MyStats`, pagination `GET /albums?take&skip`
+- [ ] Features backlog : update/delete collection, CRUD metadata admin, form création vinyle front, `Dashboard MyStats`
 - [ ] PWA `runtimeCaching` `/api/albums` + `/api/metadatas` (`vite.config.ts`)
 
 **Backlog détaillé `TODO.md:26-38` :** maj `collection.controller.js`, profil, stats, TS BE, Tailwind consolidation.
@@ -400,7 +400,7 @@ Aligné `UPDATE.md:31-35` (3 phases) + `REVUE_CODE.md:90-112` + `TODO.md:26-38`.
 | **Édition/Observation** | `editionSize`, `copyNumber`, `boughtAt`, `notes` enregistrés via `POST /albums`, `POST /collections/:id` et `PUT /collections/:id`, affichés et modifiables dans `MyAlbumDetails` ; libellé « Date du cadeau » si `gifted` |
 | **Reset MDP** | Email reçu sur Gmail (SPF/DKIM/DMARC verts), token 1 h à usage unique, réponse générique si compte inexistant |
 | **Anonymisation** | `DELETE /users/me` → `Album.userId === system@va.eu` (uuid `a0000000-...0001`), `canConnect=false` bloque login même avec pwd valide |
-| **Catalog** | `?artist`/`?title` insensible, `Versions` et `Artist` listent correctement, cover `max-h 480px` responsive |
+| **Catalog** | Tri `?sort&order` + pagination `?take&skip` + total `X-Total-Count` OK, `?artist`/`?title` insensible, `Versions` et `Artist` listent correctement, cover `max-h 480px` responsive |
 | **PWA** | Installable, `manifest.json` icons, offline cache métadonnées |
 | **Sécurité** | `helmet` + CORS credentials OK dev (`AUTHORIZED_IPS`) et prod (`FRONTEND_URL`), rate-limit actif, pas de `console.log` en prod |
 | **Infra** | `docker compose up` → `db healthy` → `api migrate deploy` idempotent (pas de seed overwrite) → `app 55173` + `api 33000` + `studio 55555` (dev) |

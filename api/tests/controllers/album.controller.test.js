@@ -8,6 +8,7 @@ vi.mock('../../database/prismaClient.js', () => ({
     album: {
       findMany: vi.fn(),
       findUnique: vi.fn(),
+      count: vi.fn(),
       create: vi.fn(),
       update: vi.fn(),
       delete: vi.fn(),
@@ -23,8 +24,9 @@ describe('AlbumController', () => {
 
   beforeEach(() => {
     req = { params: {}, query: {}, body: {}, cookies: {} };
-    res = { status: vi.fn().mockReturnThis(), json: vi.fn() };
+    res = { status: vi.fn().mockReturnThis(), json: vi.fn(), setHeader: vi.fn() };
     vi.clearAllMocks();
+    prisma.album.count.mockResolvedValue(0);
   });
 
   it('getAllAlbums returns 200 with albums', async () => {
@@ -32,6 +34,24 @@ describe('AlbumController', () => {
     await AlbumController.getAllAlbums(req, res);
     expect(res.status).toHaveBeenCalledWith(200);
     expect(res.json).toHaveBeenCalledWith(expect.arrayContaining([expect.objectContaining({ title: 'T' })]));
+  });
+
+  it('getAllAlbums paginate et trie via les query params', async () => {
+    req.query = { take: '12', skip: '24', sort: 'year', order: 'asc' };
+    prisma.album.findMany.mockResolvedValue([{ id: '3', title: 'T3', artist: 'A' }]);
+    prisma.album.count.mockResolvedValue(37);
+
+    await AlbumController.getAllAlbums(req, res);
+
+    expect(prisma.album.findMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        take: 12,
+        skip: 24,
+        orderBy: { releaseDate: 'asc' },
+      }),
+    );
+    expect(res.setHeader).toHaveBeenCalledWith('X-Total-Count', '37');
+    expect(res.status).toHaveBeenCalledWith(200);
   });
 
   it('create returns 400 if title/artist/formatId missing', async () => {

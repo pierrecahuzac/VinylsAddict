@@ -27,6 +27,7 @@ export const useCollection = <T = AlbumData>(scope?: CollectionScope) => {
 
   const [genres, setGenres] = useState<unknown[]>(genresCache ?? []);
   const [albums, setAlbums] = useState<T[]>(initialAlbums ?? []);
+  const [albumsTotal, setAlbumsTotal] = useState<number | null>(null);
   const [isLoading, setIsLoading] = useState(
     Boolean(scope) && initialAlbums === null,
   );
@@ -64,14 +65,21 @@ export const useCollection = <T = AlbumData>(scope?: CollectionScope) => {
     }
   };
 
-  const getAllAlbums = async () => {
-    if (!albumsCache) setIsLoading(true);
+  const getAllAlbums = async (params?: {
+    take?: number;
+    skip?: number;
+    sort?: string;
+    order?: string;
+  }) => {
+    setIsLoading(true);
     try {
-      const result = await api.get("/albums");
+      const result = await api.get("/albums", { params });
       const data = Array.isArray(result.data) ? result.data : [];
+      const total = Number(result.headers?.["x-total-count"]);
 
       albumsCache = data;
       setAlbums(data);
+      setAlbumsTotal(Number.isFinite(total) ? total : data.length);
     } catch (error) {
       console.error("Erreur Albums:", error);
     } finally {
@@ -99,6 +107,7 @@ export const useCollection = <T = AlbumData>(scope?: CollectionScope) => {
   return {
     genres,
     albums,
+    albumsTotal,
     getAllGenres,
     getAllAlbums,
     getAllUserAlbums,
