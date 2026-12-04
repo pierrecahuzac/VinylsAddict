@@ -1,6 +1,7 @@
 import {
   useEffect,
   useMemo,
+  useRef,
   useState,
   type ChangeEvent,
   type SyntheticEvent,
@@ -13,7 +14,7 @@ import { useUser } from "../../contexts/userContext.tsx";
 
 import Album from "../../components/Album/index.tsx";
 import Modale from "../../components/Modale/index.tsx";
-import { IoAddOutline } from "react-icons/io5";
+import { IoAddOutline, IoChevronBack, IoChevronForward } from "react-icons/io5";
 import AddAlbumFab from "../../components/AddAlbumFab/index.tsx";
 import { ALBUM_GRID_CLASS } from "../../lib/layout.ts";
 import { groupAlbumsByInitial } from "../../lib/alphabet.ts";
@@ -57,6 +58,7 @@ const Catalog = () => {
   const [sort, setSort] = useState<SortState | null>(null);
   const [page, setPage] = useState(0);
   const [pageSize, setPageSize] = useState(24);
+  const carouselRef = useRef<HTMLDivElement>(null);
 
   const changeDataAlbum = (
     e: ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>,
@@ -146,6 +148,12 @@ const Catalog = () => {
       ?.scrollIntoView({ behavior: "smooth", block: "start" });
   };
 
+  const scrollCarousel = (direction: number) => {
+    const el = carouselRef.current;
+    if (!el) return;
+    el.scrollBy({ left: direction * el.clientWidth * 0.8, behavior: "smooth" });
+  };
+
   return (
     <div className="p-4 flex flex-col gap-6 max-w-6xl mx-auto w-full">
       <header className="text-center space-y-2">
@@ -198,7 +206,11 @@ const Catalog = () => {
         {!isLoading && albums.length > 0 && (
           <section className="space-y-3">
             <h2 className="text-lg font-bold text-white tracking-tight">Récemment ajoutés</h2>
-            <div className="flex gap-4 overflow-x-auto pb-2 snap-x snap-mandatory scrollbar-hide">
+            <div className="relative">
+              <div
+                ref={carouselRef}
+                className="flex gap-4 overflow-x-auto pb-2 snap-x snap-mandatory scrollbar-hide"
+              >
               {albums.slice(0, 10).map((item: AlbumData) => (
                 <button
                   key={`carousel-${item.id}`}
@@ -219,6 +231,23 @@ const Catalog = () => {
                   <p className="text-[10px] text-gray-400 truncate">{item.artist}</p>
                 </button>
               ))}
+              </div>
+              <button
+                type="button"
+                onClick={() => scrollCarousel(-1)}
+                aria-label="Faire défiler les albums précédents"
+                className="absolute left-2 top-1/2 z-10 -translate-y-1/2 flex items-center justify-center w-9 h-9 rounded-full bg-[#0a0a0a]/80 backdrop-blur border border-white/10 text-[#8b5cf6] hover:text-white transition-colors"
+              >
+                <IoChevronBack size={20} />
+              </button>
+              <button
+                type="button"
+                onClick={() => scrollCarousel(1)}
+                aria-label="Faire défiler les albums suivants"
+                className="absolute right-2 top-1/2 z-10 -translate-y-1/2 flex items-center justify-center w-9 h-9 rounded-full bg-[#0a0a0a]/80 backdrop-blur border border-white/10 text-[#8b5cf6] hover:text-white transition-colors"
+              >
+                <IoChevronForward size={20} />
+              </button>
             </div>
           </section>
         )}
