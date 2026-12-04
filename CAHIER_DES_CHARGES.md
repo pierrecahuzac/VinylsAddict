@@ -102,7 +102,7 @@ Voir §16. Marketplace, messages, OCR barcode — la recherche Discogs auto (sca
 | F-CAT-04 | Modifier/Suppr. | `PUT /albums/:id`, `DELETE /albums/:id` (`album.router.js:1-14`) — pas de check auth/owner actuel |
 | F-CAT-05 | Versions | `GET /albums?title=` → groupe par titre (`Versions/index.tsx:1-127`) |
 | F-CAT-06 | Artistes | `GET /albums?artist=` → groupe par artiste (`Artist/index.tsx:1-101`) |
-| F-CAT-07 | Filtres | Barre album (texte) / artiste / année / style dans `Catalog` ; filtrage client sur `GET /albums` (qui inclut désormais `styles`) |
+| F-CAT-07 | Tri | Boutons **Année / Album / Artiste** dans `Catalog` : tri client, sens inversé au second clic. Par défaut, regroupement alphabétique A→Z ; quand un tri est actif, l'index est masqué et la liste est plate |
 
 Frontend : `Catalog/index.tsx` (liste + FAB d'ajout + CTA si vide), `MasterAlbum/index.tsx` (hero, actions **Posséder / Dans ma collection** via `GET /users/albums/check/:id`, Wishlist), `Album/index.tsx` (card 9 rem). Grille centrée via `ALBUM_GRID_CLASS` (`app/src/lib/layout.ts`).
 
@@ -117,7 +117,7 @@ Frontend : `Catalog/index.tsx` (liste + FAB d'ajout + CTA si vide), `MasterAlbum
 | F-COL-06 | Check | `GET /users/albums/check/:id` → bool possédé + `userAlbum.id` ; utilisé pour afficher « Posséder » ou « Dans ma collection » et ouvrir directement la fiche de l'exemplaire possédé |
 | F-COL-07 | Modifier | `PUT /collections/:userAlbumId` (auth + propriétaire) : `price`, `conditionId`, `signed`, `gifted`, `editionSize`, `copyNumber`, `boughtAt`, `notes` — modale pré-remplie dans `MyAlbumDetails`, rafraîchissement après save |
 | F-COL-08 | Champs collection | `price`, `condition`, `signed`, `gifted`, `editionSize` (nombre d'exemplaires de l'édition, global sur `Album` + valeur perso sur `UserAlbum`), `copyNumber` (ex. `4/10`), `boughtAt` (libellé « Date d'achat » ou « Date du cadeau » si `gifted`), `notes` (« Observation ») |
-| F-COL-09 | Filtres | Même barre que le catalogue (album/artiste/année/style) dans `MyCollection`, appliquée avant le regroupement alphabétique |
+| F-COL-09 | Tri | Mêmes boutons Année / Album / Artiste dans `MyCollection` ; inversion du sens au second clic, index A→Z masqué pendant le tri |
 
 ### 5.4 Wishlist
 | ID | Fonction | Détail |
@@ -125,7 +125,7 @@ Frontend : `Catalog/index.tsx` (liste + FAB d'ajout + CTA si vide), `MasterAlbum
 | F-WISH-01 | Lister | `GET /wishlists` flatten `wishlistId + album` `wishlist.controller.js:12-26` → `MyWishlist/index.tsx:1-166` |
 | F-WISH-02 | Ajouter/Retirer | `POST /wishlists/:id`, `DELETE /wishlists/:id` (composite `userId_albumId`) |
 | F-WISH-03 | Toggle | `MasterAlbum` heart, `GET /wishlists/albums/check/:id` |
-| F-WISH-04 | Filtres | Même barre album/artiste/année/style dans `MyWishlist` (`GET /wishlists` inclut désormais `styles`) |
+| F-WISH-04 | Tri | Mêmes boutons Année / Album / Artiste dans `MyWishlist` ; inversion du sens au second clic |
 
 ### 5.5 Métadonnées & Référentiels
 `GET /metadatas` → `{genres (include styles), conditions, variants, formats, style}` (`metadata.controller.js:14-32`), `GET /genres`.  

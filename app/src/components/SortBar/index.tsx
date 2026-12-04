@@ -1,0 +1,40 @@
+import type { SortKey, SortState } from "../../lib/sort";
+
+interface SortBarProps {
+  sort: SortState | null;
+  onSort: (key: SortKey) => void;
+}
+
+const OPTIONS: { key: SortKey; label: string }[] = [
+  { key: "year", label: "Année" },
+  { key: "title", label: "Album" },
+  { key: "artist", label: "Artiste" },
+];
+
+const SortBar = ({ sort, onSort }: SortBarProps) => (
+  <section className="flex flex-wrap items-center gap-2 rounded-2xl border border-white/10 bg-white/5 p-3">
+    <span className="mr-1 text-[10px] font-black uppercase tracking-widest text-gray-500">
+      Trier par
+    </span>
+    {OPTIONS.map(({ key, label }) => {
+      const active = sort?.key === key;
+      return (
+        <button
+          key={key}
+          type="button"
+          onClick={() => onSort(key)}
+          className={`flex items-center gap-1 rounded-full border px-4 py-2 text-xs font-bold transition-colors ${
+            active
+              ? "border-[#8b5cf6] bg-[#8b5cf6]/20 text-[#8b5cf6]"
+              : "border-white/10 text-gray-400 hover:border-[#8b5cf6]/50 hover:text-white"
+          }`}
+        >
+          {label}
+          {active && <span aria-hidden>{sort?.direction === "asc" ? "↑" : "↓"}</span>}
+        </button>
+      );
+    })}
+  </section>
+);
+
+export default SortBar;

@@ -18,6 +18,13 @@ import AddAlbumFab from "../../components/AddAlbumFab/index.tsx";
 import { ALBUM_GRID_CLASS } from "../../lib/layout.ts";
 import { groupAlbumsByInitial } from "../../lib/alphabet.ts";
 import AlphabetIndex from "../../components/AlphabetIndex/index.tsx";
+import SortBar from "../../components/SortBar/index.tsx";
+import {
+  nextSort,
+  sortAlbumsBy,
+  type SortKey,
+  type SortState,
+} from "../../lib/sort.ts";
 
 import type { AlbumState, AlbumData } from "../../types/album.ts";
 
@@ -52,12 +59,7 @@ const Catalog = () => {
 
   const [album, setAlbum] = useState<AlbumState>(initialAlbumState);
   const [addAlbumToCollection, setAddAlbumToCollection] = useState(false);
-  const [filters, setFilters] = useState({
-    title: "",
-    artist: "",
-    year: "",
-    styleId: "",
-  });
+  const [sort, setSort] = useState<SortState | null>(null);
 
   const changeDataAlbum = (
     e: ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>,
@@ -79,7 +81,6 @@ const Catalog = () => {
 
   useEffect(() => {
     getAllAlbums();
-    getAllMetadata();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -123,54 +124,22 @@ const Catalog = () => {
     setModaleAddNewAlbum(true);
   };
 
-  const artists = useMemo(
+  const displayAlbums = useMemo(
     () =>
-      Array.from(
-        new Set(
-          albums
-            .map((item) => item.artist)
-            .filter((artist): artist is string => Boolean(artist)),
-        ),
-      ).sort(
-        (a, b) => a.localeCompare(b),
-      ),
-    [albums],
+      sort
+        ? sortAlbumsBy(albums, sort, {
+            title: (item) => item.title,
+            artist: (item) => item.artist,
+            year: (item) => item.releaseDate,
+          })
+        : albums,
+    [albums, sort],
   );
-  const years = useMemo(
-    () =>
-      Array.from(
-        new Set(
-          albums
-            .map((item) => (item.releaseDate != null ? String(item.releaseDate) : ""))
-            .filter(Boolean),
-        ),
-      ).sort((a, b) => Number(b) - Number(a)),
-    [albums],
+  const groups = useMemo(
+    () => (sort ? [] : groupAlbumsByInitial(displayAlbums, (item) => item.title)),
+    [displayAlbums, sort],
   );
-
-  const filteredAlbums = useMemo(() => {
-    const title = filters.title.trim().toLowerCase();
-    return albums.filter((item) => {
-      if (title && !item.title.toLowerCase().includes(title)) return false;
-      if (filters.artist && item.artist !== filters.artist) return false;
-      if (filters.year && String(item.releaseDate) !== filters.year) return false;
-      if (filters.styleId && !(item.styles ?? []).some((s) => s.id === filters.styleId)) {
-        return false;
-      }
-      return true;
-    });
-  }, [albums, filters]);
-
-  const hasFilters = Object.values(filters).some((value) => value !== "");
-  const groups = groupAlbumsByInitial(filteredAlbums, (item) => item.title);
-  const resetFilters = () =>
-    setFilters({ title: "", artist: "", year: "", styleId: "" });
-  const handleFilterChange = (
-    e: ChangeEvent<HTMLInputElement | HTMLSelectElement>,
-  ) => {
-    const { name, value } = e.target;
-    setFilters((prev) => ({ ...prev, [name]: value }));
-  };
+  const handleSort = (key: SortKey) => setSort((current) => nextSort(current, key));
   const scrollToLetter = (letter: string) => {
     document
       .getElementById(`letter-${letter}`)
@@ -184,84 +153,13 @@ const Catalog = () => {
           Catalogue
         </h1>
         <div className="text-gray-400 text-sm font-medium">
-          {hasFilters ? (
-            <>
-              <span className="text-[#8b5cf6] font-bold">{filteredAlbums.length}</span>{" "}
-              album{filteredAlbums.length > 1 ? "s" : ""} correspondent à ta recherche.
-            </>
-          ) : (
-            <>
-              Il y a{" "}
-              <span className="text-[#8b5cf6] font-bold">{albums.length}</span>{" "}
-              album{albums.length > 1 ? "s" : ""} dans les derniers ajouts.
-            </>
-          )}
+          Il y a{" "}
+          <span className="text-[#8b5cf6] font-bold">{albums.length}</span>{" "}
+          album{albums.length > 1 ? "s" : ""} dans les derniers ajouts.
         </div>
       </header>
 
-      <section className="rounded-2xl border border-white/10 bg-white/5 p-4">
-        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-          <input
-            type="search"
-            name="title"
-            value={filters.title}
-            onChange={handleFilterChange}
-            placeholder="Album..."
-            aria-label="Filtrer par album"
-            className="w-full rounded-xl border border-white/10 bg-[#0a0a0a] p-3 text-sm text-white placeholder:text-gray-600 focus:border-[#8b5cf6] focus:outline-none"
-          />
-          <select
-            name="artist"
-            value={filters.artist}
-            onChange={handleFilterChange}
-            aria-label="Filtrer par artiste"
-            className="w-full rounded-xl border border-white/10 bg-[#0a0a0a] p-3 text-sm text-white focus:border-[#8b5cf6] focus:outline-none"
-          >
-            <option value="">Tous les artistes</option>
-            {artists.map((artist) => (
-              <option key={artist} value={artist}>
-                {artist}
-              </option>
-            ))}
-          </select>
-          <select
-            name="year"
-            value={filters.year}
-            onChange={handleFilterChange}
-            aria-label="Filtrer par année"
-            className="w-full rounded-xl border border-white/10 bg-[#0a0a0a] p-3 text-sm text-white focus:border-[#8b5cf6] focus:outline-none"
-          >
-            <option value="">Toutes les années</option>
-            {years.map((year) => (
-              <option key={year} value={year}>
-                {year}
-              </option>
-            ))}
-          </select>
-          <select
-            name="styleId"
-            value={filters.styleId}
-            onChange={handleFilterChange}
-            aria-label="Filtrer par style"
-            className="w-full rounded-xl border border-white/10 bg-[#0a0a0a] p-3 text-sm text-white focus:border-[#8b5cf6] focus:outline-none"
-          >
-            <option value="">Tous les styles</option>
-            {allMetadata?.styles?.map((style) => (
-              <option key={style.id} value={style.id}>
-                {style.nameFR || style.nameEN || style.name}
-              </option>
-            ))}
-          </select>
-        </div>
-        {hasFilters && (
-          <button
-            onClick={resetFilters}
-            className="mt-3 text-xs font-semibold text-[#8b5cf6] hover:underline"
-          >
-            Réinitialiser les filtres
-          </button>
-        )}
-      </section>
+      <SortBar sort={sort} onSort={handleSort} />
 
       <main className="w-full">
         {isLoading && (
@@ -271,34 +169,21 @@ const Catalog = () => {
             </p>
           </div>
         )}
-        {!isLoading && filteredAlbums.length === 0 && (
+        {!isLoading && albums.length === 0 && (
           <div className="text-center text-gray-500 py-10 italic space-y-3">
-            <p>
-              {hasFilters
-                ? "Aucun album ne correspond à ces filtres."
-                : "Aucun album dans les derniers ajouts."}
-            </p>
-            {hasFilters ? (
+            <p>Aucun album dans les derniers ajouts.</p>
+            {userIsLogged && (
               <button
-                onClick={resetFilters}
-                className="text-sm font-semibold text-[#8b5cf6] not-italic hover:underline"
+                onClick={openModaleAddNewAlbum}
+                className="mx-auto flex items-center gap-2 rounded-full border border-[#8b5cf6]/40 px-4 py-2 text-sm font-semibold text-[#8b5cf6] not-italic transition-colors hover:bg-[#8b5cf6]/10"
               >
-                Réinitialiser les filtres
+                <IoAddOutline size={18} />
+                Ajouter un vinyle
               </button>
-            ) : (
-              userIsLogged && (
-                <button
-                  onClick={openModaleAddNewAlbum}
-                  className="mx-auto flex items-center gap-2 rounded-full border border-[#8b5cf6]/40 px-4 py-2 text-sm font-semibold text-[#8b5cf6] not-italic transition-colors hover:bg-[#8b5cf6]/10"
-                >
-                  <IoAddOutline size={18} />
-                  Ajouter un vinyle
-                </button>
-              )
             )}
           </div>
         )}
-        {!isLoading && albums.length > 0 && !hasFilters && (
+        {!isLoading && albums.length > 0 && (
           <section className="space-y-3">
             <h2 className="text-lg font-bold text-white tracking-tight">Récemment ajoutés</h2>
             <div className="flex gap-4 overflow-x-auto pb-2 snap-x snap-mandatory scrollbar-hide">
@@ -327,38 +212,56 @@ const Catalog = () => {
         )}
 
         <h2 className="text-lg font-bold text-white tracking-tight">Tous les albums</h2>
-        {filteredAlbums.length > 0 && (
-          <div className="flex flex-col-reverse gap-4 sm:flex-row sm:items-start">
-            <div className="min-w-0 flex-1 space-y-8">
-              {groups.map((group) => (
-                <section
-                  key={group.letter}
-                  id={`letter-${group.letter}`}
-                  className="scroll-mt-20"
-                >
-                  <h3 className="mb-3 border-b border-white/10 pb-1 text-lg font-black text-[#8b5cf6]">
-                    {group.letter}
-                  </h3>
-                  <div className={ALBUM_GRID_CLASS}>
-                    {group.items.map((item: AlbumData) => (
-                      <Album
-                        id={item.id}
-                        key={item.id}
-                        title={item.title}
-                        artist={item.artist}
-                        cover={item.coverUrl}
-                        year={String(item.releaseDate)}
-                        color={item.color}
-                        onClick={() => openAlbumDetails(item.id)}
-                        className="w-full"
-                      />
-                    ))}
-                  </div>
-                </section>
-              ))}
-            </div>
-            <AlphabetIndex groups={groups} onSelect={scrollToLetter} />
+        {sort ? (
+          <div className={ALBUM_GRID_CLASS}>
+            {displayAlbums.map((item: AlbumData) => (
+              <Album
+                id={item.id}
+                key={item.id}
+                title={item.title}
+                artist={item.artist}
+                cover={item.coverUrl}
+                year={String(item.releaseDate)}
+                color={item.color}
+                onClick={() => openAlbumDetails(item.id)}
+                className="w-full"
+              />
+            ))}
           </div>
+        ) : (
+          albums.length > 0 && (
+            <div className="flex flex-col-reverse gap-4 sm:flex-row sm:items-start">
+              <div className="min-w-0 flex-1 space-y-8">
+                {groups.map((group) => (
+                  <section
+                    key={group.letter}
+                    id={`letter-${group.letter}`}
+                    className="scroll-mt-20"
+                  >
+                    <h3 className="mb-3 border-b border-white/10 pb-1 text-lg font-black text-[#8b5cf6]">
+                      {group.letter}
+                    </h3>
+                    <div className={ALBUM_GRID_CLASS}>
+                      {group.items.map((item: AlbumData) => (
+                        <Album
+                          id={item.id}
+                          key={item.id}
+                          title={item.title}
+                          artist={item.artist}
+                          cover={item.coverUrl}
+                          year={String(item.releaseDate)}
+                          color={item.color}
+                          onClick={() => openAlbumDetails(item.id)}
+                          className="w-full"
+                        />
+                      ))}
+                    </div>
+                  </section>
+                ))}
+              </div>
+              <AlphabetIndex groups={groups} onSelect={scrollToLetter} />
+            </div>
+          )
         )}
       </main>
 
