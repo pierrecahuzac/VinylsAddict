@@ -9,7 +9,7 @@ export const AlbumService = {
     if (title) where.title = { equals: String(title), mode: "insensitive" };
     return prisma.album.findMany({
       where,
-      include: { format: true, genres: true, vinylVariant: true },
+      include: { format: true, genres: true, styles: true, vinylVariant: true },
       orderBy: { createdAt: "desc" },
       take,
       skip,
