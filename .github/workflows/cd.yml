@@ -74,5 +74,7 @@ jobs:
           key: ${{ secrets.VPS_SSH_KEY }}
           script: |
             cd /srv/vinyls_addict
+            docker image prune -af
+            docker builder prune -af
             docker compose pull api app landing
             docker compose up -d
