@@ -355,7 +355,7 @@ Aligné `UPDATE.md:31-35` (3 phases) + `REVUE_CODE.md:90-112` + `TODO.md:26-38`.
 
 ### P0 — Bloquant prod (1 semaine) ✅ partiel
 - [x] Upload sécurisé (fileFilter + limits + sharp WebP + gitignore) — livré 27/08
-- [ ] Fix `server.ts` unique (suppr. `server.js` drift), typer `req.userId`, CORS array dev/prod
+- [x] Fix `server.ts` unique (suppr. `server.js` drift) → doublon mort supprimé (`api/server.ts`), serveur unique `api/server.js` ; CORS array ✅ ; `asyncHandler` inutile (Express 5 natif) ; typage `req.userId` OK — reste `req.userId` typing côté API si migration BE TS refait.
 - [x] `UserAlbum @@unique([userId,albumId])` → **abandonné** : doublons autorisés (design multi-copies, migration `20261027000000_allow_duplicate_useralbums`) — wishlist garde le `@@unique`
 - [x] `asyncHandler` + `errorHandler` middleware, réactiver `rateLimit` (`routers/index.js:14`) → `errorHandler` ✅ (`api/middleware/error.middleware.js`), `rateLimit` ✅ actif (`globalLimiter` dans `server.js`/`server.ts`) ; `asyncHandler` ⬜ (les contrôleurs utilisent des try/catch)
 - [x] Fix `MyAlbumDetails DELETE /users/albums` → `DELETE /collections/:id` → déjà résolu : le frontend appelle `DELETE /collections/${userAlbum.id}` (`MyAlbumDetails/index.tsx:369-372`) ; l'API expose `DELETE /collections/:userAlbumId` avec check owner ✅
