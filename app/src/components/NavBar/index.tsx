@@ -22,8 +22,9 @@ const NavBar = () => {
   const { pathname } = useLocation();
 
   return (
-    <nav className="w-full h-[60px] bg-black flex items-center justify-around text-xl z-10 border-t border-white/10 shrink-0">
-      <Link to="/" className={navItem(pathname === "/")}>
+    <nav className="w-full h-[60px] bg-black text-xl z-10 border-t border-white/10 shrink-0">
+      <div className="mx-auto flex h-full w-full max-w-6xl items-center justify-around">
+        <Link to="/" className={navItem(pathname === "/")}>
         <IoHome size={18} />
         <span className="text-[9px] font-medium">Accueil</span>
       </Link>
@@ -57,6 +58,7 @@ const NavBar = () => {
           </Link>
         </>
       )}
+      </div>
     </nav>
   );
 };

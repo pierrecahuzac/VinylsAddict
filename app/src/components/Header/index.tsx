@@ -10,7 +10,7 @@ const Header = () => {
 
   return (
     <header className="w-full h-16 bg-black border-b border-white/10 shrink-0">
-      <div className="w-full h-full px-4 flex justify-between items-center">
+      <div className="mx-auto flex h-full w-full max-w-6xl items-center justify-between px-4">
         <div
           className="text-primary font-black italic text-lg tracking-tighter cursor-pointer select-none"
           onClick={() => navigate("/")}
