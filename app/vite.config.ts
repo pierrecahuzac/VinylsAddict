@@ -47,7 +47,11 @@ export default defineConfig({
     host: "0.0.0.0",
     port: 55173,
     strictPort: true,
-    allowedHosts: [".tail2fc6b2.ts.net"],
+    allowedHosts: [
+      ".tail2fc6b2.ts.net",
+      "app.partagetacollection.eu",
+      "www.partagetacollection.eu",
+    ],
     proxy: {
       "/api": {
         target: process.env.API_PROXY_TARGET || "http://localhost:33000",
