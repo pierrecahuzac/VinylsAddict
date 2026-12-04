@@ -55,4 +55,14 @@ export default defineConfig({
       },
     },
   },
+  preview: {
+    port: 55173,
+    strictPort: true,
+    allowedHosts: [
+      "localhost",
+      "127.0.0.1",
+      "app.partagetacollection.eu",
+      "www.partagetacollection.eu",
+    ],
+  },
 });
