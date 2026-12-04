@@ -29,6 +29,8 @@ export interface AlbumProps {
   color?: string;
   onClick: () => void;
   className?: string;
+  isWishlisted?: boolean;
+  onToggleWishlist?: (albumId: string) => void;
 }
 
 export interface MetadataItem {
