@@ -23,7 +23,7 @@ import SortBar from "../../components/SortBar/index.tsx";
 import { nextSort, type SortKey, type SortState } from "../../lib/sort.ts";
 import Pagination from "../../components/Pagination/index.tsx";
 
-import type { AlbumState, AlbumData } from "../../types/album.ts";
+import type { AlbumState, AlbumData, UserAlbumData } from "../../types/album.ts";
 
 const initialAlbumState: AlbumState = {
   artist: "",
@@ -60,6 +60,7 @@ const Catalog = () => {
   const [pageSize, setPageSize] = useState(24);
   const carouselRef = useRef<HTMLDivElement>(null);
   const [wishlistAlbumIds, setWishlistAlbumIds] = useState<Set<string>>(new Set());
+  const [ownedAlbumIds, setOwnedAlbumIds] = useState<Set<string>>(new Set());
 
   const changeDataAlbum = (
     e: ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>,
@@ -113,10 +114,32 @@ const Catalog = () => {
     }
   };
 
+  const fetchUserCollection = async () => {
+    if (!userIsLogged) return;
+    try {
+      const result = await axios.get(
+        `${import.meta.env.VITE_BACKEND_URL_DEV}/users/albums`,
+        {
+          withCredentials: true,
+        },
+      );
+      const entries: UserAlbumData[] = Array.isArray(result.data?.allUserAlbums)
+        ? result.data.allUserAlbums
+        : [];
+      setOwnedAlbumIds(
+        new Set(entries.map((entry) => entry.album?.id).filter((id) => Boolean(id))),
+      );
+    } catch (error) {
+      console.error("Erreur collection:", error);
+      setOwnedAlbumIds(new Set());
+    }
+  };
+
   useEffect(() => {
     if (!userIsLogged) return;
     // eslint-disable-next-line react-hooks/set-state-in-effect
     fetchUserWishlist();
+    fetchUserCollection();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [userIsLogged]);
 
@@ -335,6 +358,7 @@ const Catalog = () => {
                   color={item.color}
                   isWishlisted={userIsLogged && wishlistAlbumIds.has(item.id)}
                   onToggleWishlist={toggleWishlistAlbum}
+                  isOwned={userIsLogged && ownedAlbumIds.has(item.id)}
                   onClick={() => openAlbumDetails(item.id)}
                   className="w-full"
                 />
@@ -376,6 +400,7 @@ const Catalog = () => {
                           color={item.color}
                           isWishlisted={userIsLogged && wishlistAlbumIds.has(item.id)}
                           onToggleWishlist={toggleWishlistAlbum}
+                          isOwned={userIsLogged && ownedAlbumIds.has(item.id)}
                           onClick={() => openAlbumDetails(item.id)}
                           className="w-full"
                         />
