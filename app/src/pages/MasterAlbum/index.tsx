@@ -211,13 +211,13 @@ const MasterAlbum = () => {
         <div className="text-center space-y-2">
           <button
             onClick={() => masterAlbumDetails?.title && navigate(`/versions/${encodeURIComponent(masterAlbumDetails.title)}`)}
-            className="text-2xl sm:text-3xl font-bold leading-tight hover:text-[#8b5cf6] transition-colors"
+            className="text-2xl sm:text-3xl font-bold leading-tight hover:text-[#10b981] transition-colors"
           >
             {masterAlbumDetails?.title}
           </button>
           <button
             onClick={() => masterAlbumDetails?.artist && navigate(`/artist/${encodeURIComponent(masterAlbumDetails.artist)}`)}
-            className="text-[#8b5cf6] font-semibold text-lg hover:underline block mx-auto"
+            className="text-[#10b981] font-semibold text-lg hover:underline block mx-auto"
           >
             {masterAlbumDetails?.artist}
           </button>
@@ -235,7 +235,7 @@ const MasterAlbum = () => {
               className={`flex items-center justify-center gap-2 px-6 py-3 rounded-full font-bold transition-all shadow-lg active:scale-95 ${
                 ownedUserAlbumId
                   ? "bg-emerald-500/20 text-emerald-400 border border-emerald-500/50 hover:bg-emerald-500/30"
-                  : "bg-[#8b5cf6] text-white hover:bg-[#7c3aed]"
+                  : "bg-[#10b981] text-white hover:bg-[#059669]"
               }`}
             >
               <IoLibraryOutline size={20} />
@@ -260,14 +260,14 @@ const MasterAlbum = () => {
         {/* Info */}
         <div className="w-full grid grid-cols-1 sm:grid-cols-2 gap-4">
           <div className="bg-white/5 backdrop-blur-md p-5 rounded-2xl border border-white/10 flex items-start gap-4">
-            <IoCalendarOutline className="text-[#8b5cf6] mt-1 shrink-0" size={20} />
+            <IoCalendarOutline className="text-[#10b981] mt-1 shrink-0" size={20} />
             <div>
               <p className="text-xs text-gray-400 uppercase tracking-wider font-bold">Année</p>
               <p className="text-gray-100">{masterAlbumDetails?.releaseDate || "Non précisée"}</p>
             </div>
           </div>
           <div className="bg-white/5 backdrop-blur-md p-5 rounded-2xl border border-white/10 flex items-start gap-4">
-            <IoDiscOutline className="text-[#8b5cf6] mt-1 shrink-0" size={20} />
+            <IoDiscOutline className="text-[#10b981] mt-1 shrink-0" size={20} />
             <div>
               <p className="text-xs text-gray-400 uppercase tracking-wider font-bold">Format</p>
               <p className="text-gray-100 uppercase">
@@ -277,7 +277,7 @@ const MasterAlbum = () => {
           </div>
           {masterAlbumDetails?.color && (
             <div className="bg-white/5 backdrop-blur-md p-5 rounded-2xl border border-white/10 flex items-start gap-4">
-              <IoDiscOutline className="text-[#8b5cf6] mt-1 shrink-0" size={20} />
+              <IoDiscOutline className="text-[#10b981] mt-1 shrink-0" size={20} />
               <div>
                 <p className="text-xs text-gray-400 uppercase tracking-wider font-bold">Couleur</p>
                 <p className="text-gray-100">{masterAlbumDetails.color}</p>
@@ -286,7 +286,7 @@ const MasterAlbum = () => {
           )}
           {masterAlbumDetails?.editionSize != null && (
             <div className="bg-white/5 backdrop-blur-md p-5 rounded-2xl border border-white/10 flex items-start gap-4">
-              <IoDiscOutline className="text-[#8b5cf6] mt-1 shrink-0" size={20} />
+              <IoDiscOutline className="text-[#10b981] mt-1 shrink-0" size={20} />
               <div>
                 <p className="text-xs text-gray-400 uppercase tracking-wider font-bold">Édition limitée</p>
                 <p className="text-gray-100">{masterAlbumDetails.editionSize} exemplaires</p>
@@ -294,7 +294,7 @@ const MasterAlbum = () => {
             </div>
           )}
           <div className="bg-white/5 backdrop-blur-md p-5 rounded-2xl border border-white/10 flex items-start gap-4">
-            <IoBarcodeOutline className="text-[#8b5cf6] mt-1 shrink-0" size={20} />
+            <IoBarcodeOutline className="text-[#10b981] mt-1 shrink-0" size={20} />
             <div>
               <p className="text-xs text-gray-400 uppercase tracking-wider font-bold">Code-barre</p>
               <p className="text-gray-100 font-mono text-sm">{masterAlbumDetails?.barCode || "Non disponible"}</p>
@@ -310,7 +310,7 @@ const MasterAlbum = () => {
             </span>
           ))}
           {masterAlbumDetails?.styles?.map((s) => (
-            <span key={s.id} className="bg-[#8b5cf6]/20 text-[#8b5cf6] border border-[#8b5cf6]/30 text-[10px] px-3 py-1 rounded-full uppercase font-bold tracking-tight">
+            <span key={s.id} className="bg-[#10b981]/20 text-[#10b981] border border-[#10b981]/30 text-[10px] px-3 py-1 rounded-full uppercase font-bold tracking-tight">
               {s.nameFR || s.name}
             </span>
           ))}
@@ -340,7 +340,7 @@ const MasterAlbum = () => {
                   value={albumAddedToCollection.price}
                   onChange={changeDataAlbum}
                   placeholder="20.00"
-                  className="w-full bg-[#0a0a0a] border border-white/10 rounded-xl p-3 focus:outline-none focus:border-[#8b5cf6] text-white"
+                  className="w-full bg-[#0a0a0a] border border-white/10 rounded-xl p-3 focus:outline-none focus:border-[#10b981] text-white"
                 />
               </div>
 
@@ -351,7 +351,7 @@ const MasterAlbum = () => {
                   value={albumAddedToCollection.conditionId}
                   onChange={changeDataAlbum}
                   required
-                  className="w-full bg-[#0a0a0a] border border-white/10 rounded-xl p-3 focus:outline-none focus:border-[#8b5cf6] text-white"
+                  className="w-full bg-[#0a0a0a] border border-white/10 rounded-xl p-3 focus:outline-none focus:border-[#10b981] text-white"
                 >
                   <option value="">-- Choisir un état --</option>
                   {allMetadata?.conditions?.map((c: { id: string; nameFR?: string; name?: string }) => (
@@ -371,7 +371,7 @@ const MasterAlbum = () => {
                   value={albumAddedToCollection.editionSize}
                   onChange={changeDataAlbum}
                   placeholder="100"
-                  className="w-full bg-[#0a0a0a] border border-white/10 rounded-xl p-3 focus:outline-none focus:border-[#8b5cf6] text-white"
+                  className="w-full bg-[#0a0a0a] border border-white/10 rounded-xl p-3 focus:outline-none focus:border-[#10b981] text-white"
                 />
               </div>
 
@@ -383,7 +383,7 @@ const MasterAlbum = () => {
                   value={albumAddedToCollection.copyNumber}
                   onChange={changeDataAlbum}
                   placeholder="Ex : 4/10"
-                  className="w-full bg-[#0a0a0a] border border-white/10 rounded-xl p-3 focus:outline-none focus:border-[#8b5cf6] text-white"
+                  className="w-full bg-[#0a0a0a] border border-white/10 rounded-xl p-3 focus:outline-none focus:border-[#10b981] text-white"
                 />
               </div>
 
@@ -396,7 +396,7 @@ const MasterAlbum = () => {
                   name="boughtAt"
                   value={albumAddedToCollection.boughtAt}
                   onChange={changeDataAlbum}
-                  className="w-full bg-[#0a0a0a] border border-white/10 rounded-xl p-3 focus:outline-none focus:border-[#8b5cf6] text-white"
+                  className="w-full bg-[#0a0a0a] border border-white/10 rounded-xl p-3 focus:outline-none focus:border-[#10b981] text-white"
                 />
               </div>
 
@@ -408,7 +408,7 @@ const MasterAlbum = () => {
                   value={albumAddedToCollection.notes}
                   onChange={changeDataAlbum}
                   placeholder="Une info particulière sur ce vinyle..."
-                  className="w-full bg-[#0a0a0a] border border-white/10 rounded-xl p-3 focus:outline-none focus:border-[#8b5cf6] text-white resize-y"
+                  className="w-full bg-[#0a0a0a] border border-white/10 rounded-xl p-3 focus:outline-none focus:border-[#10b981] text-white resize-y"
                 />
               </div>
 
@@ -418,12 +418,12 @@ const MasterAlbum = () => {
                   name="gifted"
                   checked={albumAddedToCollection.gifted}
                   onChange={changeDataAlbum}
-                  className="w-5 h-5 rounded border-white/10 text-[#8b5cf6] focus:ring-[#8b5cf6] bg-black"
+                  className="w-5 h-5 rounded border-white/10 text-[#10b981] focus:ring-[#10b981] bg-black"
                 />
                 <span className="text-sm font-medium text-gray-300 group-hover:text-white transition-colors">Offert (cadeau)</span>
               </label>
 
-              <button type="submit" className="w-full bg-[#8b5cf6] text-white font-bold py-4 rounded-xl hover:bg-[#7c3aed] transition-colors shadow-lg mt-4">
+              <button type="submit" className="w-full bg-[#10b981] text-white font-bold py-4 rounded-xl hover:bg-[#059669] transition-colors shadow-lg mt-4">
                 Confirmer l'ajout
               </button>
             </form>

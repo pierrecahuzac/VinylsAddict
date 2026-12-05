@@ -19,7 +19,7 @@ const Signup = () => {
     <div className="flex flex-col items-center justify-center min-h-full p-6 bg-[#0a0a0a]">
       <div className="w-full max-w-sm space-y-8">
         <header className="text-center space-y-2">
-          <h1 className="text-4xl font-black text-white tracking-tighter italic">REJOINS <span className="text-[#8b5cf6]">L'AVENTURE</span></h1>
+          <h1 className="text-4xl font-black text-white tracking-tighter italic">REJOINS <span className="text-[#10b981]">L'AVENTURE</span></h1>
           <h2 className="text-gray-400 text-sm font-medium">Crée ton compte et commence ta collection.</h2>
         </header>
 
@@ -32,7 +32,7 @@ const Signup = () => {
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               required
-              className="w-full bg-white/5 border border-white/10 rounded-2xl p-4 text-white focus:outline-none focus:border-[#8b5cf6] transition-all placeholder:text-gray-600"
+              className="w-full bg-white/5 border border-white/10 rounded-2xl p-4 text-white focus:outline-none focus:border-[#10b981] transition-all placeholder:text-gray-600"
             />
           </div>
 
@@ -44,7 +44,7 @@ const Signup = () => {
               value={username}
               onChange={(e) => setUsername(e.target.value)}
               required
-              className="w-full bg-white/5 border border-white/10 rounded-2xl p-4 text-white focus:outline-none focus:border-[#8b5cf6] transition-all placeholder:text-gray-600"
+              className="w-full bg-white/5 border border-white/10 rounded-2xl p-4 text-white focus:outline-none focus:border-[#10b981] transition-all placeholder:text-gray-600"
             />
           </div>
 
@@ -56,7 +56,7 @@ const Signup = () => {
               autoComplete="new-password"
               onChange={(e) => setPassword(e.target.value)}
               required
-              className="bg-white/5 border border-white/10 rounded-2xl p-4 text-white focus:outline-none focus:border-[#8b5cf6] transition-all placeholder:text-gray-600"
+              className="bg-white/5 border border-white/10 rounded-2xl p-4 text-white focus:outline-none focus:border-[#10b981] transition-all placeholder:text-gray-600"
             />
           </div>
 
@@ -68,14 +68,14 @@ const Signup = () => {
               autoComplete="new-password"
               onChange={(e) => setPasswordConfirmation(e.target.value)}
               required
-              className="bg-white/5 border border-white/10 rounded-2xl p-4 text-white focus:outline-none focus:border-[#8b5cf6] transition-all placeholder:text-gray-600"
+              className="bg-white/5 border border-white/10 rounded-2xl p-4 text-white focus:outline-none focus:border-[#10b981] transition-all placeholder:text-gray-600"
             />
           </div>
 
           <div className="flex flex-col gap-3 pt-4">
             <button 
               type="submit" 
-              className="w-full bg-[#8b5cf6] text-gray-950 font-black py-4 rounded-2xl hover:bg-amber-400 active:scale-95 transition-all shadow-xl shadow-[#8b5cf6]/10"
+              className="w-full bg-[#10b981] text-gray-950 font-black py-4 rounded-2xl hover:bg-amber-400 active:scale-95 transition-all shadow-xl shadow-[#10b981]/10"
             >
               CRÉER MON COMPTE
             </button>
@@ -90,7 +90,7 @@ const Signup = () => {
         </form>
 
         <footer className="text-center pt-2">
-          <Link to={"/login"} className="text-sm text-gray-400 hover:text-[#8b5cf6] transition-colors">
+          <Link to={"/login"} className="text-sm text-gray-400 hover:text-[#10b981] transition-colors">
             Déjà un compte ? <span className="font-bold underline">Connecte-toi !</span>
           </Link>
         </footer>

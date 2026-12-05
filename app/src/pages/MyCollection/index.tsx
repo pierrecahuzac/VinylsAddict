@@ -171,7 +171,7 @@ const MyCollection = () => {
         <h1 className="text-3xl font-bold text-white">Ma Collection</h1>
         {!isLoading && (
           <div className="text-gray-400 text-sm">
-            Tu possèdes <span className="text-[#8b5cf6] font-bold">{albums.length}</span> album{albums.length > 1 ? "s" : ""} au total.
+            Tu possèdes <span className="text-[#10b981] font-bold">{albums.length}</span> album{albums.length > 1 ? "s" : ""} au total.
           </div>
         )}
       </header>
@@ -181,7 +181,7 @@ const MyCollection = () => {
       <main className="w-full">
         {isLoading && (
           <div className="flex justify-center py-10">
-            <p className="text-[#8b5cf6] animate-pulse">Ouverture des bacs...</p>
+            <p className="text-[#10b981] animate-pulse">Ouverture des bacs...</p>
           </div>
         )}
 
@@ -190,7 +190,7 @@ const MyCollection = () => {
             <p className="italic text-center">Ta collection est vide. Il est temps de chiner !</p>
             <button
               onClick={openModaleAddNewAlbum}
-              className="text-[#8b5cf6] hover:underline font-medium"
+              className="text-[#10b981] hover:underline font-medium"
             >
               Ajouter mon premier disque →
             </button>
@@ -222,7 +222,7 @@ const MyCollection = () => {
                     id={`letter-${group.letter}`}
                     className="scroll-mt-20"
                   >
-                    <h2 className="mb-3 border-b border-white/10 pb-1 text-lg font-black text-[#8b5cf6]">
+                    <h2 className="mb-3 border-b border-white/10 pb-1 text-lg font-black text-[#10b981]">
                       {group.letter}
                     </h2>
                     <div className={ALBUM_GRID_CLASS}>

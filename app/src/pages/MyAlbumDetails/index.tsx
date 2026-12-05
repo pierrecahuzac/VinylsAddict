@@ -109,7 +109,7 @@ const MyAlbumDetails = () => {
   if (loading)
     return (
       <div className="flex justify-center items-center h-full">
-        <p className="text-[#8b5cf6] animate-pulse">Chargement de ton disque...</p>
+        <p className="text-[#10b981] animate-pulse">Chargement de ton disque...</p>
       </div>
     );
 
@@ -394,7 +394,7 @@ const MyAlbumDetails = () => {
         </div>
 
         <div className="absolute bottom-0 left-0 p-6 w-full">
-          <p className="text-[#8b5cf6] text-sm font-bold uppercase tracking-[0.2em] mb-2 drop-shadow-lg">
+          <p className="text-[#10b981] text-sm font-bold uppercase tracking-[0.2em] mb-2 drop-shadow-lg">
             Ma Collection
           </p>
           <button
@@ -405,7 +405,7 @@ const MyAlbumDetails = () => {
           </button>
           <button
             onClick={() => album?.artist && navigate(`/artist/${encodeURIComponent(album.artist)}`)}
-            className="text-xl text-gray-300 drop-shadow-md hover:text-[#8b5cf6] hover:underline text-left block"
+            className="text-xl text-gray-300 drop-shadow-md hover:text-[#10b981] hover:underline text-left block"
           >
             {album?.artist}
           </button>
@@ -417,7 +417,7 @@ const MyAlbumDetails = () => {
         <div className="flex flex-wrap justify-center gap-3">
           <button
             onClick={openEditModal}
-            className="flex items-center gap-2 px-4 py-2 bg-[#8b5cf6]/15 text-[#8b5cf6] border border-[#8b5cf6]/40 rounded-lg hover:bg-[#8b5cf6] hover:text-gray-950 transition-all text-sm font-bold"
+            className="flex items-center gap-2 px-4 py-2 bg-[#10b981]/15 text-[#10b981] border border-[#10b981]/40 rounded-lg hover:bg-[#10b981] hover:text-gray-950 transition-all text-sm font-bold"
           >
             <IoPencilOutline size={18} />
             Modifier
@@ -442,7 +442,7 @@ const MyAlbumDetails = () => {
                 <p className="text-[10px] text-gray-400 font-bold uppercase flex items-center gap-1">
                   <IoPricetagOutline size={12} /> Prix
                 </p>
-                <p className="text-lg font-bold text-[#8b5cf6]">{userAlbum?.price ? `${userAlbum.price} €` : "—"}</p>
+                <p className="text-lg font-bold text-[#10b981]">{userAlbum?.price ? `${userAlbum.price} €` : "—"}</p>
               </div>
               <div className="space-y-1">
                 <p className="text-[10px] text-gray-400 font-bold uppercase flex items-center gap-1">
@@ -471,7 +471,7 @@ const MyAlbumDetails = () => {
                 onBlur={handleEditionSizeBlur}
                 placeholder="Ex : 100"
                 disabled={updatingEditionSize}
-                className="w-full bg-white/5 border border-white/10 rounded-lg p-2 text-sm text-gray-100 focus:outline-none focus:border-[#8b5cf6] disabled:opacity-50"
+                className="w-full bg-white/5 border border-white/10 rounded-lg p-2 text-sm text-gray-100 focus:outline-none focus:border-[#10b981] disabled:opacity-50"
               />
               {album?.editionSize != null && (
                 <p className="text-[10px] text-gray-500">Édition globale : {album.editionSize} exemplaires</p>
@@ -486,7 +486,7 @@ const MyAlbumDetails = () => {
                 onBlur={handleCopyNumberBlur}
                 placeholder="Ex : 4/10"
                 disabled={updatingEditionSize}
-                className="w-full bg-white/5 border border-white/10 rounded-lg p-2 text-sm text-gray-100 focus:outline-none focus:border-[#8b5cf6] disabled:opacity-50"
+                className="w-full bg-white/5 border border-white/10 rounded-lg p-2 text-sm text-gray-100 focus:outline-none focus:border-[#10b981] disabled:opacity-50"
               />
             </div>
             <div className="flex items-center justify-between pt-2 border-t border-white/10">
@@ -534,27 +534,27 @@ const MyAlbumDetails = () => {
             
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-y-4 gap-x-6">
               <div className="flex items-center gap-3 text-sm">
-                <IoCalendarOutline className="text-[#8b5cf6] shrink-0" size={18} />
+                <IoCalendarOutline className="text-[#10b981] shrink-0" size={18} />
                 <span className="text-gray-400 mr-2 shrink-0">Sortie :</span>
                 <span className="text-gray-100 font-medium truncate">{album?.releaseDate || "—"}</span>
               </div>
               <div className="flex items-center gap-3 text-sm">
-                <IoDiscOutline className="text-[#8b5cf6] shrink-0" size={18} />
+                <IoDiscOutline className="text-[#10b981] shrink-0" size={18} />
                 <span className="text-gray-400 mr-2 shrink-0">Format :</span>
                 <span className="text-gray-100 font-medium truncate">{album?.format?.name || "—"}</span>
               </div>
               <div className="flex items-center gap-3 text-sm">
-                <IoColorPaletteOutline className="text-[#8b5cf6] shrink-0" size={18} />
+                <IoColorPaletteOutline className="text-[#10b981] shrink-0" size={18} />
                 <span className="text-gray-400 mr-2 shrink-0">Couleur :</span>
                 <span className="text-gray-100 font-medium truncate">{album?.color || "Standard"}</span>
               </div>
               <div className="flex items-center gap-3 text-sm">
-                <IoAlbumsOutline className="text-[#8b5cf6] shrink-0" size={18} />
+                <IoAlbumsOutline className="text-[#10b981] shrink-0" size={18} />
                 <span className="text-gray-400 mr-2 shrink-0">Disques :</span>
                 <span className="text-gray-100 font-medium">{album?.diskNumber || "1"}</span>
               </div>
               <div className="flex items-center gap-3 text-sm col-span-full">
-                <IoMusicalNotesOutline className="text-[#8b5cf6] shrink-0" size={18} />
+                <IoMusicalNotesOutline className="text-[#10b981] shrink-0" size={18} />
                 <span className="text-gray-400 mr-2 shrink-0">Pistes :</span>
                 <span className="text-gray-100 font-medium">{album?.trackCount || "—"}</span>
               </div>
@@ -570,7 +570,7 @@ const MyAlbumDetails = () => {
                 </span>
               ))}
               {album?.styles?.map((s) => (
-                <span key={s.id} className="bg-[#8b5cf6]/10 text-[#8b5cf6] border border-[#8b5cf6]/20 text-[10px] px-3 py-1 rounded-full uppercase font-bold tracking-tight">
+                <span key={s.id} className="bg-[#10b981]/10 text-[#10b981] border border-[#10b981]/20 text-[10px] px-3 py-1 rounded-full uppercase font-bold tracking-tight">
                   {s.nameFR || s.name}
                 </span>
               ))}
@@ -579,8 +579,8 @@ const MyAlbumDetails = () => {
 
           {/* Notes Section */}
           {userAlbum?.notes && (
-            <div className="mt-4 p-4 bg-[#8b5cf6]/5 border-l-4 border-amber-500 rounded-r-xl">
-              <p className="text-[10px] font-black uppercase tracking-widest text-[#8b5cf6]-500 mb-1">Mes notes</p>
+            <div className="mt-4 p-4 bg-[#10b981]/5 border-l-4 border-amber-500 rounded-r-xl">
+              <p className="text-[10px] font-black uppercase tracking-widest text-[#10b981]-500 mb-1">Mes notes</p>
               <p className="text-gray-300 italic text-sm">"{userAlbum.notes}"</p>
             </div>
           )}
@@ -588,10 +588,10 @@ const MyAlbumDetails = () => {
           {/* Photos Collection Section */}
           <div className="bg-white/5/40 p-5 rounded-2xl border border-white/10/50 space-y-4">
             <div className="flex items-center justify-between border-b border-white/10 pb-2">
-              <h3 className={`text-xs font-black uppercase tracking-widest flex items-center gap-2 ${isAtLimit ? "text-[#8b5cf6]-500" : "text-gray-500"}`}>
+              <h3 className={`text-xs font-black uppercase tracking-widest flex items-center gap-2 ${isAtLimit ? "text-[#10b981]-500" : "text-gray-500"}`}>
                 <IoImagesOutline size={14} /> Mes photos ({userAlbum?.images?.length || 0}/5)
               </h3>
-              <label className={`flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs font-bold transition-all ${isAtLimit || uploading ? "bg-gray-700 text-gray-400 cursor-not-allowed" : "bg-[#8b5cf6] text-gray-900 hover:bg-amber-400 cursor-pointer"}`}>
+              <label className={`flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs font-bold transition-all ${isAtLimit || uploading ? "bg-gray-700 text-gray-400 cursor-not-allowed" : "bg-[#10b981] text-gray-900 hover:bg-amber-400 cursor-pointer"}`}>
                 {uploading ? (
                   <span className="w-4 h-4 border-2 border-gray-400 border-t-transparent rounded-full animate-spin" />
                 ) : (
@@ -625,7 +625,7 @@ const MyAlbumDetails = () => {
             </div>
 
             {isAtLimit && (
-              <p className="text-[#8b5cf6]-500/80 text-xs text-center -mt-2">Limite de 5 photos atteinte.</p>
+              <p className="text-[#10b981]-500/80 text-xs text-center -mt-2">Limite de 5 photos atteinte.</p>
             )}
 
             {userAlbum?.images && userAlbum.images.length > 0 && (
@@ -716,7 +716,7 @@ const MyAlbumDetails = () => {
                   value={editForm.price}
                   onChange={handleEditChange}
                   placeholder="20.00"
-                  className="w-full bg-white/5 border border-white/10 rounded-xl p-3 text-white focus:outline-none focus:border-[#8b5cf6]"
+                  className="w-full bg-white/5 border border-white/10 rounded-xl p-3 text-white focus:outline-none focus:border-[#10b981]"
                 />
               </div>
 
@@ -728,7 +728,7 @@ const MyAlbumDetails = () => {
                   name="conditionId"
                   value={editForm.conditionId}
                   onChange={handleEditChange}
-                  className="w-full bg-white/5 border border-white/10 rounded-xl p-3 text-white focus:outline-none focus:border-[#8b5cf6]"
+                  className="w-full bg-white/5 border border-white/10 rounded-xl p-3 text-white focus:outline-none focus:border-[#10b981]"
                 >
                   <option value="">-- Non renseigné --</option>
                   {allMetadata?.conditions?.map((c) => (
@@ -748,7 +748,7 @@ const MyAlbumDetails = () => {
                   name="boughtAt"
                   value={editForm.boughtAt}
                   onChange={handleEditChange}
-                  className="w-full bg-white/5 border border-white/10 rounded-xl p-3 text-white focus:outline-none focus:border-[#8b5cf6]"
+                  className="w-full bg-white/5 border border-white/10 rounded-xl p-3 text-white focus:outline-none focus:border-[#10b981]"
                 />
               </div>
 
@@ -762,7 +762,7 @@ const MyAlbumDetails = () => {
                   value={editForm.notes}
                   onChange={handleEditChange}
                   placeholder="Une info particulière sur ce vinyle..."
-                  className="w-full bg-white/5 border border-white/10 rounded-xl p-3 text-white focus:outline-none focus:border-[#8b5cf6] resize-y"
+                  className="w-full bg-white/5 border border-white/10 rounded-xl p-3 text-white focus:outline-none focus:border-[#10b981] resize-y"
                 />
               </div>
 
@@ -778,7 +778,7 @@ const MyAlbumDetails = () => {
                     value={editForm.editionSize}
                     onChange={handleEditChange}
                     placeholder="100"
-                    className="w-full bg-white/5 border border-white/10 rounded-xl p-3 text-white focus:outline-none focus:border-[#8b5cf6]"
+                    className="w-full bg-white/5 border border-white/10 rounded-xl p-3 text-white focus:outline-none focus:border-[#10b981]"
                   />
                 </div>
                 <div className="space-y-1">
@@ -791,7 +791,7 @@ const MyAlbumDetails = () => {
                     value={editForm.copyNumber}
                     onChange={handleEditChange}
                     placeholder="4/10"
-                    className="w-full bg-white/5 border border-white/10 rounded-xl p-3 text-white focus:outline-none focus:border-[#8b5cf6]"
+                    className="w-full bg-white/5 border border-white/10 rounded-xl p-3 text-white focus:outline-none focus:border-[#10b981]"
                   />
                 </div>
               </div>
@@ -810,7 +810,7 @@ const MyAlbumDetails = () => {
                       name={name}
                       checked={editForm[name as "signed" | "gifted"]}
                       onChange={handleEditChange}
-                      className="w-5 h-5 rounded border-white/10 text-[#8b5cf6] focus:ring-[#8b5cf6] bg-black"
+                      className="w-5 h-5 rounded border-white/10 text-[#10b981] focus:ring-[#10b981] bg-black"
                     />
                     <span className="text-sm text-gray-300">{label}</span>
                   </label>
@@ -828,7 +828,7 @@ const MyAlbumDetails = () => {
                 <button
                   type="submit"
                   disabled={updatingEdit}
-                  className="flex-1 px-4 py-3 bg-[#8b5cf6] text-gray-950 font-bold rounded-xl hover:bg-amber-400 transition-colors disabled:opacity-50"
+                  className="flex-1 px-4 py-3 bg-[#10b981] text-gray-950 font-bold rounded-xl hover:bg-amber-400 transition-colors disabled:opacity-50"
                 >
                   {updatingEdit ? "..." : "Enregistrer"}
                 </button>
