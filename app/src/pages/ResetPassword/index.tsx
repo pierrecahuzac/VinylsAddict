@@ -62,7 +62,7 @@ const ResetPassword = () => {
               value={password}
               autoComplete="new-password"
               onChange={(e) => setPassword(e.target.value)}
-              className="bg-white/5 border border-white/10 rounded-2xl p-4 text-white focus:outline-none focus:border-[#8b5cf6] transition-all placeholder:text-gray-600"
+              className="bg-white/5 border border-white/10 rounded-2xl p-4 text-white focus:outline-none focus:border-[#10b981] transition-all placeholder:text-gray-600"
             />
           </div>
 
@@ -76,7 +76,7 @@ const ResetPassword = () => {
               value={confirmation}
               autoComplete="new-password"
               onChange={(e) => setConfirmation(e.target.value)}
-              className="bg-white/5 border border-white/10 rounded-2xl p-4 text-white focus:outline-none focus:border-[#8b5cf6] transition-all placeholder:text-gray-600"
+              className="bg-white/5 border border-white/10 rounded-2xl p-4 text-white focus:outline-none focus:border-[#10b981] transition-all placeholder:text-gray-600"
             />
           </div>
 

@@ -25,8 +25,8 @@ const SortBar = ({ sort, onSort }: SortBarProps) => (
           onClick={() => onSort(key)}
           className={`flex items-center gap-1 rounded-full border px-4 py-2 text-xs font-bold transition-colors ${
             active
-              ? "border-[#8b5cf6] bg-[#8b5cf6]/20 text-[#8b5cf6]"
-              : "border-white/10 text-gray-400 hover:border-[#8b5cf6]/50 hover:text-white"
+              ? "border-[#10b981] bg-[#10b981]/20 text-[#10b981]"
+              : "border-white/10 text-gray-400 hover:border-[#10b981]/50 hover:text-white"
           }`}
         >
           {label}

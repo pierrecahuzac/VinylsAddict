@@ -348,7 +348,7 @@ const Modale = ({
         
         <form onSubmit={submitNewAlbum} className="p-6 space-y-5">
           {/* Discogs Auto-fill Widget */}
-          <div className="p-4 bg-[#8b5cf6]/10 rounded-xl border border-[#8b5cf6]/30 space-y-3">
+          <div className="p-4 bg-[#10b981]/10 rounded-xl border border-[#10b981]/30 space-y-3">
             <div className="flex flex-col gap-2">
               <input
                 type="text"
@@ -356,14 +356,14 @@ const Modale = ({
                 value={discogsQuery}
                 onChange={(e) => setDiscogsQuery(e.target.value)}
                 onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); handleDiscogsSearch(); } }}
-                className="flex-1 min-w-0 bg-[#0a0a0a] border border-white/10 rounded-xl p-3 text-white text-sm focus:outline-none focus:border-[#8b5cf6] transition-all"
+                className="flex-1 min-w-0 bg-[#0a0a0a] border border-white/10 rounded-xl p-3 text-white text-sm focus:outline-none focus:border-[#10b981] transition-all"
               />
               <div className="flex gap-2">
                 <button
                   type="button"
                   onClick={handleDiscogsSearch}
                   disabled={isSearchingDiscogs || !discogsQuery.trim()}
-                  className="flex-1 sm:flex-none px-4 py-3 bg-[#8b5cf6] text-gray-950 font-bold text-sm rounded-xl hover:bg-amber-400 disabled:opacity-50 transition-all"
+                  className="flex-1 sm:flex-none px-4 py-3 bg-[#10b981] text-gray-950 font-bold text-sm rounded-xl hover:bg-amber-400 disabled:opacity-50 transition-all"
                 >
                   {isSearchingDiscogs ? "..." : "Chercher"}
                 </button>
@@ -436,7 +436,7 @@ const Modale = ({
                 value={album.title}
                 onChange={changeDataAlbum}
                 required
-                className="w-full bg-[#0a0a0a] border border-white/10 rounded-xl p-3 text-white focus:outline-none focus:border-[#8b5cf6] transition-all"
+                className="w-full bg-[#0a0a0a] border border-white/10 rounded-xl p-3 text-white focus:outline-none focus:border-[#10b981] transition-all"
               />
             </div>
             <div className="space-y-1">
@@ -448,7 +448,7 @@ const Modale = ({
                 value={album.artist}
                 onChange={changeDataAlbum}
                 required
-                className="w-full bg-[#0a0a0a] border border-white/10 rounded-xl p-3 text-white focus:outline-none focus:border-[#8b5cf6] transition-all"
+                className="w-full bg-[#0a0a0a] border border-white/10 rounded-xl p-3 text-white focus:outline-none focus:border-[#10b981] transition-all"
               />
             </div>
           </div>
@@ -461,7 +461,7 @@ const Modale = ({
               name="coverUrl"
               value={album.coverUrl}
               onChange={changeDataAlbum}
-              className="w-full bg-[#0a0a0a] border border-white/10 rounded-xl p-3 text-white focus:outline-none focus:border-[#8b5cf6] transition-all"
+              className="w-full bg-[#0a0a0a] border border-white/10 rounded-xl p-3 text-white focus:outline-none focus:border-[#10b981] transition-all"
             />
           </div>
           <div className="space-y-1">
@@ -472,7 +472,7 @@ const Modale = ({
               name="barCode"
               value={album.barCode?.toString() || ""}
               onChange={changeDataAlbum}
-              className="w-full bg-[#0a0a0a] border border-white/10 rounded-xl p-3 text-white focus:outline-none focus:border-[#8b5cf6] transition-all"
+              className="w-full bg-[#0a0a0a] border border-white/10 rounded-xl p-3 text-white focus:outline-none focus:border-[#10b981] transition-all"
             />
           </div>
 
@@ -485,7 +485,7 @@ const Modale = ({
                 name="year"
                 value={album.year}
                 onChange={changeDataAlbum}
-                className="w-full bg-[#0a0a0a] border border-white/10 rounded-xl p-3 text-white focus:outline-none focus:border-[#8b5cf6] transition-all"
+                className="w-full bg-[#0a0a0a] border border-white/10 rounded-xl p-3 text-white focus:outline-none focus:border-[#10b981] transition-all"
               />
             </div>
             <div className="space-y-1">
@@ -496,7 +496,7 @@ const Modale = ({
                 name="trackCount"
                 value={album.trackCount}
                 onChange={changeDataAlbum}
-                className="w-full bg-[#0a0a0a] border border-white/10 rounded-xl p-3 text-white focus:outline-none focus:border-[#8b5cf6] transition-all"
+                className="w-full bg-[#0a0a0a] border border-white/10 rounded-xl p-3 text-white focus:outline-none focus:border-[#10b981] transition-all"
               />
             </div>
             <div className="space-y-1">
@@ -507,7 +507,7 @@ const Modale = ({
                 name="diskCount"
                 value={album.diskCount}
                 onChange={changeDataAlbum}
-                className="w-full bg-[#0a0a0a] border border-white/10 rounded-xl p-3 text-white focus:outline-none focus:border-[#8b5cf6] transition-all"
+                className="w-full bg-[#0a0a0a] border border-white/10 rounded-xl p-3 text-white focus:outline-none focus:border-[#10b981] transition-all"
               />
             </div>
             <div className="space-y-1">
@@ -519,7 +519,7 @@ const Modale = ({
                 name="editionSize"
                 value={album.editionSize ?? ""}
                 onChange={changeDataAlbum}
-                className="w-full bg-[#0a0a0a] border border-white/10 rounded-xl p-3 text-white focus:outline-none focus:border-[#8b5cf6] transition-all"
+                className="w-full bg-[#0a0a0a] border border-white/10 rounded-xl p-3 text-white focus:outline-none focus:border-[#10b981] transition-all"
               />
             </div>
           </div>
@@ -532,7 +532,7 @@ const Modale = ({
                 name="formatId"
                 value={album.formatId}
                 onChange={changeDataAlbum}
-                className="w-full bg-[#0a0a0a] border border-white/10 rounded-xl p-3 text-white focus:outline-none focus:border-[#8b5cf6] transition-all"
+                className="w-full bg-[#0a0a0a] border border-white/10 rounded-xl p-3 text-white focus:outline-none focus:border-[#10b981] transition-all"
               >
                 <option value="">-- Format --</option>
                 {allMetadata?.formats?.map((f: MetadataItem) => (
@@ -546,7 +546,7 @@ const Modale = ({
                 name="variantId"
                 value={album.variantId}
                 onChange={changeDataAlbum}
-                className="w-full bg-[#0a0a0a] border border-white/10 rounded-xl p-3 text-white focus:outline-none focus:border-[#8b5cf6] transition-all"
+                className="w-full bg-[#0a0a0a] border border-white/10 rounded-xl p-3 text-white focus:outline-none focus:border-[#10b981] transition-all"
               >
                 <option value="">-- Variante --</option>
                 {allMetadata?.variants?.map((v: MetadataItem) => (
@@ -563,7 +563,7 @@ const Modale = ({
                 name="genreId"
                 value={album.genreId}
                 onChange={handleGenreChange}
-                className="w-full bg-[#0a0a0a] border border-white/10 rounded-xl p-3 text-white focus:outline-none focus:border-[#8b5cf6] transition-all"
+                className="w-full bg-[#0a0a0a] border border-white/10 rounded-xl p-3 text-white focus:outline-none focus:border-[#10b981] transition-all"
               >
                 <option value="">-- Genre --</option>
                 {allMetadata?.genres?.map((g: MetadataItem) => (
@@ -578,7 +578,7 @@ const Modale = ({
                 value={album.styleId}
                 onChange={changeDataAlbum}
                 disabled={!album.genreId}
-                className="w-full bg-[#0a0a0a] border border-white/10 rounded-xl p-3 text-white focus:outline-none focus:border-[#8b5cf6] transition-all disabled:opacity-50"
+                className="w-full bg-[#0a0a0a] border border-white/10 rounded-xl p-3 text-white focus:outline-none focus:border-[#10b981] transition-all disabled:opacity-50"
               >
                 <option value="">{album.genreId ? "-- Style --" : "-- Genre d'abord --"}</option>
                 {availableStyles.map((s: MetadataItem) => (
@@ -596,7 +596,7 @@ const Modale = ({
               name="color"
               value={album.color}
               onChange={changeDataAlbum}
-              className="w-full bg-[#0a0a0a] border border-white/10 rounded-xl p-3 text-white focus:outline-none focus:border-[#8b5cf6] transition-all"
+              className="w-full bg-[#0a0a0a] border border-white/10 rounded-xl p-3 text-white focus:outline-none focus:border-[#10b981] transition-all"
             />
           </div>
 
@@ -608,7 +608,7 @@ const Modale = ({
                 name="addToCollection"
                 checked={addAlbumToCollection}
                 onChange={() => setAddAlbumToCollection(!addAlbumToCollection)}
-                className="w-5 h-5 rounded border-white/10 text-[#8b5cf6] focus:ring-[#8b5cf6] bg-black"
+                className="w-5 h-5 rounded border-white/10 text-[#10b981] focus:ring-[#10b981] bg-black"
               />
               <span className="text-sm font-medium text-gray-300 group-hover:text-white transition-colors">Je possède cet album</span>
             </label>
@@ -616,10 +616,10 @@ const Modale = ({
 
           {/* Price & Condition */}
           {(addAlbumToCollection || isCollectionContext) && (
-            <div className="space-y-4 p-4 bg-[#8b5cf6]/5 rounded-xl border border-amber-500/20">
+            <div className="space-y-4 p-4 bg-[#10b981]/5 rounded-xl border border-amber-500/20">
               <div className="grid grid-cols-2 gap-4">
                 <div className="space-y-1">
-                  <label className="text-[10px] font-black uppercase tracking-widest text-[#8b5cf6]-500/70 ml-1">Prix (€)</label>
+                  <label className="text-[10px] font-black uppercase tracking-widest text-[#10b981]-500/70 ml-1">Prix (€)</label>
                   <input
                     type="number"
                     step="0.01"
@@ -629,7 +629,7 @@ const Modale = ({
                     name="price"
                     value={album.price}
                     onChange={changeDataAlbum}
-                    className="w-full bg-[#0a0a0a] border border-white/10 rounded-xl p-3 text-white focus:outline-none focus:border-[#8b5cf6] transition-all"
+                    className="w-full bg-[#0a0a0a] border border-white/10 rounded-xl p-3 text-white focus:outline-none focus:border-[#10b981] transition-all"
                   />
                 </div>
                 <label className="flex items-center gap-3 p-3 bg-[#0a0a0a]/60 rounded-xl border border-white/10 cursor-pointer group">
@@ -638,19 +638,19 @@ const Modale = ({
                     name="gifted"
                     checked={album.gifted === true}
                     onChange={changeDataAlbum}
-                    className="w-5 h-5 rounded border-white/10 text-[#8b5cf6] focus:ring-[#8b5cf6] bg-black"
+                    className="w-5 h-5 rounded border-white/10 text-[#10b981] focus:ring-[#10b981] bg-black"
                   />
                   <span className="text-sm font-medium text-gray-300 group-hover:text-white transition-colors">Offert (cadeau)</span>
                 </label>
               </div>
               <div className="grid grid-cols-2 gap-4">
                 <div className="space-y-1">
-                  <label className="text-[10px] font-black uppercase tracking-widest text-[#8b5cf6]-500/70 ml-1">État</label>
+                  <label className="text-[10px] font-black uppercase tracking-widest text-[#10b981]-500/70 ml-1">État</label>
                   <select
                     name="conditionId"
                     value={album.conditionId}
                     onChange={changeDataAlbum}
-                    className="w-full bg-[#0a0a0a] border border-white/10 rounded-xl p-3 text-white focus:outline-none focus:border-[#8b5cf6] transition-all"
+                    className="w-full bg-[#0a0a0a] border border-white/10 rounded-xl p-3 text-white focus:outline-none focus:border-[#10b981] transition-all"
                   >
                     <option value="">-- État --</option>
                     {allMetadata?.conditions?.map((c: MetadataItem) => (
@@ -659,19 +659,19 @@ const Modale = ({
                   </select>
                 </div>
                 <div className="space-y-1">
-                  <label className="text-[10px] font-black uppercase tracking-widest text-[#8b5cf6]-500/70 ml-1">Numéro de l'exemplaire (facultatif)</label>
+                  <label className="text-[10px] font-black uppercase tracking-widest text-[#10b981]-500/70 ml-1">Numéro de l'exemplaire (facultatif)</label>
                   <input
                     type="text"
                     placeholder="Ex : 4/10"
                     name="copyNumber"
                     value={album.copyNumber ?? ""}
                     onChange={changeDataAlbum}
-                    className="w-full bg-[#0a0a0a] border border-white/10 rounded-xl p-3 text-white focus:outline-none focus:border-[#8b5cf6] transition-all"
+                    className="w-full bg-[#0a0a0a] border border-white/10 rounded-xl p-3 text-white focus:outline-none focus:border-[#10b981] transition-all"
                   />
                 </div>
               </div>
               <div className="space-y-1">
-                <label className="text-[10px] font-black uppercase tracking-widest text-[#8b5cf6]-500/70 ml-1">
+                <label className="text-[10px] font-black uppercase tracking-widest text-[#10b981]-500/70 ml-1">
                   {album.gifted ? "Date du cadeau (facultatif)" : "Date d'achat (facultatif)"}
                 </label>
                 <input
@@ -679,18 +679,18 @@ const Modale = ({
                   name="boughtAt"
                   value={album.boughtAt ?? ""}
                   onChange={changeDataAlbum}
-                  className="w-full bg-[#0a0a0a] border border-white/10 rounded-xl p-3 text-white focus:outline-none focus:border-[#8b5cf6] transition-all"
+                  className="w-full bg-[#0a0a0a] border border-white/10 rounded-xl p-3 text-white focus:outline-none focus:border-[#10b981] transition-all"
                 />
               </div>
               <div className="space-y-1">
-                <label className="text-[10px] font-black uppercase tracking-widest text-[#8b5cf6]-500/70 ml-1">Observation (facultatif)</label>
+                <label className="text-[10px] font-black uppercase tracking-widest text-[#10b981]-500/70 ml-1">Observation (facultatif)</label>
                 <textarea
                   name="notes"
                   rows={3}
                   value={album.notes ?? ""}
                   onChange={changeDataAlbum}
                   placeholder="Une info particulière sur ce vinyle..."
-                  className="w-full bg-[#0a0a0a] border border-white/10 rounded-xl p-3 text-white focus:outline-none focus:border-[#8b5cf6] transition-all resize-y"
+                  className="w-full bg-[#0a0a0a] border border-white/10 rounded-xl p-3 text-white focus:outline-none focus:border-[#10b981] transition-all resize-y"
                 />
               </div>
             </div>
@@ -707,7 +707,7 @@ const Modale = ({
             </button>
             <button 
               type="submit" 
-              className="flex-1 px-4 py-4 bg-[#8b5cf6] text-gray-950 font-black rounded-2xl hover:bg-amber-400 active:scale-95 transition-all shadow-xl shadow-[#8b5cf6]/10"
+              className="flex-1 px-4 py-4 bg-[#10b981] text-gray-950 font-black rounded-2xl hover:bg-amber-400 active:scale-95 transition-all shadow-xl shadow-[#10b981]/10"
             >
               ENREGISTRER
             </button>

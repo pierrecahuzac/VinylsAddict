@@ -229,7 +229,7 @@ const Catalog = () => {
           {sort ? (
             <>
               Il y a{" "}
-              <span className="text-[#8b5cf6] font-bold">
+              <span className="text-[#10b981] font-bold">
                 {albumsTotal ?? albums.length}
               </span>{" "}
               album{albumsTotal && albumsTotal > 1 ? "s" : ""} au total dans le catalogue.
@@ -237,7 +237,7 @@ const Catalog = () => {
           ) : (
             <>
               Il y a{" "}
-              <span className="text-[#8b5cf6] font-bold">{albums.length}</span>{" "}
+              <span className="text-[#10b981] font-bold">{albums.length}</span>{" "}
               album{albums.length > 1 ? "s" : ""} dans les derniers ajouts.
             </>
           )}
@@ -249,7 +249,7 @@ const Catalog = () => {
       <main className="w-full">
         {isLoading && (
           <div className="flex justify-center py-10">
-            <p className="text-[#8b5cf6] animate-pulse font-medium">
+            <p className="text-[#10b981] animate-pulse font-medium">
               Ouverture des bacs...
             </p>
           </div>
@@ -260,7 +260,7 @@ const Catalog = () => {
             {userIsLogged && (
               <button
                 onClick={openModaleAddNewAlbum}
-                className="mx-auto flex items-center gap-2 rounded-full border border-[#8b5cf6]/40 px-4 py-2 text-sm font-semibold text-[#8b5cf6] not-italic transition-colors hover:bg-[#8b5cf6]/10"
+                className="mx-auto flex items-center gap-2 rounded-full border border-[#10b981]/40 px-4 py-2 text-sm font-semibold text-[#10b981] not-italic transition-colors hover:bg-[#10b981]/10"
               >
                 <IoAddOutline size={18} />
                 Ajouter un vinyle
@@ -290,7 +290,7 @@ const Catalog = () => {
                       loading="lazy"
                     />
                   </div>
-                  <p className="mt-2 text-xs font-semibold text-white line-clamp-1 group-hover:text-[#8b5cf6]">
+                  <p className="mt-2 text-xs font-semibold text-white line-clamp-1 group-hover:text-[#10b981]">
                     {item.title}
                   </p>
                   <p className="text-[10px] text-gray-400 truncate">{item.artist}</p>
@@ -303,7 +303,7 @@ const Catalog = () => {
                   type="button"
                   onClick={() => scrollCarousel(-1)}
                   aria-label="Faire défiler les albums précédents"
-                  className="pointer-events-auto flex items-center justify-center w-9 h-9 rounded-full bg-[#0a0a0a]/80 backdrop-blur border border-white/10 text-[#8b5cf6] hover:text-white transition-colors"
+                  className="pointer-events-auto flex items-center justify-center w-9 h-9 rounded-full bg-[#0a0a0a]/80 backdrop-blur border border-white/10 text-[#10b981] hover:text-white transition-colors"
                 >
                   <IoChevronBack size={20} />
                 </button>
@@ -311,7 +311,7 @@ const Catalog = () => {
                   type="button"
                   onClick={() => scrollCarousel(1)}
                   aria-label="Faire défiler les albums suivants"
-                  className="pointer-events-auto flex items-center justify-center w-9 h-9 rounded-full bg-[#0a0a0a]/80 backdrop-blur border border-white/10 text-[#8b5cf6] hover:text-white transition-colors"
+                  className="pointer-events-auto flex items-center justify-center w-9 h-9 rounded-full bg-[#0a0a0a]/80 backdrop-blur border border-white/10 text-[#10b981] hover:text-white transition-colors"
                 >
                   <IoChevronForward size={20} />
                 </button>
@@ -361,7 +361,7 @@ const Catalog = () => {
                     id={`letter-${group.letter}`}
                     className="scroll-mt-20"
                   >
-                    <h3 className="mb-3 border-b border-white/10 pb-1 text-lg font-black text-[#8b5cf6]">
+                    <h3 className="mb-3 border-b border-white/10 pb-1 text-lg font-black text-[#10b981]">
                       {group.letter}
                     </h3>
                     <div className={ALBUM_GRID_CLASS}>

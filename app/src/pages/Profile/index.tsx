@@ -80,7 +80,7 @@ const Profile = () => {
         <button 
           type="button" 
           onClick={() => setChangePassword(!changePassword)} 
-          className="text-[#8b5cf6] hover:underline text-left w-fit transition-colors"
+          className="text-[#10b981] hover:underline text-left w-fit transition-colors"
         >
           {changePassword ? "Annuler le changement" : "Changer mon mot de passe ?"}
         </button>
@@ -91,7 +91,7 @@ const Profile = () => {
               placeholder="Mot de passe actuel"
               name="currentPassword"
               autoComplete="current-password"
-              className="bg-white/5 border border-white/10 p-3 rounded-lg focus:border-[#8b5cf6] focus:outline-none"
+              className="bg-white/5 border border-white/10 p-3 rounded-lg focus:border-[#10b981] focus:outline-none"
               value={currentPassword}
               onChange={(e) => setCurrentPassword(e.target.value)}
             />
@@ -99,7 +99,7 @@ const Profile = () => {
               placeholder="Nouveau mot de passe"
               name="newPassword"
               autoComplete="new-password"
-              className="bg-white/5 border border-white/10 p-3 rounded-lg focus:border-[#8b5cf6] focus:outline-none"
+              className="bg-white/5 border border-white/10 p-3 rounded-lg focus:border-[#10b981] focus:outline-none"
               value={newPassword}
               onChange={(e) => setNewPassword(e.target.value)}
             />
@@ -107,7 +107,7 @@ const Profile = () => {
               placeholder="Confirmation du nouveau mot de passe"
               name="newPasswordConfirmation"
               autoComplete="new-password"
-              className="bg-white/5 border border-white/10 p-3 rounded-lg focus:border-[#8b5cf6] focus:outline-none"
+              className="bg-white/5 border border-white/10 p-3 rounded-lg focus:border-[#10b981] focus:outline-none"
               value={newPasswordConfirmation}
               onChange={(e) => setNewPasswordConfirmation(e.target.value)}
             />

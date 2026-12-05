@@ -17,7 +17,7 @@ const Pagination = ({
 }: PaginationProps) => {
   const pageCount = Math.max(1, Math.ceil(total / pageSize));
   const buttonClass =
-    "rounded-lg border border-white/10 px-3 py-2 text-xs font-bold text-gray-300 transition-colors hover:border-[#8b5cf6] hover:text-[#8b5cf6] disabled:cursor-not-allowed disabled:opacity-40";
+    "rounded-lg border border-white/10 px-3 py-2 text-xs font-bold text-gray-300 transition-colors hover:border-[#10b981] hover:text-[#10b981] disabled:cursor-not-allowed disabled:opacity-40";
 
   return (
     <div className="flex flex-wrap items-center justify-center gap-3 py-2">
@@ -47,7 +47,7 @@ const Pagination = ({
         aria-label="Albums par page"
         value={pageSize}
         onChange={(e) => onPageSizeChange(Number(e.target.value))}
-        className="rounded-lg border border-white/10 bg-[#0a0a0a] px-3 py-2 text-xs text-white focus:border-[#8b5cf6] focus:outline-none"
+        className="rounded-lg border border-white/10 bg-[#0a0a0a] px-3 py-2 text-xs text-white focus:border-[#10b981] focus:outline-none"
       >
         {PAGE_SIZES.map((size) => (
           <option key={size} value={size}>

@@ -142,7 +142,7 @@ const MyWishlist = () => {
             <p className="italic">Ta liste d'envies est vide pour le moment.</p>
             <button
               onClick={() => navigate("/")}
-              className="text-[#8b5cf6] hover:underline font-medium"
+              className="text-[#10b981] hover:underline font-medium"
             >
               Parcourir le catalogue →
             </button>
@@ -160,7 +160,7 @@ const MyWishlist = () => {
                   id={`letter-${group.letter}`}
                   className="scroll-mt-20"
                 >
-                  <h2 className="mb-3 border-b border-white/10 pb-1 text-lg font-black text-[#8b5cf6]">
+                  <h2 className="mb-3 border-b border-white/10 pb-1 text-lg font-black text-[#10b981]">
                     {group.letter}
                   </h2>
                   <div className={ALBUM_GRID_CLASS}>
