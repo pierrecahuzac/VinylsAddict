@@ -31,6 +31,7 @@ export interface AlbumProps {
   className?: string;
   isWishlisted?: boolean;
   onToggleWishlist?: (albumId: string) => void;
+  isOwned?: boolean;
 }
 
 export interface MetadataItem {

@@ -1,4 +1,4 @@
-import { IoHeart } from "react-icons/io5";
+import { IoHeart, IoLibrary } from "react-icons/io5";
 import type { AlbumProps } from "../../types/album";
 
 const Album = ({
@@ -12,6 +12,7 @@ const Album = ({
   className,
   isWishlisted,
   onToggleWishlist,
+  isOwned,
 }: AlbumProps) => {
   const wishlistAriaLabel = onToggleWishlist
     ? "Retirer de la wishlist"
@@ -30,6 +31,15 @@ const Album = ({
           className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
           loading="lazy"
         />
+        {isOwned && (
+          <div
+            className="absolute top-2 left-2 z-10 flex items-center justify-center w-9 h-9 rounded-full bg-black/60 backdrop-blur-md border border-white/10 text-emerald-400 shadow-lg"
+            aria-label="Dans ma collection"
+            title="Dans ma collection"
+          >
+            <IoLibrary size={18} />
+          </div>
+        )}
         {isWishlisted && (
           <button
             type="button"
