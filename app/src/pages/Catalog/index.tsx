@@ -297,22 +297,25 @@ const Catalog = () => {
                 </button>
               ))}
               </div>
-              <button
-                type="button"
-                onClick={() => scrollCarousel(-1)}
-                aria-label="Faire défiler les albums précédents"
-                className="absolute left-2 top-1/2 z-10 -translate-y-1/2 flex items-center justify-center w-9 h-9 rounded-full bg-[#0a0a0a]/80 backdrop-blur border border-white/10 text-[#8b5cf6] hover:text-white transition-colors"
-              >
-                <IoChevronBack size={20} />
-              </button>
-              <button
-                type="button"
-                onClick={() => scrollCarousel(1)}
-                aria-label="Faire défiler les albums suivants"
-                className="absolute right-2 top-1/2 z-10 -translate-y-1/2 flex items-center justify-center w-9 h-9 rounded-full bg-[#0a0a0a]/80 backdrop-blur border border-white/10 text-[#8b5cf6] hover:text-white transition-colors"
-              >
-                <IoChevronForward size={20} />
-              </button>
+              {/* Overlay limité à la hauteur des pochettes (w-36 = h-36) pour centrer les flèches verticalement sur les images */}
+              <div className="pointer-events-none absolute inset-x-2 top-0 z-10 flex h-36 items-center justify-between">
+                <button
+                  type="button"
+                  onClick={() => scrollCarousel(-1)}
+                  aria-label="Faire défiler les albums précédents"
+                  className="pointer-events-auto flex items-center justify-center w-9 h-9 rounded-full bg-[#0a0a0a]/80 backdrop-blur border border-white/10 text-[#8b5cf6] hover:text-white transition-colors"
+                >
+                  <IoChevronBack size={20} />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => scrollCarousel(1)}
+                  aria-label="Faire défiler les albums suivants"
+                  className="pointer-events-auto flex items-center justify-center w-9 h-9 rounded-full bg-[#0a0a0a]/80 backdrop-blur border border-white/10 text-[#8b5cf6] hover:text-white transition-colors"
+                >
+                  <IoChevronForward size={20} />
+                </button>
+              </div>
             </div>
           </section>
         )}
