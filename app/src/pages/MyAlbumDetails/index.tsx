@@ -382,12 +382,20 @@ const MyAlbumDetails = () => {
     <div className="flex flex-col min-h-full bg-[#0a0a0a] text-white pb-20">
       {/* Hero Image Section - responsive max-h sur PC */}
       <div className="relative w-full max-w-5xl mx-auto aspect-square md:aspect-[16/10] max-h-[65vh] md:max-h-[480px] overflow-hidden shadow-2xl md:rounded-b-2xl">
-        <img
-          src={album?.coverUrl || "/placeholder.jpg"}
-          alt={`${album?.title} cover`}
-          className="w-full h-full object-cover"
-        />
-        <div className="absolute inset-0 bg-gradient-to-t from-gray-900 via-gray-900/20 to-transparent" />
+        <button
+          type="button"
+          onClick={() => setLightboxUrl(album?.coverUrl || "/placeholder.jpg")}
+          className="w-full h-full cursor-zoom-in"
+          title="Voir l'image en grand"
+          aria-label="Agrandir l'image de l'album"
+        >
+          <img
+            src={album?.coverUrl || "/placeholder.jpg"}
+            alt={`${album?.title} cover`}
+            className="w-full h-full object-cover"
+          />
+        </button>
+        <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-gray-900 via-gray-900/20 to-transparent" />
 
         <div className="absolute top-4 left-4 z-10 rounded-full bg-black/40 px-3 py-1.5 backdrop-blur-sm">
           <BackButton fallback="/collection" className="text-white" />
