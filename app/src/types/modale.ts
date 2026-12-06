@@ -7,7 +7,7 @@ export interface ModaleProps {
   changeDataAlbum: (
     e: ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>,
   ) => void;
-  setAlbum?: Dispatch<SetStateAction<any>>;
+  setAlbum?: Dispatch<SetStateAction<AlbumFormState>>;
   allMetadata: AllMetadata | null;
   setModaleAddNewAlbum: Dispatch<SetStateAction<boolean>>;
   addAlbumToCollection: boolean;
