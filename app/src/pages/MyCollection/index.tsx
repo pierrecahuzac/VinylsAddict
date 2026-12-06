@@ -9,7 +9,7 @@ import { useNavigate } from "react-router";
 import axios from "axios";
 
 import { useCollection } from "../../hooks/useCollection.ts";
-import type { UserAlbumData } from "../../types/album.ts";
+import type { AlbumState, UserAlbumData } from "../../types/album.ts";
 
 import Modale from "../../components/Modale/index.tsx";
 import AddAlbumFab from "../../components/AddAlbumFab/index.tsx";
@@ -24,27 +24,6 @@ import {
   type SortKey,
   type SortState,
 } from "../../lib/sort.ts";
-
-interface AlbumState {
-  artist: string;
-  title: string;
-  year: string;
-  genreId: string;
-  conditionId: string;
-  variantId: string;
-  formatId: string;
-  price: string;
-  editionSize?: string;
-  copyNumber?: string;
-  boughtAt?: string;
-  notes?: string;
-  gifted: boolean;
-  coverUrl: string;
-  color: string;
-  styleId: string;
-  trackCount: string;
-  diskCount: string;
-}
 
 const initialAlbumState: AlbumState = {
   artist: "",
@@ -109,11 +88,11 @@ const MyCollection = () => {
 
     const payload = {
       ...album,
-      year: album.year ? parseInt(album.year) : null,
-      price: album.price !== "" ? parseFloat(album.price) : null,
-      trackCount: album.trackCount ? parseInt(album.trackCount) : null,
-      diskCount: album.diskCount ? parseInt(album.diskCount) : null,
-      editionSize: album.editionSize ? parseInt(album.editionSize) : null,
+      year: album.year ? Number(album.year) : null,
+      price: album.price !== "" ? Number(album.price) : null,
+      trackCount: album.trackCount ? Number(album.trackCount) : null,
+      diskCount: album.diskCount ? Number(album.diskCount) : null,
+      editionSize: album.editionSize ? Number(album.editionSize) : null,
       copyNumber: album.copyNumber ? album.copyNumber.trim() : null,
       boughtAt: album.boughtAt || null,
       notes: album.notes?.trim() || null,

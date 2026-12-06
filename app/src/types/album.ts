@@ -51,26 +51,8 @@ export interface AllMetadata {
   styles?: MetadataItem[] | [] | null;
 }
 
-export interface AlbumState {
-  artist: string;
-  title: string;
-  year: string;
-  genreId: string;
-  conditionId: string;
-  variantId: string;
-  formatId: string;
-  price: string;
-  gifted?: boolean;
-  coverUrl: string;
-  color: string;
-  styleId: string;
-  trackCount?: string;
-  diskCount?: string;
-  editionSize?: string;
-  copyNumber?: string;
-  boughtAt?: string;
-  notes?: string;
-}
+// Alias : le formulaire d'ajout utilise le même état que la modale.
+export type AlbumState = AlbumFormState;
 
 export interface AlbumData {
   id: string;

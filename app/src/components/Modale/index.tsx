@@ -1,6 +1,12 @@
 import { useState, type ChangeEvent } from "react";
 import type { ModaleProps } from "../../types/modale";
 import type { MetadataItem } from "../../types/album";
+import type {
+  DiscogsEditionInfo,
+  DiscogsFormat,
+  DiscogsRelease,
+  DiscogsSearchResult,
+} from "../../types/discogs";
 import api from "../../lib/axios";
 import { useBarcodeScanner } from "../../hooks/useBarcodeScanner";
 
@@ -38,12 +44,15 @@ const COLOR_WORDS = [
   "translucent", "opaque", "turquoise", "violet", "maroon", "beige", "cream",
 ];
 
-const getDiscogsVinylFormat = (release: any) =>
-  (release.formats || []).find((format: any) =>
+const getDiscogsVinylFormat = (release: DiscogsRelease) =>
+  (release.formats || []).find((format: DiscogsFormat) =>
     normalize(format.name || "").includes("vinyl"),
   ) || release.formats?.[0] || {};
 
-const matchDiscogsFormat = (release: any, formats: MetadataItem[] = []) => {
+const matchDiscogsFormat = (
+  release: DiscogsRelease,
+  formats: MetadataItem[] = [],
+) => {
   const discogsFormat = getDiscogsVinylFormat(release);
   const descriptions: string[] = discogsFormat.descriptions || [];
   const haystack = normalize(
@@ -86,7 +95,10 @@ const matchDiscogsFormat = (release: any, formats: MetadataItem[] = []) => {
   return scored[0]?.score > 0 ? scored[0].id : "";
 };
 
-const matchDiscogsVariant = (release: any, variants: MetadataItem[] = []) => {
+const matchDiscogsVariant = (
+  release: DiscogsRelease,
+  variants: MetadataItem[] = [],
+) => {
   const discogsFormat = getDiscogsVinylFormat(release);
   const haystack = normalize(
     [discogsFormat.text, ...(discogsFormat.descriptions || []), release.notes]
@@ -111,14 +123,14 @@ const hasColorWord = (value: string) => {
   );
 };
 
-const findDiscogsColor = (release: any) => {
+const findDiscogsColor = (release: DiscogsRelease) => {
   const discogsFormat = getDiscogsVinylFormat(release);
   const candidates = [
     discogsFormat.text,
     ...(discogsFormat.descriptions || []),
   ]
-    .filter(Boolean)
-    .map((value: string) => value.trim())
+    .filter((value): value is string => Boolean(value))
+    .map((value) => value.trim())
     .filter(Boolean);
 
   const text = candidates[0];
@@ -128,7 +140,10 @@ const findDiscogsColor = (release: any) => {
   return colorLabels.join(", ");
 };
 
-const matchDiscogsGenre = (release: any, genres: MetadataItem[] = []) => {
+const matchDiscogsGenre = (
+  release: DiscogsRelease,
+  genres: MetadataItem[] = [],
+) => {
   const discogsGenres = (release.genres || []).map(normalize);
   const discogsStyles = (release.styles || []).map(normalize).join(" ");
 
@@ -154,7 +169,10 @@ const matchDiscogsGenre = (release: any, genres: MetadataItem[] = []) => {
   return "";
 };
 
-const matchDiscogsStyle = (release: any, styles: MetadataItem[] = []) => {
+const matchDiscogsStyle = (
+  release: DiscogsRelease,
+  styles: MetadataItem[] = [],
+) => {
   const discogsStyles = (release.styles || []).map(normalize);
   if (!discogsStyles.length) return "";
 
@@ -189,7 +207,7 @@ const Modale = ({
   isCollectionContext = false,
 }: ModaleProps) => {
   const [discogsQuery, setDiscogsQuery] = useState("");
-  const [discogsResults, setDiscogsResults] = useState<any[]>([]);
+  const [discogsResults, setDiscogsResults] = useState<DiscogsSearchResult[]>([]);
   const [isSearchingDiscogs, setIsSearchingDiscogs] = useState(false);
 
   const handleDiscogsSearch = async () => {
@@ -199,24 +217,21 @@ const Modale = ({
       const res = await api.get(
         `/discogs/search?q=${encodeURIComponent(discogsQuery)}&type=release&per_page=10`,
       );
-      const results = res.data.results || [];
+      const results: DiscogsSearchResult[] = res.data.results || [];
       setDiscogsResults(results);
 
       if (results.length) {
         try {
           const editionsRes = await api.get("/discogs/editions", {
-            params: { ids: results.map((item: any) => item.id).join(",") },
+            params: { ids: results.map((item) => item.id).join(",") },
           });
-          const editionsById = new Map(
-            (editionsRes.data.editions || []).map((edition: any) => [
-              String(edition.id),
-              edition,
-            ]),
-          );
+          const editions: DiscogsEditionInfo[] = editionsRes.data.editions || [];
           setDiscogsResults(
-            results.map((item: any) => ({
+            results.map((item) => ({
               ...item,
-              editionInfo: editionsById.get(String(item.id)),
+              editionInfo: editions.find(
+                (edition) => String(edition.id) === String(item.id),
+              ),
             })),
           );
         } catch (err) {
@@ -234,31 +249,31 @@ const Modale = ({
     try {
       setIsSearchingDiscogs(true);
       const res = await api.get(`/discogs/releases/${releaseId}`);
-      const release = res.data;
+      const release: DiscogsRelease = res.data;
 
       const artistName = release.artists
-        ? release.artists.map((a: any) => a.name.replace(/\s\(\d+\)$/, "")).join(", ")
+        ? release.artists.map((a) => a.name.replace(/\s\(\d+\)$/, "")).join(", ")
         : "";
       const title = release.title || "";
       const year = release.year ? String(release.year) : "";
       const coverUrl = release.images?.[0]?.uri || release.thumb || "";
       const trackCount = release.tracklist?.filter(
-        (track: any) => track.type_ !== "heading",
+        (track) => track.type_ !== "heading",
       ).length;
 
       const barcode =
         release.identifiers?.find(
-          (identifier: any) =>
+          (identifier) =>
             normalize(identifier.type || "") === "barcode" &&
             identifier.value &&
             normalize(identifier.value) !== "none",
         )?.value || "";
 
-      const vinylFormats = (release.formats || []).filter((item: any) =>
+      const vinylFormats = (release.formats || []).filter((item) =>
         normalize(item.name || "").includes("vinyl"),
       );
       const diskCount = vinylFormats.reduce(
-        (total: number, item: any) => total + (Number(item.qty) || 1),
+        (total: number, item) => total + (Number(item.qty) || 1),
         0,
       );
 
@@ -274,7 +289,7 @@ const Modale = ({
       const styleId = matchDiscogsStyle(release, genreStyles);
 
       if (setAlbum) {
-        setAlbum((prev: any) => ({
+        setAlbum((prev) => ({
           ...prev,
           title,
           artist: artistName,
@@ -325,7 +340,7 @@ const Modale = ({
   const handleGenreChange = (e: ChangeEvent<HTMLSelectElement>) => {
     const genreId = e.target.value;
     if (setAlbum) {
-      setAlbum((prev: any) => ({ ...prev, genreId, styleId: "" }));
+      setAlbum((prev) => ({ ...prev, genreId, styleId: "" }));
     } else {
       changeDataAlbum(e);
     }
@@ -380,7 +395,7 @@ const Modale = ({
             <div id="barcode-scanner-reader" className="w-full bg-black rounded-xl" />
             {discogsResults.length > 0 && (
               <div className="max-h-60 overflow-y-auto space-y-2 bg-[#0a0a0a] p-2 rounded-xl border border-white/10">
-                {discogsResults.map((item: any) => (
+                {discogsResults.map((item) => (
                   <div
                     key={item.id}
                     onClick={() => handleSelectDiscogsRelease(item.id)}
