@@ -5,6 +5,23 @@ import { deleteUserAndAnonymize } from "../services/user.service.js";
 
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
+// Durée de la session : 7 jours, renouvelée à chaque ouverture de l'app (checkToken).
+const SESSION_DURATION_MS = 7 * 24 * 60 * 60 * 1000;
+const SESSION_JWT_EXPIRES_IN = "7d";
+
+const sessionCookieOptions = () => ({
+  httpOnly: true,
+  secure: process.env.NODE_ENV !== "development",
+  sameSite: process.env.NODE_ENV !== "development" ? "none" : "lax",
+  partitioned: process.env.NODE_ENV !== "development",
+  maxAge: SESSION_DURATION_MS,
+});
+
+const clearSessionCookieOptions = () => {
+  const { maxAge: _maxAge, ...options } = sessionCookieOptions();
+  return options;
+};
+
 const Usercontroller = {
   signup: async (req, res) => {
     
@@ -116,15 +133,9 @@ const Usercontroller = {
       }
       delete user.password;
       const jwtToken = jwt.sign({ userId: user.id }, process.env.JWT_SECRET, {
-        expiresIn: "1h",
+        expiresIn: SESSION_JWT_EXPIRES_IN,
       });
-      res.cookie("va_token", jwtToken, {
-        httpOnly: true,
-        secure: process.env.NODE_ENV !== "development",
-        sameSite: process.env.NODE_ENV !== "development" ? "none" : "lax",
-        partitioned: process.env.NODE_ENV !== "development",
-        maxAge: 3600000,
-      });
+      res.cookie("va_token", jwtToken, sessionCookieOptions());
       return res
         .status(200)
         .json({ message: "Login successful", user, isLogged: true });
@@ -134,13 +145,7 @@ const Usercontroller = {
     }
   },
   logout: (req, res) => {
-    res.clearCookie("va_token", {
-      httpOnly: true,
-      secure: process.env.NODE_ENV !== "development",
-      
-      sameSite: process.env.NODE_ENV !== "development" ? "none" : "lax",
-      partitioned:  process.env.NODE_ENV !== "development"
-    });
+    res.clearCookie("va_token", clearSessionCookieOptions());
     return res
       .status(200)
       .json({ message: "Logout successful", isLogged: false });
@@ -166,6 +171,11 @@ const Usercontroller = {
       }
       if (user) {
         delete user.password;
+        // Session glissante : chaque ouverture de l'app prolonge la connexion.
+        const jwtToken = jwt.sign({ userId: user.id }, process.env.JWT_SECRET, {
+          expiresIn: SESSION_JWT_EXPIRES_IN,
+        });
+        res.cookie("va_token", jwtToken, sessionCookieOptions());
         return res.status(200).json({ user: user, isLogged: true });
       } else {
         return res.status(401).json({ message: "Unauthorized" });
@@ -534,12 +544,7 @@ const Usercontroller = {
 
       console.log(`deleteAccount: ${result.albumsAnonymized} album(s) réassigné(s) au compte système pour user ${userId}`);
 
-      res.clearCookie("va_token", {
-        httpOnly: true,
-        secure: process.env.NODE_ENV !== "development",
-        sameSite: process.env.NODE_ENV !== "development" ? "none" : "lax",
-        partitioned: process.env.NODE_ENV !== "development",
-      });
+      res.clearCookie("va_token", clearSessionCookieOptions());
 
       return res.status(200).json({ message: "Compte supprimé, collection purgée, vinyles anonymisés." });
     } catch (error) {
