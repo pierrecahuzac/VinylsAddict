@@ -375,6 +375,108 @@ const Usercontroller = {
       console.error("getUserRole error:", error);
     }
   },
+  getAdminStats: async (req, res) => {
+    try {
+      const systemEmail = process.env.SYSTEM_USER_EMAIL || "system@va.eu";
+      const thirtyDaysAgo = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000);
+
+      const [
+        totalUsers,
+        adminUsers,
+        blockedUsers,
+        recentUsers,
+        totalAlbums,
+        collectionItems,
+        collectionValue,
+        wishlistItems,
+        photos,
+        genres,
+        mostOwnedAlbums,
+        latestUsers,
+      ] = await Promise.all([
+        prisma.user.count({ where: { email: { not: systemEmail } } }),
+        prisma.user.count({ where: { role: "ADMIN" } }),
+        prisma.user.count({
+          where: { canConnect: false, email: { not: systemEmail } },
+        }),
+        prisma.user.count({
+          where: { createdAt: { gte: thirtyDaysAgo }, email: { not: systemEmail } },
+        }),
+        prisma.album.count(),
+        prisma.userAlbum.count(),
+        prisma.userAlbum.aggregate({ _sum: { price: true } }),
+        prisma.wishlist.count(),
+        prisma.collectionImage.count(),
+        prisma.genre.findMany({
+          select: { id: true, name: true, _count: { select: { albums: true } } },
+        }),
+        prisma.album.findMany({
+          select: {
+            id: true,
+            title: true,
+            artist: true,
+            coverUrl: true,
+            _count: { select: { userAlbums: true } },
+          },
+          orderBy: { userAlbums: { _count: "desc" } },
+          take: 5,
+        }),
+        prisma.user.findMany({
+          where: { email: { not: systemEmail } },
+          orderBy: { createdAt: "desc" },
+          take: 5,
+          select: {
+            id: true,
+            username: true,
+            email: true,
+            role: true,
+            createdAt: true,
+          },
+        }),
+      ]);
+
+      const topGenres = genres
+        .map((genre) => ({
+          id: genre.id,
+          name: genre.name,
+          count: genre._count.albums,
+        }))
+        .sort((a, b) => b.count - a.count)
+        .slice(0, 5);
+
+      return res.status(200).json({
+        users: {
+          total: totalUsers,
+          admins: adminUsers,
+          blocked: blockedUsers,
+          recent: recentUsers,
+        },
+        albums: { total: totalAlbums },
+        collection: {
+          items: collectionItems,
+          value: collectionValue._sum.price || 0,
+          photos,
+        },
+        wishlist: { items: wishlistItems },
+        topGenres,
+        mostOwnedAlbums: mostOwnedAlbums
+          .filter((album) => album._count.userAlbums > 0)
+          .map((album) => ({
+            id: album.id,
+            title: album.title,
+            artist: album.artist,
+            coverUrl: album.coverUrl,
+            owners: album._count.userAlbums,
+          })),
+        latestUsers,
+      });
+    } catch (error) {
+      console.error("getAdminStats error:", error);
+      return res
+        .status(500)
+        .json({ error: "Erreur lors du calcul des statistiques." });
+    }
+  },
   getAllUsers: async (req, res) => {
     const userId = req.userId;
     const verifyUserIsAdmin = await prisma.user.findUnique({

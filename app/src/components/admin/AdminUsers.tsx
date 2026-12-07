@@ -1,0 +1,292 @@
+import { useEffect, useState } from "react";
+import axios, { AxiosError } from "axios";
+import { IoTrashOutline, IoWarningOutline } from "react-icons/io5";
+
+import { useUser } from "../../contexts/userContext";
+import useToast from "../../hooks/useToast";
+import type { AdminUser } from "../../types/admin";
+
+interface ModaleProps {
+  setModaleUser: (value: boolean) => void;
+  userId: string;
+  refresh: () => Promise<void>;
+}
+
+const UserModal = ({ setModaleUser, userId, refresh }: ModaleProps) => {
+  const { user: currentUser } = useUser();
+  const { onError, onSuccess } = useToast();
+  const [userData, setUserData] = useState<AdminUser | null>(null);
+  const [confirmDelete, setConfirmDelete] = useState(false);
+  const [deleting, setDeleting] = useState(false);
+
+  const userToFetch = async () => {
+    try {
+      const response = await axios.get<AdminUser>(
+        `${import.meta.env.VITE_BACKEND_URL_DEV}/users/${userId}`,
+        { withCredentials: true },
+      );
+      setUserData(response.data);
+    } catch (error) {
+      onError("Une erreur s'est produite lors de la récupération des informations utilisateur");
+      console.error(error);
+    }
+  };
+
+  useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    userToFetch();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [userId]);
+
+  const handleUserConnection = async (canConnect: boolean) => {
+    try {
+      await axios.put(
+        `${import.meta.env.VITE_BACKEND_URL_DEV}/users/${userId}/status`,
+        { canConnect },
+        { withCredentials: true },
+      );
+      onSuccess("Statut mis à jour avec succès");
+      if (userData) setUserData({ ...userData, canConnect });
+      await refresh();
+    } catch (error) {
+      onError("Erreur lors de la mise à jour de l'autorisation");
+      console.error(error);
+    }
+  };
+
+  const handleUserRole = async (role: string) => {
+    try {
+      await axios.put(
+        `${import.meta.env.VITE_BACKEND_URL_DEV}/users/${userId}/role`,
+        { role },
+        { withCredentials: true },
+      );
+      onSuccess("Rôle mis à jour avec succès");
+      if (userData) setUserData({ ...userData, role });
+      await refresh();
+    } catch (error) {
+      onError("Erreur lors du changement de rôle");
+      console.error(error);
+    }
+  };
+
+  const handleDeleteUser = async () => {
+    if (!confirmDelete) {
+      setConfirmDelete(true);
+      return;
+    }
+    try {
+      setDeleting(true);
+      await axios.delete(
+        `${import.meta.env.VITE_BACKEND_URL_DEV}/users/${userId}`,
+        { withCredentials: true },
+      );
+      onSuccess("Utilisateur supprimé, données anonymisées");
+      setModaleUser(false);
+      await refresh();
+    } catch (error) {
+      const axiosError = error as AxiosError<{ message?: string }>;
+      onError(axiosError.response?.data?.message || "Erreur lors de la suppression de l'utilisateur");
+      console.error(error);
+    } finally {
+      setDeleting(false);
+      setConfirmDelete(false);
+    }
+  };
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-black/80 p-4 backdrop-blur-sm">
+      <div className="my-8 w-full max-w-lg rounded-2xl border border-white/10 bg-white/5 shadow-2xl">
+        <div className="space-y-5 p-6">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+            <div className="space-y-1">
+              <label className="ml-1 text-[10px] font-black uppercase tracking-widest text-gray-500">
+                ID Utilisateur
+              </label>
+              <div className="font-mono text-xs text-white">{userId}</div>
+            </div>
+            <div className="space-y-1">
+              <label className="ml-1 text-[10px] font-black uppercase tracking-widest text-gray-500">
+                Nom d'utilisateur
+              </label>
+              <div className="text-white">{userData?.username || "Chargement..."}</div>
+            </div>
+          </div>
+
+          <div className="space-y-1">
+            <label className="ml-1 text-[10px] font-black uppercase tracking-widest text-gray-500">
+              Email :
+            </label>
+            <div className="text-white">{userData?.email || "..."}</div>
+          </div>
+
+          <div className="space-y-1">
+            <label className="ml-1 text-[10px] font-black uppercase tracking-widest text-gray-500">
+              Rôle
+            </label>
+            {userData && (
+              <select
+                value={userData.role || "USER"}
+                onChange={(e) => handleUserRole(e.target.value)}
+                className="w-full rounded-xl border border-white/10 bg-[#0a0a0a] p-3 text-white transition-all focus:border-[#10b981] focus:outline-none"
+              >
+                <option value="ADMIN">Administrateur</option>
+                <option value="USER">Utilisateur</option>
+              </select>
+            )}
+          </div>
+
+          <div className="space-y-1">
+            <label className="ml-1 text-[10px] font-black uppercase tracking-widest text-gray-500">
+              Autorisation de connexion
+            </label>
+            {userData && (
+              <select
+                value={userData.canConnect ? "true" : "false"}
+                onChange={(e) => handleUserConnection(e.target.value === "true")}
+                className="w-full rounded-xl border border-white/10 bg-[#0a0a0a] p-3 text-white transition-all focus:border-[#10b981] focus:outline-none"
+              >
+                <option value="true">Autorisé (Oui)</option>
+                <option value="false">Bloqué (Non)</option>
+              </select>
+            )}
+          </div>
+
+          {currentUser?.id !== userId && (
+            <div className="border-t border-red-500/20 pt-5">
+              <p className="mb-3 flex items-center gap-2 text-[10px] font-black uppercase tracking-widest text-red-400">
+                <IoWarningOutline size={14} /> Zone dangereuse
+              </p>
+              {confirmDelete ? (
+                <div className="space-y-3 rounded-xl border border-red-500/30 bg-red-500/10 p-4">
+                  <p className="text-sm text-gray-300">
+                    Supprimer définitivement cet utilisateur ? Sa collection, sa wishlist et ses
+                    photos seront effacées. Ses vinyles créés resteront au catalogue, anonymisés.
+                  </p>
+                  <div className="flex gap-3">
+                    <button
+                      type="button"
+                      onClick={() => setConfirmDelete(false)}
+                      disabled={deleting}
+                      className="flex-1 rounded-xl bg-white/5 px-4 py-3 font-bold text-white transition-colors hover:bg-white/10 disabled:opacity-50"
+                    >
+                      ANNULER
+                    </button>
+                    <button
+                      type="button"
+                      onClick={handleDeleteUser}
+                      disabled={deleting}
+                      className="flex-1 rounded-xl bg-red-600 px-4 py-3 font-black text-white transition-colors hover:bg-red-700 disabled:opacity-50"
+                    >
+                      {deleting ? "SUPPRESSION..." : "CONFIRMER"}
+                    </button>
+                  </div>
+                </div>
+              ) : (
+                <button
+                  type="button"
+                  onClick={handleDeleteUser}
+                  className="flex w-full items-center justify-center gap-2 rounded-xl bg-red-600 px-4 py-3 font-bold text-white transition-colors hover:bg-red-700"
+                >
+                  <IoTrashOutline size={18} /> SUPPRIMER L'UTILISATEUR
+                </button>
+              )}
+            </div>
+          )}
+
+          <div className="sticky bottom-0 flex gap-4 bg-white/5 pt-4 pb-2">
+            <button
+              type="button"
+              onClick={() => setModaleUser(false)}
+              className="flex-1 rounded-2xl bg-[#10b981] px-4 py-4 font-black text-gray-950 shadow-xl transition-all hover:bg-amber-400 active:scale-95"
+            >
+              FERMER
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+};
+
+const AdminUsers = () => {
+  const [users, setUsers] = useState<AdminUser[] | null>(null);
+  const [modaleUser, setModaleUser] = useState(false);
+  const [userToModify, setUserToModify] = useState("");
+  const { onError } = useToast();
+
+  const getAllUsers = async () => {
+    try {
+      const response = await axios.get<{ users: AdminUser[] }>(
+        `${import.meta.env.VITE_BACKEND_URL_DEV}/users`,
+        { withCredentials: true },
+      );
+      setUsers(response.data.users);
+    } catch (error) {
+      onError("Impossible de récupérer la liste des utilisateurs");
+      console.error(error);
+    }
+  };
+
+  useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    getAllUsers();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  const openUserDatas = (userId: string) => {
+    setUserToModify(userId);
+    setModaleUser(true);
+  };
+
+  return (
+    <section className="mb-20 flex flex-col gap-4">
+      {modaleUser && (
+        <UserModal setModaleUser={setModaleUser} userId={userToModify} refresh={getAllUsers} />
+      )}
+
+      <div className="flex items-center justify-between px-2">
+        <h2 className="text-xl font-semibold text-white">Gestion des membres</h2>
+        <span className="text-xs font-bold text-gray-500">{users?.length || 0} membre(s)</span>
+      </div>
+
+      <div className="flex flex-col gap-3">
+        {users &&
+          users.map((u) => (
+            <div
+              key={u.id}
+              data-id={u.id}
+              onClick={() => openUserDatas(u.id)}
+              className="group flex items-center justify-between rounded-xl border border-white/10 bg-[#0a0a0a] p-4 transition-colors hover:border-[#10b981]/50"
+            >
+              <div className="flex min-w-0 flex-col">
+                <span className="truncate font-bold text-white transition-colors group-hover:text-[#10b981]">
+                  {u.username || "Sans nom"}
+                </span>
+                <span className="truncate text-xs text-gray-500">{u.email}</span>
+              </div>
+
+              <div className="flex shrink-0 items-center gap-3">
+                <span
+                  className={`rounded-full px-2 py-0.5 text-[10px] font-bold uppercase ${
+                    u.role === "ADMIN" ? "bg-[#10b981] text-gray-950" : "bg-white/5 text-gray-400"
+                  }`}
+                >
+                  {u.role}
+                </span>
+
+                <div
+                  className={`h-3 w-3 rounded-full border-2 border-white/10 ${
+                    u.canConnect ? "bg-green-500" : "bg-red-500"
+                  }`}
+                  title={u.canConnect ? "Accès autorisé" : "Accès bloqué"}
+                />
+              </div>
+            </div>
+          ))}
+      </div>
+    </section>
+  );
+};
+
+export default AdminUsers;

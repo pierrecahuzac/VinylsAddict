@@ -37,6 +37,7 @@ const allowedOrigins = isDev ? devOrigins : prodOrigins;
 const corsOptions = {
   origin: allowedOrigins.length ? allowedOrigins : (isDev ? true : false),
   methods: ["GET", "POST", "PUT", "DELETE"],
+  exposedHeaders: ["X-Total-Count"],
   credentials: true,
 };
 app.use(cors(corsOptions));

@@ -54,6 +54,26 @@ describe('AlbumController', () => {
     expect(res.status).toHaveBeenCalledWith(200);
   });
 
+  it('getAllAlbums transmet la recherche q (titre ou artiste) au service', async () => {
+    req.query = { q: 'pink' };
+    prisma.album.findMany.mockResolvedValue([]);
+
+    await AlbumController.getAllAlbums(req, res);
+
+    expect(prisma.album.findMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: {
+          OR: [
+            { title: { contains: 'pink', mode: 'insensitive' } },
+            { artist: { contains: 'pink', mode: 'insensitive' } },
+          ],
+        },
+      }),
+    );
+    expect(prisma.album.count).toHaveBeenCalledWith({ where: expect.any(Object) });
+    expect(res.status).toHaveBeenCalledWith(200);
+  });
+
   it('create returns 400 if title/artist/formatId missing', async () => {
     req.cookies.va_token = 'tok';
     jwt.verify.mockReturnValue({ userId: 'u1' });

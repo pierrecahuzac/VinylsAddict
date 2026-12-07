@@ -20,7 +20,7 @@ const AlbumController = {
   },
   getAllAlbums: async (req, res) => {
     try {
-      const { artist, title } = req.query;
+      const { artist, title, q } = req.query;
       const take = Math.min(Math.max(parseInt(req.query.take) || 100, 1), 200);
       const skip = Math.max(parseInt(req.query.skip) || 0, 0);
       const sort = ["year", "title", "artist"].includes(req.query.sort)
@@ -31,8 +31,8 @@ const AlbumController = {
         : undefined;
 
       const [albums, total] = await Promise.all([
-        AlbumService.getAll({ artist, title, take, skip, sort, order }),
-        AlbumService.count({ artist, title }),
+        AlbumService.getAll({ artist, title, q, take, skip, sort, order }),
+        AlbumService.count({ artist, title, q }),
       ]);
       if (typeof res.setHeader === "function") {
         res.setHeader("X-Total-Count", String(total));
