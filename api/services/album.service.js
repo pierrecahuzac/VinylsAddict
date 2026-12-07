@@ -1,9 +1,16 @@
 import prisma from "../database/prismaClient.js";
 
-const buildWhere = ({ artist, title }) => {
+const buildWhere = ({ artist, title, q }) => {
   const where = {};
   if (artist) where.artist = { equals: String(artist), mode: "insensitive" };
   if (title) where.title = { equals: String(title), mode: "insensitive" };
+  const search = q ? String(q).trim() : "";
+  if (search) {
+    where.OR = [
+      { title: { contains: search, mode: "insensitive" } },
+      { artist: { contains: search, mode: "insensitive" } },
+    ];
+  }
   return where;
 };
 
@@ -18,16 +25,16 @@ const buildOrderBy = (sort, order) => {
 export const AlbumService = {
   getById: async (id) => prisma.album.findUnique({ where: { id } }),
   getUser: async (id) => prisma.user.findUnique({ where: { id } }),
-  getAll: async ({ artist, title, take, skip, sort, order }) =>
+  getAll: async ({ artist, title, q, take, skip, sort, order }) =>
     prisma.album.findMany({
-      where: buildWhere({ artist, title }),
+      where: buildWhere({ artist, title, q }),
       include: { format: true, genres: true, vinylVariant: true },
       orderBy: buildOrderBy(sort, order),
       take,
       skip,
     }),
-  count: async ({ artist, title }) =>
-    prisma.album.count({ where: buildWhere({ artist, title }) }),
+  count: async ({ artist, title, q }) =>
+    prisma.album.count({ where: buildWhere({ artist, title, q }) }),
   getOne: async (id) =>
     prisma.album.findUnique({
       where: { id },

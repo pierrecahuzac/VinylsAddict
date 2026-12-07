@@ -22,6 +22,7 @@ UserRouter.get('/albums/check/:id', AuthMiddleWare.checkToken, UserController.ch
 
 UserRouter.delete('/me', AuthMiddleWare.checkToken, UserController.deleteAccount);
 
+UserRouter.get('/stats', AuthMiddleWare.checkToken, AdminMiddleWare.requireAdmin, UserController.getAdminStats);
 UserRouter.get('/', AuthMiddleWare.checkToken, AdminMiddleWare.requireAdmin, UserController.getAllUsers);
 UserRouter.get('/:id', AuthMiddleWare.checkToken, AdminMiddleWare.requireAdmin, UserController.getById);
 UserRouter.put('/:id/status', AuthMiddleWare.checkToken, AdminMiddleWare.requireAdmin, UserController.changeAuthorizationToConnect);
