@@ -1,6 +1,5 @@
-import pkg from "@prisma/client";
-const { PrismaClient } = pkg;
-const prisma = new PrismaClient();
+import "dotenv/config";
+import prisma from "../database/prismaClient.js";
 import datas from "./seedData.json" with { type: "json" };
 import bcrypt from "bcryptjs";
 
