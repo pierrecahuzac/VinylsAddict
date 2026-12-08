@@ -1,0 +1,21 @@
+name: Promote Admin
+
+on:
+  workflow_dispatch:
+
+jobs:
+  promote:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Promote user to admin on VPS
+        uses: appleboy/ssh-action@v1
+        with:
+          host: ${{ secrets.VPS_HOST }}
+          username: ${{ secrets.VPS_USER }}
+          key: ${{ secrets.VPS_SSH_KEY }}
+          script: |
+            cd /srv/vinyls_addict
+            docker compose exec -T db sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB"' <<'SQL'
+            UPDATE "User" SET role = 'ADMIN' WHERE email = 'cahuzac.p@gmail.com';
+            SELECT email, role FROM "User" WHERE email = 'cahuzac.p@gmail.com';
+            SQL
