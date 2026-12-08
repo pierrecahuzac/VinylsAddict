@@ -54,7 +54,8 @@ const UserModal = ({ setModaleUser, userId, refresh }: ModaleProps) => {
       if (userData) setUserData({ ...userData, canConnect });
       await refresh();
     } catch (error) {
-      onError("Erreur lors de la mise à jour de l'autorisation");
+      const axiosError = error as AxiosError<{ message?: string }>;
+      onError(axiosError.response?.data?.message || "Erreur lors de la mise à jour de l'autorisation");
       console.error(error);
     }
   };
@@ -70,7 +71,8 @@ const UserModal = ({ setModaleUser, userId, refresh }: ModaleProps) => {
       if (userData) setUserData({ ...userData, role });
       await refresh();
     } catch (error) {
-      onError("Erreur lors du changement de rôle");
+      const axiosError = error as AxiosError<{ message?: string }>;
+      onError(axiosError.response?.data?.message || "Erreur lors du changement de rôle");
       console.error(error);
     }
   };
