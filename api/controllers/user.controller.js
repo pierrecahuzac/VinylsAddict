@@ -548,6 +548,19 @@ const Usercontroller = {
           message: "Utilisateur introuvable",
         });
       }
+      if (
+        findUser.role === "ADMIN" &&
+        req.body.canConnect === false
+      ) {
+        const connectableAdmins = await prisma.user.count({
+          where: { role: "ADMIN", canConnect: true },
+        });
+        if (connectableAdmins <= 1) {
+          return res.status(400).json({
+            message: "Impossible de bloquer le dernier administrateur.",
+          });
+        }
+      }
       await prisma.user.update({
         where: {
           id,
@@ -588,12 +601,26 @@ const Usercontroller = {
           message: "Utilisateur introuvable",
         });
       }
+      const nextRole = req.body.role;
+      if (nextRole !== "USER" && nextRole !== "ADMIN") {
+        return res.status(400).json({ message: "Rôle invalide." });
+      }
+      if (findUser.role === "ADMIN" && nextRole !== "ADMIN") {
+        const adminCount = await prisma.user.count({
+          where: { role: "ADMIN" },
+        });
+        if (adminCount <= 1) {
+          return res.status(400).json({
+            message: "Impossible de retirer le dernier administrateur.",
+          });
+        }
+      }
       await prisma.user.update({
         where: {
           id,
         },
         data: {
-          role: req.body.role,
+          role: nextRole,
         },
       });
 
@@ -617,6 +644,19 @@ const Usercontroller = {
       });
     }
     try {
+      const targetUser = await prisma.user.findUnique({
+        where: { id: userId },
+      });
+      if (targetUser?.role === "ADMIN") {
+        const adminCount = await prisma.user.count({
+          where: { role: "ADMIN" },
+        });
+        if (adminCount <= 1) {
+          return res.status(400).json({
+            message: "Impossible de supprimer le dernier administrateur.",
+          });
+        }
+      }
       const result = await deleteUserAndAnonymize(userId);
       if (!result.ok) {
         return res.status(result.status).json({ message: result.message });

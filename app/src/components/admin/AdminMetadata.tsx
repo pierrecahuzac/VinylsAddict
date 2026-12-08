@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import axios from "axios";
 import {
   IoCloseOutline,
@@ -10,6 +10,7 @@ import {
 
 import api from "../../lib/axios";
 import useToast from "../../hooks/useToast";
+import { useModalA11y } from "../../hooks/useModalA11y";
 import type { MetadataBuckets, MetadataEntry } from "../../types/admin";
 
 type MetadataKind = keyof MetadataBuckets;
@@ -94,6 +95,15 @@ const AdminMetadata = () => {
   const [entryToDelete, setEntryToDelete] = useState<MetadataEntry | null>(null);
   const [isSaving, setIsSaving] = useState(false);
   const { onError, onSuccess } = useToast();
+  const formModalRef = useRef<HTMLDivElement>(null);
+  const deleteModalRef = useRef<HTMLDivElement>(null);
+
+  useModalA11y(formModalRef, () => setFormOpen(false), formOpen);
+  useModalA11y(
+    deleteModalRef,
+    () => setEntryToDelete(null),
+    Boolean(entryToDelete),
+  );
 
   const config = CONFIG[kind];
 
@@ -280,7 +290,13 @@ const AdminMetadata = () => {
       )}
 
       {formOpen && (
-        <div className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-black/80 p-4 backdrop-blur-sm">
+        <div
+          ref={formModalRef}
+          role="dialog"
+          aria-modal="true"
+          aria-label="Formulaire de métadonnée"
+          className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-black/80 p-4 backdrop-blur-sm"
+        >
           <form
             onSubmit={submitForm}
             className="my-8 w-full max-w-md space-y-5 rounded-2xl border border-white/10 bg-[#18181b] p-6 shadow-2xl"
@@ -365,7 +381,13 @@ const AdminMetadata = () => {
       )}
 
       {entryToDelete && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4 backdrop-blur-sm">
+        <div
+          ref={deleteModalRef}
+          role="dialog"
+          aria-modal="true"
+          aria-label="Supprimer la métadonnée"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4 backdrop-blur-sm"
+        >
           <div className="w-full max-w-sm overflow-hidden rounded-2xl border border-white/10 bg-[#18181b] shadow-2xl">
             <div className="flex items-center justify-between border-b border-white/10 p-5">
               <h3 className="flex items-center gap-2 text-lg font-bold text-white">

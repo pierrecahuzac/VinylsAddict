@@ -1,9 +1,16 @@
-import { useEffect, useState } from "react";
-import axios, { AxiosError } from "axios";
-import { IoTrashOutline, IoWarningOutline } from "react-icons/io5";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { AxiosError } from "axios";
+import {
+  IoSearchOutline,
+  IoTrashOutline,
+  IoWarningOutline,
+} from "react-icons/io5";
 
+import api from "../../lib/axios";
 import { useUser } from "../../contexts/userContext";
 import useToast from "../../hooks/useToast";
+import { useModalA11y } from "../../hooks/useModalA11y";
+import Pagination from "../Pagination";
 import type { AdminUser } from "../../types/admin";
 
 interface ModaleProps {
@@ -18,13 +25,13 @@ const UserModal = ({ setModaleUser, userId, refresh }: ModaleProps) => {
   const [userData, setUserData] = useState<AdminUser | null>(null);
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [deleting, setDeleting] = useState(false);
+  const modalRef = useRef<HTMLDivElement>(null);
+
+  useModalA11y(modalRef, () => setModaleUser(false));
 
   const userToFetch = async () => {
     try {
-      const response = await axios.get<AdminUser>(
-        `${import.meta.env.VITE_BACKEND_URL_DEV}/users/${userId}`,
-        { withCredentials: true },
-      );
+      const response = await api.get<AdminUser>(`/users/${userId}`);
       setUserData(response.data);
     } catch (error) {
       onError("Une erreur s'est produite lors de la récupération des informations utilisateur");
@@ -40,32 +47,26 @@ const UserModal = ({ setModaleUser, userId, refresh }: ModaleProps) => {
 
   const handleUserConnection = async (canConnect: boolean) => {
     try {
-      await axios.put(
-        `${import.meta.env.VITE_BACKEND_URL_DEV}/users/${userId}/status`,
-        { canConnect },
-        { withCredentials: true },
-      );
+      await api.put(`/users/${userId}/status`, { canConnect });
       onSuccess("Statut mis à jour avec succès");
       if (userData) setUserData({ ...userData, canConnect });
       await refresh();
     } catch (error) {
-      onError("Erreur lors de la mise à jour de l'autorisation");
+      const axiosError = error as AxiosError<{ message?: string }>;
+      onError(axiosError.response?.data?.message || "Erreur lors de la mise à jour de l'autorisation");
       console.error(error);
     }
   };
 
   const handleUserRole = async (role: string) => {
     try {
-      await axios.put(
-        `${import.meta.env.VITE_BACKEND_URL_DEV}/users/${userId}/role`,
-        { role },
-        { withCredentials: true },
-      );
+      await api.put(`/users/${userId}/role`, { role });
       onSuccess("Rôle mis à jour avec succès");
       if (userData) setUserData({ ...userData, role });
       await refresh();
     } catch (error) {
-      onError("Erreur lors du changement de rôle");
+      const axiosError = error as AxiosError<{ message?: string }>;
+      onError(axiosError.response?.data?.message || "Erreur lors du changement de rôle");
       console.error(error);
     }
   };
@@ -77,10 +78,7 @@ const UserModal = ({ setModaleUser, userId, refresh }: ModaleProps) => {
     }
     try {
       setDeleting(true);
-      await axios.delete(
-        `${import.meta.env.VITE_BACKEND_URL_DEV}/users/${userId}`,
-        { withCredentials: true },
-      );
+      await api.delete(`/users/${userId}`);
       onSuccess("Utilisateur supprimé, données anonymisées");
       setModaleUser(false);
       await refresh();
@@ -95,7 +93,13 @@ const UserModal = ({ setModaleUser, userId, refresh }: ModaleProps) => {
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-black/80 p-4 backdrop-blur-sm">
+    <div
+      ref={modalRef}
+      role="dialog"
+      aria-modal="true"
+      aria-label="Gestion de l'utilisateur"
+      className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-black/80 p-4 backdrop-blur-sm"
+    >
       <div className="my-8 w-full max-w-lg rounded-2xl border border-white/10 bg-white/5 shadow-2xl">
         <div className="space-y-5 p-6">
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
@@ -213,14 +217,14 @@ const AdminUsers = () => {
   const [users, setUsers] = useState<AdminUser[] | null>(null);
   const [modaleUser, setModaleUser] = useState(false);
   const [userToModify, setUserToModify] = useState("");
+  const [query, setQuery] = useState("");
+  const [page, setPage] = useState(0);
+  const [pageSize, setPageSize] = useState(10);
   const { onError } = useToast();
 
   const getAllUsers = async () => {
     try {
-      const response = await axios.get<{ users: AdminUser[] }>(
-        `${import.meta.env.VITE_BACKEND_URL_DEV}/users`,
-        { withCredentials: true },
-      );
+      const response = await api.get<{ users: AdminUser[] }>("/users");
       setUsers(response.data.users);
     } catch (error) {
       onError("Impossible de récupérer la liste des utilisateurs");
@@ -239,20 +243,62 @@ const AdminUsers = () => {
     setModaleUser(true);
   };
 
+  const filteredUsers = useMemo(() => {
+    const list = users ?? [];
+    const q = query.trim().toLowerCase();
+    if (!q) return list;
+    return list.filter(
+      (u) =>
+        (u.username || "").toLowerCase().includes(q) ||
+        u.email.toLowerCase().includes(q),
+    );
+  }, [users, query]);
+
+  const paginatedUsers = filteredUsers.slice(
+    page * pageSize,
+    (page + 1) * pageSize,
+  );
+
   return (
     <section className="mb-20 flex flex-col gap-4">
       {modaleUser && (
         <UserModal setModaleUser={setModaleUser} userId={userToModify} refresh={getAllUsers} />
       )}
 
-      <div className="flex items-center justify-between px-2">
-        <h2 className="text-xl font-semibold text-white">Gestion des membres</h2>
-        <span className="text-xs font-bold text-gray-500">{users?.length || 0} membre(s)</span>
+      <div className="flex flex-col gap-3 px-2 sm:flex-row sm:items-center sm:justify-between">
+        <h2 className="text-xl font-semibold text-white">
+          Gestion des membres{" "}
+          <span className="text-sm font-normal text-gray-500">
+            ({filteredUsers.length} membre(s))
+          </span>
+        </h2>
+        <div className="relative">
+          <IoSearchOutline
+            className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-gray-500"
+            size={18}
+          />
+          <input
+            type="search"
+            value={query}
+            onChange={(e) => {
+              setQuery(e.target.value);
+              setPage(0);
+            }}
+            placeholder="Rechercher un nom ou un email..."
+            className="w-full rounded-xl border border-white/10 bg-[#0a0a0a] py-2.5 pr-3 pl-10 text-sm text-white placeholder:text-gray-600 focus:border-[#10b981] focus:outline-none sm:w-72"
+          />
+        </div>
       </div>
 
       <div className="flex flex-col gap-3">
-        {users &&
-          users.map((u) => (
+        {users === null
+          ? Array.from({ length: 5 }).map((_, index) => (
+              <div
+                key={`skeleton-${index}`}
+                className="h-[74px] animate-pulse rounded-xl border border-white/10 bg-white/5"
+              />
+            ))
+          : paginatedUsers.map((u) => (
             <div
               key={u.id}
               data-id={u.id}
@@ -285,6 +331,25 @@ const AdminUsers = () => {
             </div>
           ))}
       </div>
+
+      {users !== null && paginatedUsers.length === 0 && (
+        <p className="py-10 text-center text-gray-500 italic">
+          Aucun membre ne correspond à cette recherche.
+        </p>
+      )}
+
+      {users !== null && (
+        <Pagination
+          page={page}
+          pageSize={pageSize}
+          total={filteredUsers.length}
+          onPageChange={setPage}
+          onPageSizeChange={(size) => {
+            setPageSize(size);
+            setPage(0);
+          }}
+        />
+      )}
     </section>
   );
 };
