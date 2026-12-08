@@ -174,7 +174,7 @@ VITE_BACKEND_URL_DEV=http://localhost:33000/api
 
 ### Landing
 
-`PUBLIC_APP_URL` est passé en argument de build Docker (défaut : `https://app.vinyls-addict.eu`).
+`PUBLIC_APP_URL` est passé en argument de build Docker (défaut : `https://app.partagetacollection.eu`).
 
 ## Base de données
 
@@ -240,22 +240,25 @@ Authentification : cookie `va_token` (JWT httpOnly). Les routes admin nécessite
 
 ## Déploiement
 
-- **API** : Render (branche `main`, Dockerfile `api/`). La commande `npm start` résout les migrations éventuellement échouées puis exécute `prisma migrate deploy` avant de lancer `server.js`.
-- **Base** : PostgreSQL managé (Neon).
-- **Frontend (`app/`)** : Vercel (Root Directory: `app`, framework Vite, build `npm run build`, output `dist`).
-- **Landing (`landing/`)** : Vercel (Root Directory: `landing`, framework Astro, build `npm run build`, output `dist`).
+Production : VPS (Docker Compose + Caddy), images publiées sur GitHub Container Registry par la CD GitHub Actions.
 
-### Vercel
+| Environnement | URL (provisoire) |
+|---|---|
+| Landing | https://www.partagetacollection.eu |
+| App + API | https://app.partagetacollection.eu (API servie sous `/api`) |
 
-Le frontend et l'API sont deux domaines distincts : Vercel héberge le front, Render héberge l'API. Aucune URL de backend n'est codée en dur dans le dépôt ; elle est fournie à Vercel via une variable d'environnement de build :
+> ⚠️ Ces URLs sont provisoires et changeront avec le domaine définitif. À mettre à jour à ce moment-là : le `Caddyfile` du VPS (routage des domaines), `PUBLIC_APP_URL` (build landing), `site`/métas OG de `landing/src/layouts/Base.astro` et `landing/astro.config.mjs`. L'app front n'a aucune URL backend en dur : elle appelle `/api` en relatif.
 
-- `VITE_BACKEND_URL_DEV=https://<api>.onrender.com/api` (ou le domaine API personnalisé)
+- **CD** : `.github/workflows/cd.yml` se déclenche sur un tag `v*` (ou manuellement) et ne déploie que les commits présents sur `main` : build & push des images `api`, `app`, `landing` sur `ghcr.io`, puis déploiement SSH sur le VPS (`docker compose pull` + `up -d`, avec prune Docker préalable).
+- **API** (`api/`) : `npm start` résout les migrations éventuellement échouées puis exécute `prisma migrate deploy` avant `server.js`.
+- **Base** : PostgreSQL (conteneur `db`, volume persistant).
+- **Frontend** (`app/`) et **landing** (`landing/`) : images Docker servies par Caddy.
 
-Côté Render, ajouter le domaine Vercel à `FRONTEND_URL` (valeurs séparées par des virgules si plusieurs origines). L'API accepte les cookies cross-origin (`SameSite=None; Secure`) et CORS avec credentials.
+### Vercel (alternative)
 
-`app/vercel.json` et `landing/vercel.json` fournissent les configurations de déploiement pour Vercel (respectivement fallback SPA pour React et build statique pour Astro).
+`app/vercel.json` et `landing/vercel.json` fournissent les configurations de déploiement pour Vercel (respectivement fallback SPA pour React et build statique pour Astro), si un hébergement statique est préféré.
 
-Variables à définir en production : `POSTGRES_URL`, `DATABASE_URL`, `JWT_SECRET`, `FRONTEND_URL`, `NODE_ENV=production`, `SYSTEM_USER_EMAIL`, `SYSTEM_USERNAME` côté Render, et `VITE_BACKEND_URL_DEV` côté Vercel.
+Variables à définir en production : `POSTGRES_URL`, `DATABASE_URL`, `JWT_SECRET`, `FRONTEND_URL`, `NODE_ENV=production`, `SYSTEM_USER_EMAIL`, `SYSTEM_USERNAME`, `VITE_BACKEND_URL_DEV`.
 
 ## Documentation
 

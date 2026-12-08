@@ -42,13 +42,36 @@ const corsOptions = {
 };
 app.use(cors(corsOptions));
 
+// Limite globale généreuse : une simple navigation dans le catalogue enchaîne
+// plusieurs dizaines de requêtes (albums, métadonnées, collection, wishlist…).
+// On protège contre l'abus sans bloquer un usage normal (ni plusieurs utilisateurs
+// derrière une même IP).
 const globalLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
-  max: isDev ? 1000 : 100,
+  max: isDev ? 10000 : 3000,
   standardHeaders: true,
   legacyHeaders: false,
+  message: { message: "Trop de requêtes, merci de réessayer dans quelques minutes." },
 });
 app.use(globalLimiter);
+
+// Limite stricte uniquement sur l'authentification (anti brute-force).
+const authLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  max: isDev ? 100 : 20,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: { message: "Trop de tentatives, merci de réessayer dans quelques minutes." },
+});
+app.use(
+  [
+    "/api/users/login",
+    "/api/users/signup",
+    "/api/users/forgot-password",
+    "/api/users/reset-password",
+  ],
+  authLimiter,
+);
 
 
 app.use(mainRouter);
