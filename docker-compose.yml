@@ -74,7 +74,7 @@ services:
     build:
       context: ./landing
       args:
-        PUBLIC_APP_URL: ${PUBLIC_APP_URL:-https://app.vinyls-addict.eu}
+        PUBLIC_APP_URL: ${PUBLIC_APP_URL:-https://app.partagetacollection.eu}
     ports:
       - "44321:80"
     restart: always

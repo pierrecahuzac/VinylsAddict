@@ -134,7 +134,7 @@ const MyWishlist = () => {
         </div>
       </header>
 
-      <SortBar sort={sort} onSort={handleSort} />
+      <SortBar sort={sort} onSort={handleSort} onReset={() => setSort(null)} />
 
       <main className="w-full">
         {userWishlist.length === 0 ? (
