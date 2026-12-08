@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router";
 import {
   IoCloseOutline,
@@ -11,6 +11,7 @@ import {
 
 import api from "../../lib/axios";
 import useToast from "../../hooks/useToast";
+import { useModalA11y } from "../../hooks/useModalA11y";
 import Pagination from "../Pagination";
 import type { AlbumData } from "../../types/album";
 
@@ -46,6 +47,11 @@ const AdminAlbums = () => {
   const [isSaving, setIsSaving] = useState(false);
   const { onError, onSuccess } = useToast();
   const navigate = useNavigate();
+  const editModalRef = useRef<HTMLDivElement>(null);
+  const deleteModalRef = useRef<HTMLDivElement>(null);
+
+  useModalA11y(editModalRef, () => setAlbumToEdit(null), Boolean(albumToEdit));
+  useModalA11y(deleteModalRef, () => setAlbumToDelete(null), Boolean(albumToDelete));
 
   useEffect(() => {
     const timer = setTimeout(() => {
@@ -234,7 +240,13 @@ const AdminAlbums = () => {
       />
 
       {albumToEdit && (
-        <div className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-black/80 p-4 backdrop-blur-sm">
+        <div
+          ref={editModalRef}
+          role="dialog"
+          aria-modal="true"
+          aria-label="Modifier l'album"
+          className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-black/80 p-4 backdrop-blur-sm"
+        >
           <form
             onSubmit={submitEdit}
             className="my-8 w-full max-w-lg space-y-5 rounded-2xl border border-white/10 bg-[#18181b] p-6 shadow-2xl"
@@ -348,7 +360,13 @@ const AdminAlbums = () => {
       )}
 
       {albumToDelete && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4 backdrop-blur-sm">
+        <div
+          ref={deleteModalRef}
+          role="dialog"
+          aria-modal="true"
+          aria-label="Supprimer l'album"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4 backdrop-blur-sm"
+        >
           <div className="w-full max-w-sm overflow-hidden rounded-2xl border border-white/10 bg-[#18181b] shadow-2xl">
             <div className="flex items-center justify-between border-b border-white/10 p-5">
               <h3 className="flex items-center gap-2 text-lg font-bold text-white">

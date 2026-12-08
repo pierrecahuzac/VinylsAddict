@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import axios, { AxiosError } from "axios";
 import {
   IoSearchOutline,
@@ -8,6 +8,7 @@ import {
 
 import { useUser } from "../../contexts/userContext";
 import useToast from "../../hooks/useToast";
+import { useModalA11y } from "../../hooks/useModalA11y";
 import Pagination from "../Pagination";
 import type { AdminUser } from "../../types/admin";
 
@@ -23,6 +24,9 @@ const UserModal = ({ setModaleUser, userId, refresh }: ModaleProps) => {
   const [userData, setUserData] = useState<AdminUser | null>(null);
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [deleting, setDeleting] = useState(false);
+  const modalRef = useRef<HTMLDivElement>(null);
+
+  useModalA11y(modalRef, () => setModaleUser(false));
 
   const userToFetch = async () => {
     try {
@@ -102,7 +106,13 @@ const UserModal = ({ setModaleUser, userId, refresh }: ModaleProps) => {
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-black/80 p-4 backdrop-blur-sm">
+    <div
+      ref={modalRef}
+      role="dialog"
+      aria-modal="true"
+      aria-label="Gestion de l'utilisateur"
+      className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-black/80 p-4 backdrop-blur-sm"
+    >
       <div className="my-8 w-full max-w-lg rounded-2xl border border-white/10 bg-white/5 shadow-2xl">
         <div className="space-y-5 p-6">
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
