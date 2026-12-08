@@ -1,11 +1,12 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import axios, { AxiosError } from "axios";
+import { AxiosError } from "axios";
 import {
   IoSearchOutline,
   IoTrashOutline,
   IoWarningOutline,
 } from "react-icons/io5";
 
+import api from "../../lib/axios";
 import { useUser } from "../../contexts/userContext";
 import useToast from "../../hooks/useToast";
 import { useModalA11y } from "../../hooks/useModalA11y";
@@ -30,10 +31,7 @@ const UserModal = ({ setModaleUser, userId, refresh }: ModaleProps) => {
 
   const userToFetch = async () => {
     try {
-      const response = await axios.get<AdminUser>(
-        `${import.meta.env.VITE_BACKEND_URL_DEV}/users/${userId}`,
-        { withCredentials: true },
-      );
+      const response = await api.get<AdminUser>(`/users/${userId}`);
       setUserData(response.data);
     } catch (error) {
       onError("Une erreur s'est produite lors de la récupération des informations utilisateur");
@@ -49,11 +47,7 @@ const UserModal = ({ setModaleUser, userId, refresh }: ModaleProps) => {
 
   const handleUserConnection = async (canConnect: boolean) => {
     try {
-      await axios.put(
-        `${import.meta.env.VITE_BACKEND_URL_DEV}/users/${userId}/status`,
-        { canConnect },
-        { withCredentials: true },
-      );
+      await api.put(`/users/${userId}/status`, { canConnect });
       onSuccess("Statut mis à jour avec succès");
       if (userData) setUserData({ ...userData, canConnect });
       await refresh();
@@ -66,11 +60,7 @@ const UserModal = ({ setModaleUser, userId, refresh }: ModaleProps) => {
 
   const handleUserRole = async (role: string) => {
     try {
-      await axios.put(
-        `${import.meta.env.VITE_BACKEND_URL_DEV}/users/${userId}/role`,
-        { role },
-        { withCredentials: true },
-      );
+      await api.put(`/users/${userId}/role`, { role });
       onSuccess("Rôle mis à jour avec succès");
       if (userData) setUserData({ ...userData, role });
       await refresh();
@@ -88,10 +78,7 @@ const UserModal = ({ setModaleUser, userId, refresh }: ModaleProps) => {
     }
     try {
       setDeleting(true);
-      await axios.delete(
-        `${import.meta.env.VITE_BACKEND_URL_DEV}/users/${userId}`,
-        { withCredentials: true },
-      );
+      await api.delete(`/users/${userId}`);
       onSuccess("Utilisateur supprimé, données anonymisées");
       setModaleUser(false);
       await refresh();
@@ -237,10 +224,7 @@ const AdminUsers = () => {
 
   const getAllUsers = async () => {
     try {
-      const response = await axios.get<{ users: AdminUser[] }>(
-        `${import.meta.env.VITE_BACKEND_URL_DEV}/users`,
-        { withCredentials: true },
-      );
+      const response = await api.get<{ users: AdminUser[] }>("/users");
       setUsers(response.data.users);
     } catch (error) {
       onError("Impossible de récupérer la liste des utilisateurs");
