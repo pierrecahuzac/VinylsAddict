@@ -4,7 +4,7 @@ export default {
   theme: {
     extend: {
       colors: {
-        brand: '#8b5cf6',
+        brand: '#10b981',
       },
       fontFamily: {
         sans: ['Montserrat', 'ui-sans-serif', 'system-ui', 'sans-serif'],
