@@ -330,7 +330,7 @@ const MasterAlbum = () => {
 
             <form onSubmit={addAlbumToUserCollection} className="p-6 space-y-5">
               <div className="space-y-2">
-                <label className="text-sm font-medium text-gray-300">Prix d'achat (€)</label>
+                <label className="text-sm font-medium text-gray-300">Prix d'achat (€, hors port)</label>
                 <input
                   type="number"
                   min="0"
