@@ -101,6 +101,22 @@
 }
 
 /* ─── Light theme ─────────────────────────────────────────── */
+.hero-fade {
+  background-image: linear-gradient(
+    to top,
+    #111827,
+    rgba(17, 24, 39, 0.2),
+    transparent
+  );
+}
+[data-theme="light"] .hero-fade {
+  background-image: linear-gradient(
+    to top,
+    rgba(244, 244, 245, 0.95),
+    rgba(244, 244, 245, 0.3),
+    transparent
+  );
+}
 [data-theme="light"] body {
   background-color: #f4f4f5;
   color: #18181b;
@@ -146,7 +162,9 @@
   background-color: rgba(24, 24, 27, 0.1);
 }
 [data-theme="light"] .bg-black\/50,
-[data-theme="light"] .bg-black\/70,
+[data-theme="light"] .bg-black\/70 {
+  background-color: rgba(244, 244, 245, 0.8);
+}
 [data-theme="light"] .bg-black\/80,
 [data-theme="light"] .bg-black\/90 {
   background-color: rgba(0, 0, 0, 0.45);
@@ -172,10 +190,10 @@
 [data-theme="light"] .text-\[\#10b981\] {
   color: #047857;
 }
-/* Keep white text on primary (purple) buttons in light theme */
+/* Text on primary (emerald) buttons stays dark for contrast */
 [data-theme="light"] .bg-\[\#10b981\].text-white,
 [data-theme="light"] .bg-\[\#10b981\] .text-white {
-  color: #ffffff;
+  color: #052e16;
 }
 /* Gray buttons become light neutrals */
 [data-theme="light"] .bg-gray-700 {
@@ -191,7 +209,7 @@
   background-color: #e4e4e7;
 }
 [data-theme="light"] .text-gray-950 {
-  color: #fafafa;
+  color: #052e16;
 }
 [data-theme="light"] .group:hover .group-hover\:text-white {
   color: #18181b;
@@ -244,6 +262,12 @@
 }
 
 /* Overlay / modals */
+[data-theme="light"] .bg-white\/5.shadow-2xl {
+  background-color: #ffffff;
+}
+[data-theme="light"] .bg-\[\#0a0a0a\]\/80 {
+  background-color: rgba(255, 255, 255, 0.85);
+}
 [data-theme="light"] .bg-white\/5.w-full,
 [data-theme="light"] .bg-white\/5.max-w-sm,
 [data-theme="light"] .bg-white\/5.max-w-lg {
