@@ -395,7 +395,7 @@ const MyAlbumDetails = () => {
             className="w-full h-full object-cover"
           />
         </button>
-        <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-gray-900 via-gray-900/20 to-transparent" />
+        <div className="hero-fade pointer-events-none absolute inset-0" />
 
         <div className="absolute top-4 left-4 z-10 rounded-full bg-black/40 px-3 py-1.5 backdrop-blur-sm">
           <BackButton fallback="/collection" className="text-white" />
