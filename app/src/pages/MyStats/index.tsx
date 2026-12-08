@@ -183,35 +183,40 @@ const MyStats = () => {
       </header>
 
       <main className="space-y-8">
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
-          <StatCard
-            label="Ma collection"
-            value={isLoading ? "…" : String(stats.total)}
-            suffix="album(s)"
-            icon={<IoLibraryOutline size={28} />}
-            tone="bg-blue-500/20 text-blue-400"
-          />
-          <StatCard
-            label="Ma wishlist"
-            value={wishlistCount === null ? "…" : String(wishlistCount)}
-            suffix="souhait(s)"
-            icon={<IoHeartOutline size={28} />}
-            tone="bg-red-500/20 text-red-400"
-          />
-          <StatCard
-            label="Valeur totale"
-            value={isLoading ? "…" : stats.totalValue.toFixed(2)}
-            suffix="€"
-            icon={<IoStatsChartOutline size={28} />}
-            tone="bg-green-500/20 text-green-400"
-          />
-          <StatCard
-            label="Prix moyen"
-            value={isLoading ? "…" : stats.averagePrice.toFixed(2)}
-            suffix="€"
-            icon={<IoPricetagOutline size={28} />}
-            tone="bg-amber-500/20 text-amber-400"
-          />
+        <div className="space-y-2">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+            <StatCard
+              label="Ma collection"
+              value={isLoading ? "…" : String(stats.total)}
+              suffix="album(s)"
+              icon={<IoLibraryOutline size={28} />}
+              tone="bg-blue-500/20 text-blue-400"
+            />
+            <StatCard
+              label="Ma wishlist"
+              value={wishlistCount === null ? "…" : String(wishlistCount)}
+              suffix="souhait(s)"
+              icon={<IoHeartOutline size={28} />}
+              tone="bg-red-500/20 text-red-400"
+            />
+            <StatCard
+              label="Valeur totale"
+              value={isLoading ? "…" : stats.totalValue.toFixed(2)}
+              suffix="€"
+              icon={<IoStatsChartOutline size={28} />}
+              tone="bg-green-500/20 text-green-400"
+            />
+            <StatCard
+              label="Prix moyen"
+              value={isLoading ? "…" : stats.averagePrice.toFixed(2)}
+              suffix="€"
+              icon={<IoPricetagOutline size={28} />}
+              tone="bg-amber-500/20 text-amber-400"
+            />
+          </div>
+          <p className="text-right text-[11px] text-gray-500">
+            Valeurs calculées à partir du prix des vinyles, hors frais de port.
+          </p>
         </div>
 
         <div className="flex flex-wrap gap-3">

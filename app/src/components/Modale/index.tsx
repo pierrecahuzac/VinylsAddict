@@ -634,7 +634,7 @@ const Modale = ({
             <div className="space-y-4 p-4 bg-[#10b981]/5 rounded-xl border border-amber-500/20">
               <div className="grid grid-cols-2 gap-4">
                 <div className="space-y-1">
-                  <label className="text-[10px] font-black uppercase tracking-widest text-[#10b981]-500/70 ml-1">Prix (€)</label>
+                  <label className="text-[10px] font-black uppercase tracking-widest text-[#10b981]-500/70 ml-1">Prix (€, hors port)</label>
                   <input
                     type="number"
                     step="0.01"

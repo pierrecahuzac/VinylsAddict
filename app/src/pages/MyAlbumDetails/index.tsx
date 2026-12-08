@@ -448,7 +448,7 @@ const MyAlbumDetails = () => {
             <div className="grid grid-cols-2 gap-4">
               <div className="space-y-1">
                 <p className="text-[10px] text-gray-400 font-bold uppercase flex items-center gap-1">
-                  <IoPricetagOutline size={12} /> Prix
+                  <IoPricetagOutline size={12} /> Prix (hors port)
                 </p>
                 <p className="text-lg font-bold text-[#10b981]">{userAlbum?.price ? `${userAlbum.price} €` : "—"}</p>
               </div>
@@ -713,7 +713,7 @@ const MyAlbumDetails = () => {
             <form onSubmit={submitEdit} className="p-6 space-y-4 max-h-[75vh] overflow-y-auto">
               <div className="space-y-1">
                 <label className="text-[10px] font-black uppercase tracking-widest text-gray-500 ml-1">
-                  Prix d'achat (€)
+                  Prix d'achat (€, hors port)
                 </label>
                 <input
                   type="number"
