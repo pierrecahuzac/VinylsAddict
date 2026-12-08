@@ -267,7 +267,14 @@ const Catalog = () => {
         </div>
       </header>
 
-      <SortBar sort={sort} onSort={handleSort} />
+      <SortBar
+        sort={sort}
+        onSort={handleSort}
+        onReset={() => {
+          setSort(null);
+          setPage(0);
+        }}
+      />
 
       <main className="w-full">
         {isLoading && (
