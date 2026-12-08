@@ -1,9 +1,14 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import axios, { AxiosError } from "axios";
-import { IoTrashOutline, IoWarningOutline } from "react-icons/io5";
+import {
+  IoSearchOutline,
+  IoTrashOutline,
+  IoWarningOutline,
+} from "react-icons/io5";
 
 import { useUser } from "../../contexts/userContext";
 import useToast from "../../hooks/useToast";
+import Pagination from "../Pagination";
 import type { AdminUser } from "../../types/admin";
 
 interface ModaleProps {
@@ -213,6 +218,9 @@ const AdminUsers = () => {
   const [users, setUsers] = useState<AdminUser[] | null>(null);
   const [modaleUser, setModaleUser] = useState(false);
   const [userToModify, setUserToModify] = useState("");
+  const [query, setQuery] = useState("");
+  const [page, setPage] = useState(0);
+  const [pageSize, setPageSize] = useState(10);
   const { onError } = useToast();
 
   const getAllUsers = async () => {
@@ -239,20 +247,55 @@ const AdminUsers = () => {
     setModaleUser(true);
   };
 
+  const filteredUsers = useMemo(() => {
+    const list = users ?? [];
+    const q = query.trim().toLowerCase();
+    if (!q) return list;
+    return list.filter(
+      (u) =>
+        (u.username || "").toLowerCase().includes(q) ||
+        u.email.toLowerCase().includes(q),
+    );
+  }, [users, query]);
+
+  const paginatedUsers = filteredUsers.slice(
+    page * pageSize,
+    (page + 1) * pageSize,
+  );
+
   return (
     <section className="mb-20 flex flex-col gap-4">
       {modaleUser && (
         <UserModal setModaleUser={setModaleUser} userId={userToModify} refresh={getAllUsers} />
       )}
 
-      <div className="flex items-center justify-between px-2">
-        <h2 className="text-xl font-semibold text-white">Gestion des membres</h2>
-        <span className="text-xs font-bold text-gray-500">{users?.length || 0} membre(s)</span>
+      <div className="flex flex-col gap-3 px-2 sm:flex-row sm:items-center sm:justify-between">
+        <h2 className="text-xl font-semibold text-white">
+          Gestion des membres{" "}
+          <span className="text-sm font-normal text-gray-500">
+            ({filteredUsers.length} membre(s))
+          </span>
+        </h2>
+        <div className="relative">
+          <IoSearchOutline
+            className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-gray-500"
+            size={18}
+          />
+          <input
+            type="search"
+            value={query}
+            onChange={(e) => {
+              setQuery(e.target.value);
+              setPage(0);
+            }}
+            placeholder="Rechercher un nom ou un email..."
+            className="w-full rounded-xl border border-white/10 bg-[#0a0a0a] py-2.5 pr-3 pl-10 text-sm text-white placeholder:text-gray-600 focus:border-[#10b981] focus:outline-none sm:w-72"
+          />
+        </div>
       </div>
 
       <div className="flex flex-col gap-3">
-        {users &&
-          users.map((u) => (
+        {paginatedUsers.map((u) => (
             <div
               key={u.id}
               data-id={u.id}
@@ -285,6 +328,23 @@ const AdminUsers = () => {
             </div>
           ))}
       </div>
+
+      {paginatedUsers.length === 0 && (
+        <p className="py-10 text-center text-gray-500 italic">
+          Aucun membre ne correspond à cette recherche.
+        </p>
+      )}
+
+      <Pagination
+        page={page}
+        pageSize={pageSize}
+        total={filteredUsers.length}
+        onPageChange={setPage}
+        onPageSizeChange={(size) => {
+          setPageSize(size);
+          setPage(0);
+        }}
+      />
     </section>
   );
 };
