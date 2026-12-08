@@ -14,7 +14,7 @@ import { useUser } from "../../contexts/userContext.tsx";
 
 import Album from "../../components/Album/index.tsx";
 import Modale from "../../components/Modale/index.tsx";
-import { IoAddOutline, IoChevronBack, IoChevronForward } from "react-icons/io5";
+import { IoAddOutline, IoChevronBack, IoChevronForward, IoTimeOutline } from "react-icons/io5";
 import AddAlbumFab from "../../components/AddAlbumFab/index.tsx";
 import { ALBUM_GRID_CLASS } from "../../lib/layout.ts";
 import { groupAlbumsByInitial } from "../../lib/alphabet.ts";
@@ -292,8 +292,16 @@ const Catalog = () => {
           </div>
         )}
         {!isLoading && albums.length > 0 && (
-          <section className="space-y-3">
-            <h2 className="text-lg font-bold text-white tracking-tight">Récemment ajoutés</h2>
+          <section className="space-y-3 rounded-2xl border border-[#10b981]/20 bg-[#10b981]/5 p-4">
+            <div className="flex items-baseline justify-between gap-2">
+              <h2 className="flex items-center gap-2 text-lg font-bold text-white tracking-tight">
+                <IoTimeOutline className="text-[#10b981]" />
+                Récemment ajoutés
+              </h2>
+              <span className="text-[10px] font-black uppercase tracking-widest text-gray-500">
+                Nouveautés
+              </span>
+            </div>
             <div className="relative">
               <div
                 ref={carouselRef}
@@ -343,7 +351,7 @@ const Catalog = () => {
           </section>
         )}
 
-        <h2 className="text-lg font-bold text-white tracking-tight">Tous les albums</h2>
+        <h2 className="mt-6 text-lg font-bold text-white tracking-tight">Tous les albums</h2>
         {sort ? (
           <>
             <div className={ALBUM_GRID_CLASS}>
