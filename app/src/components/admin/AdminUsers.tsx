@@ -291,7 +291,14 @@ const AdminUsers = () => {
       </div>
 
       <div className="flex flex-col gap-3">
-        {paginatedUsers.map((u) => (
+        {users === null
+          ? Array.from({ length: 5 }).map((_, index) => (
+              <div
+                key={`skeleton-${index}`}
+                className="h-[74px] animate-pulse rounded-xl border border-white/10 bg-white/5"
+              />
+            ))
+          : paginatedUsers.map((u) => (
             <div
               key={u.id}
               data-id={u.id}
@@ -325,22 +332,24 @@ const AdminUsers = () => {
           ))}
       </div>
 
-      {paginatedUsers.length === 0 && (
+      {users !== null && paginatedUsers.length === 0 && (
         <p className="py-10 text-center text-gray-500 italic">
           Aucun membre ne correspond à cette recherche.
         </p>
       )}
 
-      <Pagination
-        page={page}
-        pageSize={pageSize}
-        total={filteredUsers.length}
-        onPageChange={setPage}
-        onPageSizeChange={(size) => {
-          setPageSize(size);
-          setPage(0);
-        }}
-      />
+      {users !== null && (
+        <Pagination
+          page={page}
+          pageSize={pageSize}
+          total={filteredUsers.length}
+          onPageChange={setPage}
+          onPageSizeChange={(size) => {
+            setPageSize(size);
+            setPage(0);
+          }}
+        />
+      )}
     </section>
   );
 };

@@ -173,7 +173,14 @@ const AdminAlbums = () => {
       </div>
 
       {isLoading ? (
-        <p className="animate-pulse py-10 text-center text-[#10b981]">Ouverture des bacs...</p>
+        <div className="flex flex-col gap-2">
+          {Array.from({ length: 6 }).map((_, index) => (
+            <div
+              key={`skeleton-${index}`}
+              className="h-[74px] animate-pulse rounded-xl border border-white/10 bg-white/5"
+            />
+          ))}
+        </div>
       ) : albums.length === 0 ? (
         <p className="py-10 text-center text-gray-500 italic">Aucun album ne correspond à cette recherche.</p>
       ) : (
