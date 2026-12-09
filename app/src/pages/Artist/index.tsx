@@ -52,14 +52,14 @@ const Artist = () => {
           onClick={() => navigate(-1)}
           className="flex items-center gap-2 text-sm text-gray-400 hover:text-white transition"
         >
-          <IoArrowBackOutline size={18} /> Retour
+          <IoArrowBackOutline size={18} aria-hidden /> Retour
         </button>
         <h1 className="text-3xl font-black text-white tracking-tight truncate">
           {artistName}
         </h1>
         <div className="text-gray-400 text-sm">
           {isLoading ? (
-            <span className="animate-pulse text-[#10b981]">Chargement…</span>
+            <span role="status" className="animate-pulse text-[#10b981]">Chargement…</span>
           ) : (
             <>
               <span className="text-[#10b981] font-bold">{albums.length}</span> album{albums.length > 1 ? "s" : ""} trouvé{albums.length > 1 ? "s" : ""}
@@ -68,17 +68,18 @@ const Artist = () => {
         </div>
       </header>
 
-      <main className="w-full">
+      <section className="w-full">
+        <h2 className="sr-only">Albums de {artistName}</h2>
         {isLoading ? (
           <div className="flex justify-center py-10">
-            <p className="text-[#10b981] animate-pulse">Chargement des vinyles…</p>
+            <p role="status" className="text-[#10b981] animate-pulse">Chargement des vinyles…</p>
           </div>
         ) : albums.length === 0 ? (
           <p className="text-center text-gray-500 py-10 italic">
             Aucun album trouvé pour {artistName}.
           </p>
         ) : (
-          <div className={ALBUM_GRID_CLASS}>
+          <div role="list" className={ALBUM_GRID_CLASS}>
             {albums.map((item) => (
               <Album
                 id={item.id}
@@ -94,7 +95,7 @@ const Artist = () => {
             ))}
           </div>
         )}
-      </main>
+      </section>
     </div>
   );
 };

@@ -220,7 +220,7 @@ const AdminMetadata = () => {
     <section className="space-y-5">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <h2 className="flex items-center gap-2 px-2 text-xl font-semibold text-white">
-          <IoPricetagsOutline className="text-[#10b981]" size={20} /> Métadonnées
+          <IoPricetagsOutline className="text-[#10b981]" size={20} aria-hidden /> Métadonnées
         </h2>
         <button
           type="button"
@@ -250,7 +250,7 @@ const AdminMetadata = () => {
       </div>
 
       {isLoading ? (
-        <p className="animate-pulse py-10 text-center text-[#10b981]">Chargement des référentiels...</p>
+        <p role="status" className="animate-pulse py-10 text-center text-[#10b981]">Chargement des référentiels...</p>
       ) : entries.length === 0 ? (
         <p className="py-10 text-center text-gray-500 italic">Aucun élément dans {config.label.toLowerCase()}.</p>
       ) : (
@@ -271,17 +271,19 @@ const AdminMetadata = () => {
                   type="button"
                   onClick={() => openEdit(entry)}
                   title="Modifier"
+                  aria-label={`Modifier ${config.title(entry)}`}
                   className="rounded-lg p-2 text-[#10b981] transition-colors hover:bg-[#10b981]/10"
                 >
-                  <IoCreateOutline size={17} />
+                  <IoCreateOutline size={17} aria-hidden />
                 </button>
                 <button
                   type="button"
                   onClick={() => setEntryToDelete(entry)}
                   title="Supprimer"
+                  aria-label={`Supprimer ${config.title(entry)}`}
                   className="rounded-lg p-2 text-red-500 transition-colors hover:bg-red-500/10"
                 >
-                  <IoTrashOutline size={17} />
+                  <IoTrashOutline size={17} aria-hidden />
                 </button>
               </div>
             </div>
@@ -311,7 +313,7 @@ const AdminMetadata = () => {
                 className="text-gray-400 transition-colors hover:text-white"
                 aria-label="Fermer"
               >
-                <IoCloseOutline size={24} />
+                <IoCloseOutline size={24} aria-hidden />
               </button>
             </div>
 
@@ -391,7 +393,7 @@ const AdminMetadata = () => {
           <div className="w-full max-w-sm overflow-hidden rounded-2xl border border-white/10 bg-[#18181b] shadow-2xl">
             <div className="flex items-center justify-between border-b border-white/10 p-5">
               <h3 className="flex items-center gap-2 text-lg font-bold text-white">
-                <IoWarningOutline className="text-red-500" size={20} /> Supprimer ?
+                <IoWarningOutline className="text-red-500" size={20} aria-hidden /> Supprimer ?
               </h3>
               <button
                 type="button"
@@ -399,7 +401,7 @@ const AdminMetadata = () => {
                 className="text-gray-400 transition-colors hover:text-white"
                 aria-label="Fermer"
               >
-                <IoCloseOutline size={24} />
+                <IoCloseOutline size={24} aria-hidden />
               </button>
             </div>
             <div className="space-y-5 p-6">

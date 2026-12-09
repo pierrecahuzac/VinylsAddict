@@ -27,7 +27,8 @@ const SearchBar = () => {
     <div className="flex w-full justify-center">
       <input
         className="h-[30px] w-4/5 rounded-lg mx-5 pl-4"
-        type="text"
+        type="search"
+        aria-label="Rechercher un artiste, un album"
         placeholder="Rechercher un artiste, un album..."
         value={query}
         onChange={(e) => setQuery(e.target.value)}

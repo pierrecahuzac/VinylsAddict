@@ -276,10 +276,10 @@ const Catalog = () => {
         }}
       />
 
-      <main className="w-full">
+      <section className="w-full">
         {isLoading && (
           <div className="flex justify-center py-10">
-            <p className="text-[#10b981] animate-pulse font-medium">
+            <p role="status" className="text-[#10b981] animate-pulse font-medium">
               Ouverture des bacs...
             </p>
           </div>
@@ -292,7 +292,7 @@ const Catalog = () => {
                 onClick={openModaleAddNewAlbum}
                 className="mx-auto flex items-center gap-2 rounded-full border border-[#10b981]/40 px-4 py-2 text-sm font-semibold text-[#10b981] not-italic transition-colors hover:bg-[#10b981]/10"
               >
-                <IoAddOutline size={18} />
+                <IoAddOutline size={18} aria-hidden />
                 Ajouter un vinyle
               </button>
             )}
@@ -302,7 +302,7 @@ const Catalog = () => {
           <section className="space-y-3 rounded-2xl border border-[#10b981]/20 bg-[#10b981]/5 p-4">
             <div className="flex items-baseline justify-between gap-2">
               <h2 className="flex items-center gap-2 text-lg font-bold text-white tracking-tight">
-                <IoTimeOutline className="text-[#10b981]" />
+                <IoTimeOutline className="text-[#10b981]" aria-hidden />
                 Récemment ajoutés
               </h2>
               <span className="text-[10px] font-black uppercase tracking-widest text-gray-500">
@@ -312,6 +312,9 @@ const Catalog = () => {
             <div className="relative">
               <div
                 ref={carouselRef}
+                role="region"
+                aria-label="Albums récemment ajoutés"
+                tabIndex={0}
                 className="flex gap-4 overflow-x-auto pb-2 snap-x snap-mandatory scrollbar-hide"
               >
               {albums.slice(0, 10).map((item: AlbumData) => (
@@ -323,7 +326,7 @@ const Catalog = () => {
                   <div className="aspect-square w-full overflow-hidden rounded-2xl bg-white/5 shadow-lg ring-1 ring-white/5 transition-transform group-hover:scale-[1.02]">
                     <img
                       src={item.coverUrl || "/placeholder.jpg"}
-                      alt={item.title}
+                      alt={`Pochette de ${item.title}`}
                       className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
                       loading="lazy"
                     />
@@ -343,7 +346,7 @@ const Catalog = () => {
                   aria-label="Faire défiler les albums précédents"
                   className="pointer-events-auto flex items-center justify-center w-9 h-9 rounded-full bg-[#0a0a0a]/80 backdrop-blur border border-white/10 text-[#10b981] hover:text-white transition-colors"
                 >
-                  <IoChevronBack size={20} />
+                  <IoChevronBack size={20} aria-hidden />
                 </button>
                 <button
                   type="button"
@@ -351,7 +354,7 @@ const Catalog = () => {
                   aria-label="Faire défiler les albums suivants"
                   className="pointer-events-auto flex items-center justify-center w-9 h-9 rounded-full bg-[#0a0a0a]/80 backdrop-blur border border-white/10 text-[#10b981] hover:text-white transition-colors"
                 >
-                  <IoChevronForward size={20} />
+                  <IoChevronForward size={20} aria-hidden />
                 </button>
               </div>
             </div>
@@ -361,7 +364,7 @@ const Catalog = () => {
         <h2 className="mt-6 text-lg font-bold text-white tracking-tight">Tous les albums</h2>
         {sort ? (
           <>
-            <div className={ALBUM_GRID_CLASS}>
+            <div role="list" className={ALBUM_GRID_CLASS}>
               {displayAlbums.map((item: AlbumData) => (
                 <Album
                   id={item.id}
@@ -403,7 +406,7 @@ const Catalog = () => {
                     <h3 className="mb-3 border-b border-white/10 pb-1 text-lg font-black text-[#10b981]">
                       {group.letter}
                     </h3>
-                    <div className={ALBUM_GRID_CLASS}>
+                    <div role="list" className={ALBUM_GRID_CLASS}>
                       {group.items.map((item: AlbumData) => (
                         <Album
                           id={item.id}
@@ -428,7 +431,7 @@ const Catalog = () => {
             </div>
           )
         )}
-      </main>
+      </section>
 
       {userIsLogged && <AddAlbumFab onClick={openModaleAddNewAlbum} />}
 

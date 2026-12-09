@@ -20,7 +20,10 @@ const Pagination = ({
     "rounded-lg border border-white/10 px-3 py-2 text-xs font-bold text-gray-300 transition-colors hover:border-[#10b981] hover:text-[#10b981] disabled:cursor-not-allowed disabled:opacity-40";
 
   return (
-    <div className="flex flex-wrap items-center justify-center gap-3 py-2">
+    <nav
+      aria-label="Pagination"
+      className="flex flex-wrap items-center justify-center gap-3 py-2"
+    >
       <button
         type="button"
         className={buttonClass}
@@ -30,7 +33,7 @@ const Pagination = ({
         ← Précédent
       </button>
 
-      <span className="text-xs font-semibold text-gray-400">
+      <span aria-live="polite" className="text-xs font-semibold text-gray-400">
         Page {page + 1} / {pageCount} ({total} albums)
       </span>
 
@@ -55,7 +58,7 @@ const Pagination = ({
           </option>
         ))}
       </select>
-    </div>
+    </nav>
   );
 };
 

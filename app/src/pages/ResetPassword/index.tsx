@@ -53,10 +53,11 @@ const ResetPassword = () => {
 
         <form onSubmit={handleSubmit} className="space-y-4">
           <div className="space-y-2">
-            <label className="text-xs font-bold uppercase tracking-widest text-gray-500 ml-1">
+            <label htmlFor="reset-password" className="text-xs font-bold uppercase tracking-widest text-gray-500 ml-1">
               Nouveau mot de passe
             </label>
             <PasswordInput
+              id="reset-password"
               name="password"
               placeholder="••••••••"
               value={password}
@@ -67,10 +68,11 @@ const ResetPassword = () => {
           </div>
 
           <div className="space-y-2">
-            <label className="text-xs font-bold uppercase tracking-widest text-gray-500 ml-1">
+            <label htmlFor="reset-password-confirmation" className="text-xs font-bold uppercase tracking-widest text-gray-500 ml-1">
               Confirmer le mot de passe
             </label>
             <PasswordInput
+              id="reset-password-confirmation"
               name="passwordConfirmation"
               placeholder="••••••••"
               value={confirmation}
@@ -80,7 +82,7 @@ const ResetPassword = () => {
             />
           </div>
 
-          {error && <p className="text-sm text-red-400">{error}</p>}
+          {error && <p role="alert" className="text-sm text-red-400">{error}</p>}
 
           <button
             type="submit"

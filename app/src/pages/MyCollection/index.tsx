@@ -157,10 +157,10 @@ const MyCollection = () => {
 
       <SortBar sort={sort} onSort={handleSort} onReset={() => setSort(null)} />
 
-      <main className="w-full">
+      <section className="w-full">
         {isLoading && (
           <div className="flex justify-center py-10">
-            <p className="text-[#10b981] animate-pulse">Ouverture des bacs...</p>
+            <p role="status" className="text-[#10b981] animate-pulse">Ouverture des bacs...</p>
           </div>
         )}
 
@@ -177,7 +177,7 @@ const MyCollection = () => {
         )}
 
         {sort ? (
-          <div className={ALBUM_GRID_CLASS}>
+          <div role="list" className={ALBUM_GRID_CLASS}>
             {displayAlbums.map((item: UserAlbumData) => (
               <Album
                 id={item.id}
@@ -204,7 +204,7 @@ const MyCollection = () => {
                     <h2 className="mb-3 border-b border-white/10 pb-1 text-lg font-black text-[#10b981]">
                       {group.letter}
                     </h2>
-                    <div className={ALBUM_GRID_CLASS}>
+                    <div role="list" className={ALBUM_GRID_CLASS}>
                       {group.items.map((item: UserAlbumData) => (
                         <Album
                           id={item.id}
@@ -225,7 +225,7 @@ const MyCollection = () => {
             </div>
           )
         )}
-      </main>
+      </section>
 
       <AddAlbumFab onClick={openModaleAddNewAlbum} />
 

@@ -56,7 +56,7 @@ const Versions = () => {
           onClick={() => navigate(-1)}
           className="flex items-center gap-2 text-sm text-gray-400 hover:text-white transition"
         >
-          <IoArrowBackOutline size={18} /> Retour
+          <IoArrowBackOutline size={18} aria-hidden /> Retour
         </button>
         <h1 className="text-3xl font-black text-white tracking-tight">
           {decodedTitle}
@@ -71,7 +71,7 @@ const Versions = () => {
         )}
         <div className="text-gray-400 text-sm">
           {isLoading ? (
-            <span className="animate-pulse text-[#10b981]">Chargement…</span>
+            <span role="status" className="animate-pulse text-[#10b981]">Chargement…</span>
           ) : (
             <>
               <span className="text-[#10b981] font-bold">{albums.length}</span> version{albums.length > 1 ? "s" : ""} disponible{albums.length > 1 ? "s" : ""}
@@ -80,19 +80,20 @@ const Versions = () => {
         </div>
       </header>
 
-      <main className="w-full">
+      <section className="w-full">
+        <h2 className="sr-only">Versions de {decodedTitle}</h2>
         {isLoading ? (
           <div className="flex justify-center py-10">
-            <p className="text-[#10b981] animate-pulse">Chargement des pressages…</p>
+            <p role="status" className="text-[#10b981] animate-pulse">Chargement des pressages…</p>
           </div>
         ) : albums.length === 0 ? (
           <p className="text-center text-gray-500 py-10 italic">
             Aucune version trouvée pour {decodedTitle}.
           </p>
         ) : (
-          <div className={ALBUM_GRID_CLASS}>
+          <div role="list" className={ALBUM_GRID_CLASS}>
             {albums.map((item) => (
-              <div key={item.id} className="relative">
+              <div key={item.id} role="none" className="relative">
                 <Album
                   id={item.id}
                   title={item.title}
@@ -120,7 +121,7 @@ const Versions = () => {
             ))}
           </div>
         )}
-      </main>
+      </section>
     </div>
   );
 };
