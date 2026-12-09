@@ -26,12 +26,12 @@ const WishlistController = {
       const existing = await WishlistService.findEntry(userId, albumId);
       if (existing) {
         return res.status(404).json({
-          message: "Album déjà dans la wishlist de l'user",
+          message: "Album déjà dans ta wishlist",
         });
       }
       const wishlistedAlbum = await WishlistService.create(userId, albumId);
       return res.status(200).json({
-        message: "Album ajouté à votre wishlist !",
+        message: "Album ajouté à ta wishlist !",
         wishlistedAlbum,
       });
     } catch (error) {
@@ -46,7 +46,7 @@ const WishlistController = {
     try {
       const deletedWishlistEntry = await WishlistService.delete(userId, albumId);
       return res.status(200).json({
-        message: "Album retiré de votre wishlist !",
+        message: "Album retiré de ta wishlist !",
         deletedWishlistEntry,
       });
     } catch (error) {

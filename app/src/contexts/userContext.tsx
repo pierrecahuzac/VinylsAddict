@@ -147,7 +147,7 @@ export const UserProvider = ({ children }: { children: ReactNode }) => {
         setPassword("");
         setEmail("");
         navigate(`/collection`);
-        onSuccess("Heureux de vous revoir !");
+        onSuccess("Heureux de te revoir !");
       }
     } catch (error) {
       if (axios.isAxiosError(error)) {
@@ -180,7 +180,7 @@ export const UserProvider = ({ children }: { children: ReactNode }) => {
     try {
       const response = await api.post("/users/signup", { email, password, passwordConfirmation, username });
       if (response.status === 409) {
-        onError("Email existant, merci de vous connecter");
+        onError("Email existant, merci de te connecter");
       }
       if (response.status === 201 || response.status === 200) {
         onSuccess("Compte créé avec succès !");

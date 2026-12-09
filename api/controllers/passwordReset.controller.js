@@ -78,7 +78,7 @@ const PasswordResetController = {
         }),
       ]);
 
-      return res.status(200).json({ message: "Mot de passe mis à jour. Vous pouvez vous connecter." });
+      return res.status(200).json({ message: "Mot de passe mis à jour. Tu peux te connecter." });
     } catch (error) {
       console.error("resetPassword error:", error);
       return res.status(500).json({ error: "Erreur lors de la réinitialisation." });

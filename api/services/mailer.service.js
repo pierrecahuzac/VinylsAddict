@@ -32,9 +32,9 @@ export const sendPasswordResetEmail = async (to, token) => {
     await mailer.sendMail({
       from: process.env.SMTP_FROM || process.env.SMTP_USER || "no-reply@partagetacollection.eu",
       to,
-      subject: "Réinitialisez votre mot de passe Vinyls Addict",
-      text: `Bonjour,\n\nUtilisez ce lien pour choisir un nouveau mot de passe (valable 1 heure) :\n${link}\n\nSi vous n'êtes pas à l'origine de cette demande, ignorez cet email.\n`,
-      html: `<p>Bonjour,</p><p>Utilisez ce lien pour choisir un nouveau mot de passe (valable 1 heure) :</p><p><a href="${link}">Réinitialiser mon mot de passe</a></p><p>Si vous n'êtes pas à l'origine de cette demande, ignorez cet email.</p>`,
+      subject: "Réinitialise ton mot de passe Vinyls Addict",
+      text: `Bonjour,\n\nUtilise ce lien pour choisir un nouveau mot de passe (valable 1 heure) :\n${link}\n\nSi tu n'es pas à l'origine de cette demande, ignore cet email.\n`,
+      html: `<p>Bonjour,</p><p>Utilise ce lien pour choisir un nouveau mot de passe (valable 1 heure) :</p><p><a href="${link}">Réinitialiser mon mot de passe</a></p><p>Si tu n'es pas à l'origine de cette demande, ignore cet email.</p>`,
     });
     return true;
   } catch (error) {
