@@ -13,7 +13,7 @@ export default defineConfig({
       manifest: {
         name: "Vinyls Addict",
         short_name: "VA",
-        description: "Gérez votre collection de vinyles simplement.",
+        description: "Gère ta collection de vinyles simplement.",
         theme_color: "#ffffff",
         background_color: "#ffffff",
         display: "standalone",

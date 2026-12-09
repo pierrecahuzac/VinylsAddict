@@ -24,7 +24,7 @@ const Login = () => {
             <input
               type="text"
               name="identifier"
-              placeholder="vinyls@addict.com ou votre_username"
+              placeholder="vinyls@addict.com ou ton_username"
               value={email}
               autoComplete="username"
               onChange={(e) => setEmail(e.target.value)}

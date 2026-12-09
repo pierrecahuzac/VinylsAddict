@@ -59,7 +59,7 @@ const CollectionController = {
 
       const existing = await CollectionService.getById(userAlbumId);
       if (!existing || existing.userId !== userId) {
-        return res.status(404).json({ message: "Album non trouvé dans votre collection." });
+        return res.status(404).json({ message: "Album non trouvé dans ta collection." });
       }
 
       const parsedPrice = price === undefined
@@ -107,7 +107,7 @@ const CollectionController = {
       const userAlbum = await CollectionService.getById(userAlbumId);
 
       if (!userAlbum || userAlbum.userId !== userId) {
-        return res.status(404).json({ message: "Album non trouvé dans votre collection." });
+        return res.status(404).json({ message: "Album non trouvé dans ta collection." });
       }
 
       const images = userAlbum.images || [];
@@ -125,7 +125,7 @@ const CollectionController = {
       return res.status(200).json({ message: "Album supprimé de la collection." });
     } catch (error) {
       if (error?.code === "P2025") {
-        return res.status(404).json({ message: "Album non trouvé dans votre collection." });
+        return res.status(404).json({ message: "Album non trouvé dans ta collection." });
       }
       console.error(error);
       return res.status(500).json({ error: "Erreur serveur lors de la suppression." });
@@ -143,7 +143,7 @@ const CollectionController = {
 
       const ua = await CollectionService.getById(userAlbumId);
       if (!ua || ua.userId !== userId) {
-        return res.status(404).json({ message: "Album non trouvé dans votre collection." });
+        return res.status(404).json({ message: "Album non trouvé dans ta collection." });
       }
 
       const imageCount = await CollectionService.countImages(userAlbumId);
@@ -181,7 +181,7 @@ const CollectionController = {
 
       const userAlbum = await CollectionService.getById(userAlbumId);
       if (!userAlbum || userAlbum.userId !== userId) {
-        return res.status(404).json({ message: "Album non trouvé dans votre collection." });
+        return res.status(404).json({ message: "Album non trouvé dans ta collection." });
       }
 
       const image = await CollectionService.findImage(imageId);

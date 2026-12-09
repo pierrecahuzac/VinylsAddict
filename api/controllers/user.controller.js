@@ -46,7 +46,7 @@ const Usercontroller = {
 
       if (foundUser) {
         return res.status(409).json({
-          message: `Une erreur est survenue lors de l'inscription. Veuillez vérifier vos informations ou essayer de vous connecter.`,
+          message: `Une erreur est survenue lors de l'inscription. Vérifie tes informations ou essaie de te connecter.`,
         });
       }
 
@@ -640,7 +640,7 @@ const Usercontroller = {
     }
     if (userId === req.userId) {
       return res.status(400).json({
-        message: "Utilisez la suppression de votre propre compte depuis votre profil.",
+        message: "Utilise la suppression de ton propre compte depuis ton profil.",
       });
     }
     try {
