@@ -20,12 +20,17 @@ const AlphabetIndex = <T,>({ groups, onSelect }: AlphabetIndexProps<T>) => {
             key={letter}
             type="button"
             onClick={() => onSelect(letter)}
+            disabled={!hasAlbums}
+            aria-label={
+              hasAlbums
+                ? `Aller à la lettre ${letter}`
+                : `Aucun album pour la lettre ${letter}`
+            }
             className={`flex h-6 w-6 items-center justify-center rounded text-[10px] font-bold transition-colors sm:h-6 sm:w-7 ${
               hasAlbums
                 ? "text-[#10b981] hover:bg-[#10b981]/20 hover:text-white"
-                : "text-gray-600 hover:text-gray-400"
+                : "text-gray-600 cursor-not-allowed"
             }`}
-            title={hasAlbums ? `Albums ${letter}` : `Aucun album ${letter}`}
           >
             {letter}
           </button>

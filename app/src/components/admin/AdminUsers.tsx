@@ -104,32 +104,33 @@ const UserModal = ({ setModaleUser, userId, refresh }: ModaleProps) => {
         <div className="space-y-5 p-6">
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <div className="space-y-1">
-              <label className="ml-1 text-[10px] font-black uppercase tracking-widest text-gray-500">
+              <p className="ml-1 text-[10px] font-black uppercase tracking-widest text-gray-500">
                 ID Utilisateur
-              </label>
+              </p>
               <div className="font-mono text-xs text-white">{userId}</div>
             </div>
             <div className="space-y-1">
-              <label className="ml-1 text-[10px] font-black uppercase tracking-widest text-gray-500">
+              <p className="ml-1 text-[10px] font-black uppercase tracking-widest text-gray-500">
                 Nom d'utilisateur
-              </label>
+              </p>
               <div className="text-white">{userData?.username || "Chargement..."}</div>
             </div>
           </div>
 
           <div className="space-y-1">
-            <label className="ml-1 text-[10px] font-black uppercase tracking-widest text-gray-500">
+            <p className="ml-1 text-[10px] font-black uppercase tracking-widest text-gray-500">
               Email :
-            </label>
+            </p>
             <div className="text-white">{userData?.email || "..."}</div>
           </div>
 
           <div className="space-y-1">
-            <label className="ml-1 text-[10px] font-black uppercase tracking-widest text-gray-500">
+            <label htmlFor="admin-user-role" className="ml-1 text-[10px] font-black uppercase tracking-widest text-gray-500">
               Rôle
             </label>
             {userData && (
               <select
+                id="admin-user-role"
                 value={userData.role || "USER"}
                 onChange={(e) => handleUserRole(e.target.value)}
                 className="w-full rounded-xl border border-white/10 bg-[#0a0a0a] p-3 text-white transition-all focus:border-[#10b981] focus:outline-none"
@@ -141,11 +142,12 @@ const UserModal = ({ setModaleUser, userId, refresh }: ModaleProps) => {
           </div>
 
           <div className="space-y-1">
-            <label className="ml-1 text-[10px] font-black uppercase tracking-widest text-gray-500">
+            <label htmlFor="admin-user-connection" className="ml-1 text-[10px] font-black uppercase tracking-widest text-gray-500">
               Autorisation de connexion
             </label>
             {userData && (
               <select
+                id="admin-user-connection"
                 value={userData.canConnect ? "true" : "false"}
                 onChange={(e) => handleUserConnection(e.target.value === "true")}
                 className="w-full rounded-xl border border-white/10 bg-[#0a0a0a] p-3 text-white transition-all focus:border-[#10b981] focus:outline-none"
@@ -159,7 +161,7 @@ const UserModal = ({ setModaleUser, userId, refresh }: ModaleProps) => {
           {currentUser?.id !== userId && (
             <div className="border-t border-red-500/20 pt-5">
               <p className="mb-3 flex items-center gap-2 text-[10px] font-black uppercase tracking-widest text-red-400">
-                <IoWarningOutline size={14} /> Zone dangereuse
+                <IoWarningOutline size={14} aria-hidden /> Zone dangereuse
               </p>
               {confirmDelete ? (
                 <div className="space-y-3 rounded-xl border border-red-500/30 bg-red-500/10 p-4">
@@ -192,7 +194,7 @@ const UserModal = ({ setModaleUser, userId, refresh }: ModaleProps) => {
                   onClick={handleDeleteUser}
                   className="flex w-full items-center justify-center gap-2 rounded-xl bg-red-600 px-4 py-3 font-bold text-white transition-colors hover:bg-red-700"
                 >
-                  <IoTrashOutline size={18} /> SUPPRIMER L'UTILISATEUR
+                  <IoTrashOutline size={18} aria-hidden /> SUPPRIMER L'UTILISATEUR
                 </button>
               )}
             </div>
@@ -279,6 +281,7 @@ const AdminUsers = () => {
           />
           <input
             type="search"
+            aria-label="Rechercher un utilisateur"
             value={query}
             onChange={(e) => {
               setQuery(e.target.value);
@@ -292,18 +295,25 @@ const AdminUsers = () => {
 
       <div className="flex flex-col gap-3">
         {users === null
-          ? Array.from({ length: 5 }).map((_, index) => (
-              <div
-                key={`skeleton-${index}`}
-                className="h-[74px] animate-pulse rounded-xl border border-white/10 bg-white/5"
-              />
-            ))
+          ? (
+            <div role="status" className="flex flex-col gap-3">
+              <span className="sr-only">Chargement des utilisateurs…</span>
+              {Array.from({ length: 5 }).map((_, index) => (
+                <div
+                  key={`skeleton-${index}`}
+                  aria-hidden="true"
+                  className="h-[74px] animate-pulse rounded-xl border border-white/10 bg-white/5"
+                />
+              ))}
+            </div>
+          )
           : paginatedUsers.map((u) => (
-            <div
+            <button
               key={u.id}
+              type="button"
               data-id={u.id}
               onClick={() => openUserDatas(u.id)}
-              className="group flex items-center justify-between rounded-xl border border-white/10 bg-[#0a0a0a] p-4 transition-colors hover:border-[#10b981]/50"
+              className="group flex w-full items-center justify-between rounded-xl border border-white/10 bg-[#0a0a0a] p-4 text-left transition-colors hover:border-[#10b981]/50"
             >
               <div className="flex min-w-0 flex-col">
                 <span className="truncate font-bold text-white transition-colors group-hover:text-[#10b981]">
@@ -326,9 +336,13 @@ const AdminUsers = () => {
                     u.canConnect ? "bg-green-500" : "bg-red-500"
                   }`}
                   title={u.canConnect ? "Accès autorisé" : "Accès bloqué"}
-                />
+                >
+                  <span className="sr-only">
+                    {u.canConnect ? "Accès autorisé" : "Accès bloqué"}
+                  </span>
+                </div>
               </div>
-            </div>
+            </button>
           ))}
       </div>
 

@@ -25,9 +25,11 @@ const Signup = () => {
 
         <form onSubmit={signup} className="space-y-4">
           <div className="space-y-2">
-            <label className="text-xs font-bold uppercase tracking-widest text-gray-500 ml-1">Email</label>
+            <label htmlFor="signup-email" className="text-xs font-bold uppercase tracking-widest text-gray-500 ml-1">Email</label>
             <input
+              id="signup-email"
               type="email"
+              autoComplete="email"
               placeholder="vinyl@addict.com"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
@@ -37,9 +39,11 @@ const Signup = () => {
           </div>
 
           <div className="space-y-2">
-            <label className="text-xs font-bold uppercase tracking-widest text-gray-500 ml-1">Nom d'utilisateur</label>
+            <label htmlFor="signup-username" className="text-xs font-bold uppercase tracking-widest text-gray-500 ml-1">Nom d'utilisateur</label>
             <input
+              id="signup-username"
               type="text"
+              autoComplete="username"
               placeholder="CrateDigger_99"
               value={username}
               onChange={(e) => setUsername(e.target.value)}
@@ -49,8 +53,9 @@ const Signup = () => {
           </div>
 
           <div className="space-y-2">
-            <label className="text-xs font-bold uppercase tracking-widest text-gray-500 ml-1">Mot de passe</label>
+            <label htmlFor="signup-password" className="text-xs font-bold uppercase tracking-widest text-gray-500 ml-1">Mot de passe</label>
             <PasswordInput
+              id="signup-password"
               placeholder="••••••••"
               value={password}
               autoComplete="new-password"
@@ -61,8 +66,9 @@ const Signup = () => {
           </div>
 
           <div className="space-y-2">
-            <label className="text-xs font-bold uppercase tracking-widest text-gray-500 ml-1">Confirmation</label>
+            <label htmlFor="signup-password-confirmation" className="text-xs font-bold uppercase tracking-widest text-gray-500 ml-1">Confirmation</label>
             <PasswordInput
+              id="signup-password-confirmation"
               placeholder="••••••••"
               value={passwordConfirmation}
               autoComplete="new-password"

@@ -7,6 +7,7 @@
 }
 
 :root {
+  --focus-ring: #34d399;
   --toastify-color-dark: #0a0a0a;
   --toastify-color-info: #10b981;
   --toastify-color-success: #10b981;
@@ -87,7 +88,7 @@
   color: #9ca3af;
 }
 .text-gray-600 {
-  color: #6b7280;
+  color: #8a8a93;
 }
 /* Purple text on dark backgrounds: use a brighter violet */
 .text-\[\#10b981\] {
@@ -120,6 +121,10 @@
 [data-theme="light"] body {
   background-color: #f4f4f5;
   color: #18181b;
+}
+
+[data-theme="light"] {
+  --focus-ring: #047857;
 }
 
 [data-theme="light"] ::-webkit-scrollbar-thumb {
@@ -247,7 +252,7 @@
 }
 [data-theme="light"] input::placeholder,
 [data-theme="light"] textarea::placeholder {
-  color: #a1a1aa;
+  color: #6b7280;
 }
 [data-theme="light"] option {
   background-color: #ffffff;
@@ -286,4 +291,38 @@
 }
 [data-theme="light"] .Toastify__close-button:hover {
   color: #18181b;
+}
+
+/* ─── Accessibility ───────────────────────────────────────── */
+/* Visible focus everywhere, including controls that use focus:outline-none. */
+a:focus-visible,
+button:focus-visible,
+[role="button"]:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible,
+summary:focus-visible,
+[tabindex]:focus-visible {
+  outline: 2px solid var(--focus-ring) !important;
+  outline-offset: 2px !important;
+  border-radius: 4px;
+}
+
+/* Strong enough contrast for placeholders on both themes. */
+input::placeholder,
+textarea::placeholder {
+  color: #8a8a93;
+  opacity: 1;
+}
+
+/* Respect users who ask the OS to reduce motion. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }

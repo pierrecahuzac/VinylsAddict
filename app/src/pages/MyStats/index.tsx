@@ -182,35 +182,35 @@ const MyStats = () => {
         <p className="text-sm font-medium text-gray-500">Ta collection en chiffres.</p>
       </header>
 
-      <main className="space-y-8">
+      <section className="space-y-8">
         <div className="space-y-2">
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
             <StatCard
               label="Ma collection"
               value={isLoading ? "…" : String(stats.total)}
               suffix="album(s)"
-              icon={<IoLibraryOutline size={28} />}
+              icon={<IoLibraryOutline size={28} aria-hidden />}
               tone="bg-blue-500/20 text-blue-400"
             />
             <StatCard
               label="Ma wishlist"
               value={wishlistCount === null ? "…" : String(wishlistCount)}
               suffix="souhait(s)"
-              icon={<IoHeartOutline size={28} />}
+              icon={<IoHeartOutline size={28} aria-hidden />}
               tone="bg-red-500/20 text-red-400"
             />
             <StatCard
               label="Valeur totale"
               value={isLoading ? "…" : stats.totalValue.toFixed(2)}
               suffix="€"
-              icon={<IoStatsChartOutline size={28} />}
+              icon={<IoStatsChartOutline size={28} aria-hidden />}
               tone="bg-green-500/20 text-green-400"
             />
             <StatCard
               label="Prix moyen"
               value={isLoading ? "…" : stats.averagePrice.toFixed(2)}
               suffix="€"
-              icon={<IoPricetagOutline size={28} />}
+              icon={<IoPricetagOutline size={28} aria-hidden />}
               tone="bg-amber-500/20 text-amber-400"
             />
           </div>
@@ -221,13 +221,13 @@ const MyStats = () => {
 
         <div className="flex flex-wrap gap-3">
           <span className="flex items-center gap-2 rounded-full border border-white/10 bg-white/5 px-4 py-2 text-xs font-bold text-gray-300">
-            <IoStarOutline className="text-amber-400" /> {stats.signed} dédicacé(s)
+            <IoStarOutline className="text-amber-400" aria-hidden /> {stats.signed} dédicacé(s)
           </span>
           <span className="flex items-center gap-2 rounded-full border border-white/10 bg-white/5 px-4 py-2 text-xs font-bold text-gray-300">
-            <IoHeartOutline className="text-pink-400" /> {stats.gifted} offert(s)
+            <IoHeartOutline className="text-pink-400" aria-hidden /> {stats.gifted} offert(s)
           </span>
           <span className="flex items-center gap-2 rounded-full border border-white/10 bg-white/5 px-4 py-2 text-xs font-bold text-gray-300">
-            <IoImagesOutline className="text-sky-400" /> {stats.withPhotos} avec photo(s)
+            <IoImagesOutline className="text-sky-400" aria-hidden /> {stats.withPhotos} avec photo(s)
           </span>
         </div>
 
@@ -240,14 +240,14 @@ const MyStats = () => {
             <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
               <BarList
                 title="Top genres"
-                icon={<IoMusicalNotesOutline size={16} />}
+                icon={<IoMusicalNotesOutline size={16} aria-hidden />}
                 entries={stats.topGenres}
                 unit="album"
                 emptyLabel="Aucun genre renseigné."
               />
               <BarList
                 title="Par décennie"
-                icon={<IoCalendarOutline size={16} />}
+                icon={<IoCalendarOutline size={16} aria-hidden />}
                 entries={stats.decades}
                 unit="album"
                 emptyLabel="Aucune année renseignée."
@@ -257,7 +257,7 @@ const MyStats = () => {
             <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
               <section className="space-y-4 rounded-2xl border border-white/10 bg-[#0a0a0a] p-5">
                 <h2 className="flex items-center gap-2 text-sm font-black uppercase tracking-widest text-gray-400">
-                  <IoMedalOutline className="text-[#10b981]" size={16} /> Top artistes
+                  <IoMedalOutline className="text-[#10b981]" size={16} aria-hidden /> Top artistes
                 </h2>
                 {stats.topArtists.length === 0 ? (
                   <p className="text-sm italic text-gray-500">Aucun artiste pour le moment.</p>
@@ -273,7 +273,7 @@ const MyStats = () => {
                         </span>
                         <img
                           src={artistCovers.get(artist.name) || "/placeholder.jpg"}
-                          alt={artist.name}
+                          alt={`Artiste ${artist.name}`}
                           className="h-10 w-10 shrink-0 rounded-lg object-cover"
                           loading="lazy"
                         />
@@ -291,7 +291,7 @@ const MyStats = () => {
 
               <section className="space-y-4 rounded-2xl border border-white/10 bg-[#0a0a0a] p-5">
                 <h2 className="flex items-center gap-2 text-sm font-black uppercase tracking-widest text-gray-400">
-                  <IoDiscOutline className="text-[#10b981]" size={16} /> Formats
+                  <IoDiscOutline className="text-[#10b981]" size={16} aria-hidden /> Formats
                 </h2>
                 {stats.formats.length === 0 ? (
                   <p className="text-sm italic text-gray-500">Aucun format renseigné.</p>
@@ -303,7 +303,7 @@ const MyStats = () => {
                         className="flex items-center justify-between rounded-xl bg-white/5 px-3 py-2"
                       >
                         <span className="flex items-center gap-2 text-sm font-semibold text-gray-200">
-                          <IoAlbumsOutline className="text-gray-500" size={14} />
+                          <IoAlbumsOutline className="text-gray-500" size={14} aria-hidden />
                           {format.name}
                         </span>
                         <span className="text-xs text-gray-500">{format.count}</span>
@@ -315,7 +315,7 @@ const MyStats = () => {
             </div>
           </>
         )}
-      </main>
+      </section>
     </div>
   );
 };

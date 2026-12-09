@@ -1,22 +1,22 @@
-import { Link, useNavigate } from "react-router";
+import { Link } from "react-router";
 import { IoLogOutOutline, IoBuild, IoSunnyOutline, IoMoonOutline } from "react-icons/io5";
 import { useUser } from "../../contexts/userContext";
 import { useTheme } from "../../contexts/themeContext";
 
 const Header = () => {
-  const navigate = useNavigate();
   const { user, userIsLogged, logout } = useUser();
   const { theme, toggleTheme } = useTheme();
 
   return (
     <header className="w-full h-16 bg-black border-b border-white/10 shrink-0">
       <div className="mx-auto flex h-full w-full max-w-6xl items-center justify-between px-4">
-        <div
+        <Link
+          to="/"
+          aria-label="Vinyls Addict — Accueil"
           className="text-primary font-black italic text-lg tracking-tighter cursor-pointer select-none"
-          onClick={() => navigate("/")}
         >
           V<span className="text-white">A</span>
-        </div>
+        </Link>
 
         <div className="flex items-center gap-4">
           <button
@@ -25,20 +25,28 @@ const Header = () => {
             aria-label={theme === "dark" ? "Activer le thème clair" : "Activer le thème sombre"}
             title={theme === "dark" ? "Thème clair" : "Thème sombre"}
           >
-            {theme === "dark" ? <IoSunnyOutline size={18} /> : <IoMoonOutline size={18} />}
+            {theme === "dark" ? (
+              <IoSunnyOutline size={18} aria-hidden />
+            ) : (
+              <IoMoonOutline size={18} aria-hidden />
+            )}
           </button>
           {user && user.role === "ADMIN" && (
             <Link
               to="/dashboard"
+              aria-label="Tableau de bord administrateur"
+              title="Tableau de bord administrateur"
               className="flex h-9 w-9 items-center justify-center rounded-full bg-[#10b981] text-gray-950 font-bold text-sm hover:scale-105 transition-transform"
             >
-              <IoBuild/>
+              <IoBuild aria-hidden />
             </Link>
           )}
           {userIsLogged && user && (
             <div className="flex items-center gap-3">
               <Link
                 to="/profile"
+                aria-label="Mon profil"
+                title="Mon profil"
                 className="flex h-9 w-9 items-center justify-center rounded-full bg-[#10b981] text-gray-950 font-bold text-sm hover:scale-105 transition-transform"
               >
                 {user.username[0].toUpperCase()}
@@ -49,7 +57,7 @@ const Header = () => {
                 className="text-gray-400 hover:text-red-500 transition-colors p-1"
                 aria-label="Se déconnecter"
               >
-                <IoLogOutOutline size={24} />
+                <IoLogOutOutline size={24} aria-hidden />
               </button>
             </div>
           )}

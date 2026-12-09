@@ -21,6 +21,7 @@ import {
 import { useUser } from "../../contexts/userContext";
 import useToast from "../../hooks/useToast";
 import { useCollection } from "../../hooks/useCollection.ts";
+import { useModalA11y } from "../../hooks/useModalA11y";
 import BackButton from "../../components/BackButton/index.tsx";
 
 import type { FullAlbumState } from "../../types/album";
@@ -71,6 +72,9 @@ const MyAlbumDetails = () => {
   const [deletingImageId, setDeletingImageId] = useState<string | null>(null);
   const [lightbox, setLightbox] = useState<LightboxState | null>(null);
   const lightboxTouchStartX = useRef<number | null>(null);
+  const lightboxRef = useRef<HTMLDivElement>(null);
+  const editModalRef = useRef<HTMLDivElement>(null);
+  const deleteModalRef = useRef<HTMLDivElement>(null);
   const [updatingSigned, setUpdatingSigned] = useState(false);
   const [updatingGifted, setUpdatingGifted] = useState(false);
   const [updatingEditionSize, setUpdatingEditionSize] = useState(false);
@@ -139,9 +143,7 @@ const MyAlbumDetails = () => {
     if (!lightbox) return;
 
     const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape") {
-        setLightbox(null);
-      } else if (event.key === "ArrowLeft" && lightbox.images.length > 1) {
+      if (event.key === "ArrowLeft" && lightbox.images.length > 1) {
         setLightbox((prev) =>
           prev
             ? { ...prev, index: (prev.index - 1 + prev.images.length) % prev.images.length }
@@ -164,6 +166,10 @@ const MyAlbumDetails = () => {
     };
   }, [lightbox]);
 
+  useModalA11y(lightboxRef, () => setLightbox(null), Boolean(lightbox));
+  useModalA11y(editModalRef, () => setModaleEditAlbum(false), modaleEditAlbum);
+  useModalA11y(deleteModalRef, () => setModaleDeleteAlbum(false), modaleDeleteAlbum);
+
   const goToPreviousPhoto = () => {
     setLightbox((prev) =>
       prev
@@ -181,14 +187,14 @@ const MyAlbumDetails = () => {
   if (loading)
     return (
       <div className="flex justify-center items-center h-full">
-        <p className="text-[#10b981] animate-pulse">Chargement de ton disque...</p>
+        <p role="status" className="text-[#10b981] animate-pulse">Chargement de ton disque...</p>
       </div>
     );
 
   if (error || !data)
     return (
       <div className="flex flex-col items-center justify-center h-full p-4 space-y-4">
-        <p className="text-red-500 font-bold">{error || "Album introuvable"}</p>
+        <p role="alert" className="text-red-500 font-bold">{error || "Album introuvable"}</p>
         <button onClick={() => navigate(-1)} className="text-gray-400 hover:text-white underline">
           Retourner en arrière
         </button>
@@ -463,7 +469,7 @@ const MyAlbumDetails = () => {
         >
           <img
             src={album?.coverUrl || "/placeholder.jpg"}
-            alt={`${album?.title} cover`}
+            alt={`Pochette de ${album?.title || "l'album"}`}
             className="w-full h-full object-cover"
           />
         </button>
@@ -477,12 +483,14 @@ const MyAlbumDetails = () => {
           <p className="text-[#10b981] text-sm font-bold uppercase tracking-[0.2em] mb-2 drop-shadow-lg">
             Ma Collection
           </p>
-          <button
-            onClick={() => album?.title && navigate(`/versions/${encodeURIComponent(album.title)}`)}
-            className="text-3xl font-bold leading-tight drop-shadow-lg hover:underline text-left"
-          >
-            {album?.title}
-          </button>
+          <h1 className="text-3xl font-bold leading-tight drop-shadow-lg">
+            <button
+              onClick={() => album?.title && navigate(`/versions/${encodeURIComponent(album.title)}`)}
+              className="hover:underline text-left"
+            >
+              {album?.title}
+            </button>
+          </h1>
           <button
             onClick={() => album?.artist && navigate(`/artist/${encodeURIComponent(album.artist)}`)}
             className="text-xl text-gray-300 drop-shadow-md hover:text-[#10b981] hover:underline text-left block"
@@ -499,14 +507,14 @@ const MyAlbumDetails = () => {
             onClick={openEditModal}
             className="flex items-center gap-2 px-4 py-2 bg-[#10b981]/15 text-[#10b981] border border-[#10b981]/40 rounded-lg hover:bg-[#10b981] hover:text-gray-950 transition-all text-sm font-bold"
           >
-            <IoPencilOutline size={18} />
+            <IoPencilOutline size={18} aria-hidden />
             Modifier
           </button>
           <button
             onClick={() => setModaleDeleteAlbum(true)}
             className="flex items-center gap-2 px-4 py-2 bg-red-500/10 text-red-500 border border-red-500/30 rounded-lg hover:bg-red-500 hover:text-white transition-all text-sm font-bold"
           >
-            <IoTrashOutline size={18} />
+            <IoTrashOutline size={18} aria-hidden />
             Supprimer de la collection
           </button>
         </div>
@@ -516,23 +524,23 @@ const MyAlbumDetails = () => {
           
           {/* Purchase Info Card */}
           <div className="bg-white/5/40 p-5 rounded-2xl border border-white/10/50 space-y-4">
-            <h3 className="text-xs font-black uppercase tracking-widest text-gray-500 border-b border-white/10 pb-2">Infos d'acquisition</h3>
+            <h2 className="text-xs font-black uppercase tracking-widest text-gray-500 border-b border-white/10 pb-2">Infos d'acquisition</h2>
             <div className="grid grid-cols-2 gap-4">
               <div className="space-y-1">
                 <p className="text-[10px] text-gray-400 font-bold uppercase flex items-center gap-1">
-                  <IoPricetagOutline size={12} /> Prix (hors port)
+                  <IoPricetagOutline size={12} aria-hidden /> Prix (hors port)
                 </p>
                 <p className="text-lg font-bold text-[#10b981]">{userAlbum?.price ? `${userAlbum.price} €` : "—"}</p>
               </div>
               <div className="space-y-1">
                 <p className="text-[10px] text-gray-400 font-bold uppercase flex items-center gap-1">
-                  <IoStarOutline size={12} /> État
+                  <IoStarOutline size={12} aria-hidden /> État
                 </p>
                 <p className="text-gray-100 font-medium">{userAlbum?.condition?.nameFR || "—"}</p>
               </div>
               <div className="space-y-1">
                 <p className="text-[10px] text-gray-400 font-bold uppercase flex items-center gap-1">
-                  <IoCalendarOutline size={12} /> {userAlbum?.gifted ? "Date du cadeau" : "Date d'achat"}
+                  <IoCalendarOutline size={12} aria-hidden /> {userAlbum?.gifted ? "Date du cadeau" : "Date d'achat"}
                 </p>
                 <p className="text-gray-100 font-medium">
                   {userAlbum?.boughtAt
@@ -542,8 +550,9 @@ const MyAlbumDetails = () => {
               </div>
             </div>
             <div className="space-y-1 pt-2 border-t border-white/10">
-              <p className="text-[10px] text-gray-400 font-bold uppercase">Exemplaires de mon édition (facultatif)</p>
+              <label htmlFor="my-edition-size" className="text-[10px] text-gray-400 font-bold uppercase">Exemplaires de mon édition (facultatif)</label>
               <input
+                id="my-edition-size"
                 type="number"
                 min="1"
                 key={`${userAlbum?.id ?? "edition"}-${userAlbum?.editionSize ?? ""}`}
@@ -558,8 +567,9 @@ const MyAlbumDetails = () => {
               )}
             </div>
             <div className="space-y-1">
-              <p className="text-[10px] text-gray-400 font-bold uppercase">Numéro de mon exemplaire (ex : 4/10)</p>
+              <label htmlFor="my-copy-number" className="text-[10px] text-gray-400 font-bold uppercase">Numéro de mon exemplaire (ex : 4/10)</label>
               <input
+                id="my-copy-number"
                 type="text"
                 key={`${userAlbum?.id ?? "copy"}-${userAlbum?.copyNumber ?? ""}`}
                 defaultValue={userAlbum?.copyNumber ?? ""}
@@ -601,40 +611,40 @@ const MyAlbumDetails = () => {
 
           {userAlbum?.notes && (
             <div className="bg-white/5/40 p-5 rounded-2xl border border-white/10/50 space-y-2">
-              <h3 className="text-xs font-black uppercase tracking-widest text-gray-500 border-b border-white/10 pb-2">
+              <h2 className="text-xs font-black uppercase tracking-widest text-gray-500 border-b border-white/10 pb-2">
                 Observation
-              </h3>
+              </h2>
               <p className="text-sm text-gray-300 whitespace-pre-wrap">{userAlbum.notes}</p>
             </div>
           )}
 
           {/* Technical Details Card */}
           <div className="bg-white/5/40 p-5 rounded-2xl border border-white/10/50 space-y-4">
-            <h3 className="text-xs font-black uppercase tracking-widest text-gray-500 border-b border-white/10 pb-2">Fiche Technique</h3>
+            <h2 className="text-xs font-black uppercase tracking-widest text-gray-500 border-b border-white/10 pb-2">Fiche Technique</h2>
             
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-y-4 gap-x-6">
               <div className="flex items-center gap-3 text-sm">
-                <IoCalendarOutline className="text-[#10b981] shrink-0" size={18} />
+                <IoCalendarOutline className="text-[#10b981] shrink-0" size={18} aria-hidden />
                 <span className="text-gray-400 mr-2 shrink-0">Sortie :</span>
                 <span className="text-gray-100 font-medium truncate">{album?.releaseDate || "—"}</span>
               </div>
               <div className="flex items-center gap-3 text-sm">
-                <IoDiscOutline className="text-[#10b981] shrink-0" size={18} />
+                <IoDiscOutline className="text-[#10b981] shrink-0" size={18} aria-hidden />
                 <span className="text-gray-400 mr-2 shrink-0">Format :</span>
                 <span className="text-gray-100 font-medium truncate">{album?.format?.name || "—"}</span>
               </div>
               <div className="flex items-center gap-3 text-sm">
-                <IoColorPaletteOutline className="text-[#10b981] shrink-0" size={18} />
+                <IoColorPaletteOutline className="text-[#10b981] shrink-0" size={18} aria-hidden />
                 <span className="text-gray-400 mr-2 shrink-0">Couleur :</span>
                 <span className="text-gray-100 font-medium truncate">{album?.color || "Standard"}</span>
               </div>
               <div className="flex items-center gap-3 text-sm">
-                <IoAlbumsOutline className="text-[#10b981] shrink-0" size={18} />
+                <IoAlbumsOutline className="text-[#10b981] shrink-0" size={18} aria-hidden />
                 <span className="text-gray-400 mr-2 shrink-0">Disques :</span>
                 <span className="text-gray-100 font-medium">{album?.diskNumber || "1"}</span>
               </div>
               <div className="flex items-center gap-3 text-sm col-span-full">
-                <IoMusicalNotesOutline className="text-[#10b981] shrink-0" size={18} />
+                <IoMusicalNotesOutline className="text-[#10b981] shrink-0" size={18} aria-hidden />
                 <span className="text-gray-400 mr-2 shrink-0">Pistes :</span>
                 <span className="text-gray-100 font-medium">{album?.trackCount || "—"}</span>
               </div>
@@ -668,14 +678,14 @@ const MyAlbumDetails = () => {
           {/* Photos Collection Section */}
           <div className="bg-white/5/40 p-5 rounded-2xl border border-white/10/50 space-y-4">
             <div className="flex items-center justify-between border-b border-white/10 pb-2">
-              <h3 className={`text-xs font-black uppercase tracking-widest flex items-center gap-2 ${isAtLimit ? "text-[#10b981]-500" : "text-gray-500"}`}>
-                <IoImagesOutline size={14} /> Mes photos ({userAlbum?.images?.length || 0}/5)
-              </h3>
+              <h2 className={`text-xs font-black uppercase tracking-widest flex items-center gap-2 ${isAtLimit ? "text-[#10b981]-500" : "text-gray-500"}`}>
+                <IoImagesOutline size={14} aria-hidden /> Mes photos ({userAlbum?.images?.length || 0}/5)
+              </h2>
               <label className={`flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs font-bold transition-all ${isAtLimit || uploading ? "bg-gray-700 text-gray-400 cursor-not-allowed" : "bg-[#10b981] text-gray-900 hover:bg-amber-400 cursor-pointer"}`}>
                 {uploading ? (
                   <span className="w-4 h-4 border-2 border-gray-400 border-t-transparent rounded-full animate-spin" />
                 ) : (
-                  <IoCloudUploadOutline size={16} />
+                  <IoCloudUploadOutline size={16} aria-hidden />
                 )}
                 {uploading ? "Envoi..." : isAtLimit ? "Limite atteinte" : "Ajouter"}
                 <input
@@ -690,7 +700,7 @@ const MyAlbumDetails = () => {
                 {uploading ? (
                   <span className="w-4 h-4 border-2 border-gray-400 border-t-transparent rounded-full animate-spin" />
                 ) : (
-                  <IoCameraOutline size={16} />
+                  <IoCameraOutline size={16} aria-hidden />
                 )}
                 Photo
                 <input
@@ -719,7 +729,7 @@ const MyAlbumDetails = () => {
                     >
                       <img
                         src={getImageUrl(img.url)}
-                        alt="vinyle"
+                        alt={`Photo ${index + 1} du vinyle`}
                         className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
                         loading="lazy"
                       />
@@ -729,11 +739,12 @@ const MyAlbumDetails = () => {
                       disabled={deletingImageId === img.id}
                       className="absolute top-1.5 right-1.5 p-1.5 bg-black/60 hover:bg-red-500 text-white rounded-lg backdrop-blur-sm transition-all opacity-100 md:opacity-0 md:group-hover:opacity-100 disabled:opacity-50 flex items-center justify-center min-w-[28px] min-h-[28px]"
                       title="Supprimer cette photo"
+                      aria-label="Supprimer cette photo"
                     >
                       {deletingImageId === img.id ? (
                         <span className="w-3 h-3 border-2 border-white border-t-transparent rounded-full animate-spin" />
                       ) : (
-                        <IoTrashOutline size={14} />
+                        <IoTrashOutline size={14} aria-hidden />
                       )}
                     </button>
                   </div>
@@ -747,15 +758,20 @@ const MyAlbumDetails = () => {
       {/* Lightbox / Carrousel */}
       {lightbox && (
         <div
+          ref={lightboxRef}
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="photo-carousel-title"
           className="fixed inset-0 z-[60] flex flex-col bg-black/90 backdrop-blur-sm"
           onClick={() => setLightbox(null)}
         >
+          <h2 id="photo-carousel-title" className="sr-only">Photos du vinyle</h2>
           {/* Barre supérieure : compteur + fermeture */}
           <div
             className="flex items-center justify-between p-4 text-white"
             onClick={(e) => e.stopPropagation()}
           >
-            <span className="px-3 py-1 rounded-full bg-white/10 text-xs font-bold tracking-widest">
+            <span aria-live="polite" className="px-3 py-1 rounded-full bg-white/10 text-xs font-bold tracking-widest">
               {lightbox.index + 1} / {lightbox.images.length}
             </span>
             <button
@@ -763,7 +779,7 @@ const MyAlbumDetails = () => {
               className="p-2 bg-white/10 hover:bg-white/20 text-white rounded-full backdrop-blur-sm transition-colors"
               aria-label="Fermer"
             >
-              <IoCloseOutline size={28} />
+              <IoCloseOutline size={28} aria-hidden />
             </button>
           </div>
 
@@ -802,7 +818,7 @@ const MyAlbumDetails = () => {
                   className="absolute left-2 md:left-6 top-1/2 -translate-y-1/2 p-2 md:p-3 bg-white/10 hover:bg-white/20 text-white rounded-full backdrop-blur-sm transition-colors"
                   aria-label="Photo précédente"
                 >
-                  <IoChevronBackOutline size={26} />
+                  <IoChevronBackOutline size={26} aria-hidden />
                 </button>
                 <button
                   onClick={(e) => {
@@ -812,7 +828,7 @@ const MyAlbumDetails = () => {
                   className="absolute right-2 md:right-6 top-1/2 -translate-y-1/2 p-2 md:p-3 bg-white/10 hover:bg-white/20 text-white rounded-full backdrop-blur-sm transition-colors"
                   aria-label="Photo suivante"
                 >
-                  <IoChevronForwardOutline size={26} />
+                  <IoChevronForwardOutline size={26} aria-hidden />
                 </button>
               </>
             )}
@@ -852,25 +868,32 @@ const MyAlbumDetails = () => {
       {/* Edit Modal */}
       {modaleEditAlbum && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/90 backdrop-blur-md">
-          <div className="bg-white/5 w-full max-w-md rounded-2xl border border-white/10 shadow-2xl overflow-hidden">
+          <div
+            ref={editModalRef}
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="edit-vinyl-title"
+            className="bg-white/5 w-full max-w-md rounded-2xl border border-white/10 shadow-2xl overflow-hidden"
+          >
             <div className="flex justify-between items-center p-5 border-b border-white/10">
-              <h2 className="text-lg font-bold text-white">Modifier le vinyle</h2>
+              <h2 id="edit-vinyl-title" className="text-lg font-bold text-white">Modifier le vinyle</h2>
               <button
                 type="button"
                 onClick={() => setModaleEditAlbum(false)}
                 className="text-gray-400 hover:text-white transition-colors"
                 aria-label="Fermer"
               >
-                <IoCloseOutline size={24} />
+                <IoCloseOutline size={24} aria-hidden />
               </button>
             </div>
 
             <form onSubmit={submitEdit} className="p-6 space-y-4 max-h-[75vh] overflow-y-auto">
               <div className="space-y-1">
-                <label className="text-[10px] font-black uppercase tracking-widest text-gray-500 ml-1">
+                <label htmlFor="edit-price" className="text-[10px] font-black uppercase tracking-widest text-gray-500 ml-1">
                   Prix d'achat (€, hors port)
                 </label>
                 <input
+                  id="edit-price"
                   type="number"
                   step="0.01"
                   min="0"
@@ -884,10 +907,11 @@ const MyAlbumDetails = () => {
               </div>
 
               <div className="space-y-1">
-                <label className="text-[10px] font-black uppercase tracking-widest text-gray-500 ml-1">
+                <label htmlFor="edit-condition" className="text-[10px] font-black uppercase tracking-widest text-gray-500 ml-1">
                   État
                 </label>
                 <select
+                  id="edit-condition"
                   name="conditionId"
                   value={editForm.conditionId}
                   onChange={handleEditChange}
@@ -903,10 +927,11 @@ const MyAlbumDetails = () => {
               </div>
 
               <div className="space-y-1">
-                <label className="text-[10px] font-black uppercase tracking-widest text-gray-500 ml-1">
+                <label htmlFor="edit-bought-at" className="text-[10px] font-black uppercase tracking-widest text-gray-500 ml-1">
                   {editForm.gifted ? "Date du cadeau (facultatif)" : "Date d'achat (facultatif)"}
                 </label>
                 <input
+                  id="edit-bought-at"
                   type="date"
                   name="boughtAt"
                   value={editForm.boughtAt}
@@ -916,10 +941,11 @@ const MyAlbumDetails = () => {
               </div>
 
               <div className="space-y-1">
-                <label className="text-[10px] font-black uppercase tracking-widest text-gray-500 ml-1">
+                <label htmlFor="edit-notes" className="text-[10px] font-black uppercase tracking-widest text-gray-500 ml-1">
                   Observation (facultatif)
                 </label>
                 <textarea
+                  id="edit-notes"
                   name="notes"
                   rows={3}
                   value={editForm.notes}
@@ -931,10 +957,11 @@ const MyAlbumDetails = () => {
 
               <div className="grid grid-cols-2 gap-3">
                 <div className="space-y-1">
-                  <label className="text-[10px] font-black uppercase tracking-widest text-gray-500 ml-1">
+                  <label htmlFor="edit-edition-size" className="text-[10px] font-black uppercase tracking-widest text-gray-500 ml-1">
                     Exemplaires
                   </label>
                   <input
+                    id="edit-edition-size"
                     type="number"
                     min="1"
                     name="editionSize"
@@ -945,10 +972,11 @@ const MyAlbumDetails = () => {
                   />
                 </div>
                 <div className="space-y-1">
-                  <label className="text-[10px] font-black uppercase tracking-widest text-gray-500 ml-1">
+                  <label htmlFor="edit-copy-number" className="text-[10px] font-black uppercase tracking-widest text-gray-500 ml-1">
                     N° exemplaire
                   </label>
                   <input
+                    id="edit-copy-number"
                     type="text"
                     name="copyNumber"
                     value={editForm.copyNumber}
@@ -1004,14 +1032,21 @@ const MyAlbumDetails = () => {
       {/* Delete Modal */}
       {modaleDeleteAlbum && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/90 backdrop-blur-md">
-          <div className="bg-white/5 w-full max-w-sm rounded-2xl border border-white/10 shadow-2xl overflow-hidden animate-in fade-in zoom-in duration-200">
+          <div
+            ref={deleteModalRef}
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="delete-vinyl-title"
+            className="bg-white/5 w-full max-w-sm rounded-2xl border border-white/10 shadow-2xl overflow-hidden animate-in fade-in zoom-in duration-200"
+          >
             <div className="flex justify-between items-center p-5 border-b border-white/10">
-              <h2 className="text-lg font-bold text-white">Retirer du bac ?</h2>
+              <h2 id="delete-vinyl-title" className="text-lg font-bold text-white">Retirer du bac ?</h2>
               <button 
                 onClick={() => setModaleDeleteAlbum(false)} 
                 className="text-gray-400 hover:text-white transition-colors"
+                aria-label="Fermer"
               >
-                <IoCloseOutline size={24} />
+                <IoCloseOutline size={24} aria-hidden />
               </button>
             </div>
             

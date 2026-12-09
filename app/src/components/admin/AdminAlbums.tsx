@@ -164,6 +164,7 @@ const AdminAlbums = () => {
           />
           <input
             type="search"
+            aria-label="Rechercher un album par titre ou artiste"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder="Rechercher un titre ou un artiste..."
@@ -173,10 +174,12 @@ const AdminAlbums = () => {
       </div>
 
       {isLoading ? (
-        <div className="flex flex-col gap-2">
+        <div role="status" className="flex flex-col gap-2">
+          <span className="sr-only">Chargement des albums…</span>
           {Array.from({ length: 6 }).map((_, index) => (
             <div
               key={`skeleton-${index}`}
+              aria-hidden="true"
               className="h-[74px] animate-pulse rounded-xl border border-white/10 bg-white/5"
             />
           ))}
@@ -192,7 +195,7 @@ const AdminAlbums = () => {
             >
               <img
                 src={album.coverUrl || "/placeholder.jpg"}
-                alt={album.title}
+                alt={`Pochette de ${album.title}`}
                 className="h-12 w-12 shrink-0 rounded-lg object-cover"
                 loading="lazy"
               />
@@ -209,25 +212,28 @@ const AdminAlbums = () => {
                   type="button"
                   onClick={() => navigate(`/album/${album.id}`)}
                   title="Voir la fiche"
+                  aria-label={`Voir la fiche de ${album.title}`}
                   className="rounded-lg p-2 text-gray-400 transition-colors hover:bg-white/5 hover:text-white"
                 >
-                  <IoEyeOutline size={18} />
+                  <IoEyeOutline size={18} aria-hidden />
                 </button>
                 <button
                   type="button"
                   onClick={() => openEditModal(album)}
                   title="Modifier"
+                  aria-label={`Modifier ${album.title}`}
                   className="rounded-lg p-2 text-[#10b981] transition-colors hover:bg-[#10b981]/10"
                 >
-                  <IoCreateOutline size={18} />
+                  <IoCreateOutline size={18} aria-hidden />
                 </button>
                 <button
                   type="button"
                   onClick={() => setAlbumToDelete(album)}
                   title="Supprimer"
+                  aria-label={`Supprimer ${album.title}`}
                   className="rounded-lg p-2 text-red-500 transition-colors hover:bg-red-500/10"
                 >
-                  <IoTrashOutline size={18} />
+                  <IoTrashOutline size={18} aria-hidden />
                 </button>
               </div>
             </div>
@@ -266,7 +272,7 @@ const AdminAlbums = () => {
                 className="text-gray-400 transition-colors hover:text-white"
                 aria-label="Fermer"
               >
-                <IoCloseOutline size={24} />
+                <IoCloseOutline size={24} aria-hidden />
               </button>
             </div>
 
@@ -377,7 +383,7 @@ const AdminAlbums = () => {
           <div className="w-full max-w-sm overflow-hidden rounded-2xl border border-white/10 bg-[#18181b] shadow-2xl">
             <div className="flex items-center justify-between border-b border-white/10 p-5">
               <h3 className="flex items-center gap-2 text-lg font-bold text-white">
-                <IoWarningOutline className="text-red-500" size={20} /> Supprimer l'album ?
+                <IoWarningOutline className="text-red-500" size={20} aria-hidden /> Supprimer l'album ?
               </h3>
               <button
                 type="button"
@@ -385,7 +391,7 @@ const AdminAlbums = () => {
                 className="text-gray-400 transition-colors hover:text-white"
                 aria-label="Fermer"
               >
-                <IoCloseOutline size={24} />
+                <IoCloseOutline size={24} aria-hidden />
               </button>
             </div>
             <div className="space-y-5 p-6">

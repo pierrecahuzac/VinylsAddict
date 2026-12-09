@@ -1,5 +1,5 @@
 import axios from "axios";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import Album from "../../components/Album";
 import { useNavigate } from "react-router";
 import type { AlbumData } from "../../types/album";
@@ -8,6 +8,7 @@ import { ALBUM_GRID_CLASS } from "../../lib/layout.ts";
 import { groupAlbumsByInitial } from "../../lib/alphabet.ts";
 import AlphabetIndex from "../../components/AlphabetIndex/index.tsx";
 import SortBar from "../../components/SortBar/index.tsx";
+import { useModalA11y } from "../../hooks/useModalA11y";
 import {
   nextSort,
   sortAlbumsBy,
@@ -27,6 +28,16 @@ const MyWishlist = () => {
   const [albumToDelete, setAlbumToDelete] = useState<string | null>(null);
   const [sort, setSort] = useState<SortState | null>(null);
   const navigate = useNavigate();
+  const deleteModalRef = useRef<HTMLDivElement>(null);
+
+  useModalA11y(
+    deleteModalRef,
+    () => {
+      setModaleDeleteFromWishlist(false);
+      setAlbumToDelete(null);
+    },
+    modaleDeleteFromWishlist,
+  );
 
   const fetchUserWishlist = async () => {
     try {
@@ -92,7 +103,7 @@ const MyWishlist = () => {
         className="absolute top-2 right-2 p-2 bg-black/60 backdrop-blur-md text-gray-400 hover:text-red-500 rounded-lg opacity-100 md:opacity-0 md:group-hover:opacity-100 transition-all z-10 border border-white/5"
         aria-label="Supprimer de la wishlist"
       >
-        <IoTrashOutline size={18} />
+        <IoTrashOutline size={18} aria-hidden />
       </button>
     </div>
   );
@@ -136,7 +147,7 @@ const MyWishlist = () => {
 
       <SortBar sort={sort} onSort={handleSort} onReset={() => setSort(null)} />
 
-      <main className="w-full">
+      <section className="w-full">
         {userWishlist.length === 0 ? (
           <div className="flex flex-col items-center justify-center py-20 text-gray-500 space-y-4">
             <p className="italic">Ta liste d'envies est vide pour le moment.</p>
@@ -148,7 +159,7 @@ const MyWishlist = () => {
             </button>
           </div>
         ) : sort ? (
-          <div className={ALBUM_GRID_CLASS}>
+          <div role="list" className={ALBUM_GRID_CLASS}>
             {displayAlbums.map(renderAlbumCard)}
           </div>
         ) : (
@@ -163,7 +174,7 @@ const MyWishlist = () => {
                   <h2 className="mb-3 border-b border-white/10 pb-1 text-lg font-black text-[#10b981]">
                     {group.letter}
                   </h2>
-                  <div className={ALBUM_GRID_CLASS}>
+                  <div role="list" className={ALBUM_GRID_CLASS}>
                     {group.items.map(renderAlbumCard)}
                   </div>
                 </section>
@@ -172,22 +183,29 @@ const MyWishlist = () => {
             <AlphabetIndex groups={groups} onSelect={scrollToLetter} />
           </div>
         )}
-      </main>
+      </section>
 
       {/* Modal Confirmation de suppression */}
       {modaleDeleteFromWishlist && albumToDelete && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm">
-          <div className="bg-white/5 w-full max-w-sm rounded-2xl border border-white/10 shadow-2xl overflow-hidden">
+          <div
+            ref={deleteModalRef}
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="wishlist-delete-title"
+            className="bg-white/5 w-full max-w-sm rounded-2xl border border-white/10 shadow-2xl overflow-hidden"
+          >
             <div className="flex justify-between items-center p-5 border-b border-white/10">
-              <h2 className="text-lg font-bold text-white">Supprimer l'album ?</h2>
+              <h2 id="wishlist-delete-title" className="text-lg font-bold text-white">Supprimer l'album ?</h2>
               <button 
                 onClick={() => {
                   setModaleDeleteFromWishlist(false);
                   setAlbumToDelete(null);
                 }} 
                 className="text-gray-400 hover:text-white transition-colors"
+                aria-label="Fermer"
               >
-                <IoCloseOutline size={24} />
+                <IoCloseOutline size={24} aria-hidden />
               </button>
             </div>
             

@@ -18,10 +18,10 @@ import AdminMetadata from "../../components/admin/AdminMetadata";
 type AdminTab = "stats" | "users" | "albums" | "metadata";
 
 const TABS: { key: AdminTab; label: string; icon: React.ReactNode }[] = [
-  { key: "stats", label: "Statistiques", icon: <IoStatsChartOutline size={16} /> },
-  { key: "users", label: "Membres", icon: <IoPeopleOutline size={16} /> },
-  { key: "albums", label: "Albums", icon: <IoAlbumsOutline size={16} /> },
-  { key: "metadata", label: "Métadonnées", icon: <IoPricetagsOutline size={16} /> },
+  { key: "stats", label: "Statistiques", icon: <IoStatsChartOutline size={16} aria-hidden /> },
+  { key: "users", label: "Membres", icon: <IoPeopleOutline size={16} aria-hidden /> },
+  { key: "albums", label: "Albums", icon: <IoAlbumsOutline size={16} aria-hidden /> },
+  { key: "metadata", label: "Métadonnées", icon: <IoPricetagsOutline size={16} aria-hidden /> },
 ];
 
 const Dashboard = () => {
@@ -61,7 +61,7 @@ const Dashboard = () => {
       <header className="flex flex-col gap-4">
         <div className="flex flex-col gap-1">
           <h1 className="flex items-center gap-2 text-3xl font-bold text-white">
-            <IoBuild className="text-[#10b981]" />
+            <IoBuild className="text-[#10b981]" aria-hidden />
             Administration
           </h1>
           <p className="text-sm text-gray-400 italic">
@@ -89,14 +89,14 @@ const Dashboard = () => {
       </header>
 
       {isAdmin ? (
-        <main>
+        <section>
           {tab === "stats" && <AdminStats />}
           {tab === "users" && <AdminUsers />}
           {tab === "albums" && <AdminAlbums />}
           {tab === "metadata" && <AdminMetadata />}
-        </main>
+        </section>
       ) : (
-        <p className="animate-pulse py-10 text-center text-[#10b981]">
+        <p role="status" className="animate-pulse py-10 text-center text-[#10b981]">
           Vérification des droits d'accès...
         </p>
       )}

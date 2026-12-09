@@ -20,7 +20,10 @@ const chipClass = (active: boolean) =>
   }`;
 
 const SortBar = ({ sort, onSort, onReset }: SortBarProps) => (
-  <section className="flex flex-wrap items-center gap-2 rounded-2xl border border-white/10 bg-white/5 p-3">
+  <section
+    aria-label="Tri des albums"
+    className="flex flex-wrap items-center gap-2 rounded-2xl border border-white/10 bg-white/5 p-3"
+  >
     <span className="mr-1 text-[10px] font-black uppercase tracking-widest text-gray-500">
       Trier par
     </span>
@@ -30,6 +33,7 @@ const SortBar = ({ sort, onSort, onReset }: SortBarProps) => (
         onClick={onReset}
         className={chipClass(!sort)}
         title="Vue par défaut, classée A–Z"
+        aria-pressed={!sort}
       >
         A–Z
       </button>
@@ -42,6 +46,7 @@ const SortBar = ({ sort, onSort, onReset }: SortBarProps) => (
           type="button"
           onClick={() => onSort(key)}
           className={chipClass(active)}
+          aria-pressed={active}
         >
           {label}
           {active && <span aria-hidden>{sort?.direction === "asc" ? "↑" : "↓"}</span>}

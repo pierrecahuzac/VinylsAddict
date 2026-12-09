@@ -12,7 +12,7 @@ const AddAlbumFab = ({ onClick, label = "Ajouter un vinyle" }: AddAlbumFabProps)
     aria-label={label}
     title={label}
   >
-    <IoAddOutline size={28} />
+    <IoAddOutline size={28} aria-hidden />
   </button>
 );
 

@@ -1,4 +1,4 @@
-import { useState, type ChangeEvent } from "react";
+import { useRef, useState, type ChangeEvent } from "react";
 import type { ModaleProps } from "../../types/modale";
 import type { MetadataItem } from "../../types/album";
 import type {
@@ -9,6 +9,7 @@ import type {
 } from "../../types/discogs";
 import api from "../../lib/axios";
 import { useBarcodeScanner } from "../../hooks/useBarcodeScanner";
+import { useModalA11y } from "../../hooks/useModalA11y";
 
 const proxiedImage = (url?: string) =>
   url
@@ -209,6 +210,9 @@ const Modale = ({
   const [discogsQuery, setDiscogsQuery] = useState("");
   const [discogsResults, setDiscogsResults] = useState<DiscogsSearchResult[]>([]);
   const [isSearchingDiscogs, setIsSearchingDiscogs] = useState(false);
+  const modalRef = useRef<HTMLDivElement>(null);
+
+  useModalA11y(modalRef, () => setModaleAddNewAlbum(false));
 
   const handleDiscogsSearch = async () => {
     if (!discogsQuery.trim()) return;
@@ -359,14 +363,22 @@ const Modale = ({
 
   return (
     <div className="fixed inset-0 z-50 flex items-start justify-center p-4 bg-black/80 backdrop-blur-sm overflow-y-auto">
-      <div className="bg-white/5 w-full max-w-lg rounded-2xl border border-white/10 shadow-2xl my-8">
+      <div
+        ref={modalRef}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="add-album-title"
+        className="bg-white/5 w-full max-w-lg rounded-2xl border border-white/10 shadow-2xl my-8"
+      >
         
         <form onSubmit={submitNewAlbum} className="p-6 space-y-5">
+          <h2 id="add-album-title" className="sr-only">Ajouter un vinyle</h2>
           {/* Discogs Auto-fill Widget */}
           <div className="p-4 bg-[#10b981]/10 rounded-xl border border-[#10b981]/30 space-y-3">
             <div className="flex flex-col gap-2">
               <input
                 type="text"
+                aria-label="Rechercher un album sur Discogs"
                 placeholder="Ex: Daft Punk Discovery..."
                 value={discogsQuery}
                 onChange={(e) => setDiscogsQuery(e.target.value)}
@@ -396,14 +408,15 @@ const Modale = ({
             {discogsResults.length > 0 && (
               <div className="max-h-60 overflow-y-auto space-y-2 bg-[#0a0a0a] p-2 rounded-xl border border-white/10">
                 {discogsResults.map((item) => (
-                  <div
+                  <button
                     key={item.id}
+                    type="button"
                     onClick={() => handleSelectDiscogsRelease(item.id)}
-                    className="flex items-center gap-3 p-2 hover:bg-white/10 rounded-lg cursor-pointer transition-colors"
+                    className="flex w-full items-center gap-3 p-2 text-left hover:bg-white/10 rounded-lg cursor-pointer transition-colors"
                   >
                     <img
                       src={proxiedImage(item.cover_image || item.thumb) || "/VA_logo.webp"}
-                      alt={item.title}
+                      alt={`Pochette de ${item.title}`}
                       referrerPolicy="no-referrer"
                       onError={(e) => {
                         const image = e.currentTarget;
@@ -434,7 +447,7 @@ const Modale = ({
                         </p>
                       )}
                     </div>
-                  </div>
+                  </button>
                 ))}
               </div>
             )}
@@ -443,8 +456,9 @@ const Modale = ({
           {/* Main Info */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div className="space-y-1">
-              <label className="text-[10px] font-black uppercase tracking-widest text-gray-500 ml-1">Titre</label>
+              <label htmlFor="album-title" className="text-[10px] font-black uppercase tracking-widest text-gray-500 ml-1">Titre</label>
               <input
+                id="album-title"
                 type="text"
                 placeholder="Ex: Dark Side of the Moon"
                 name="title"
@@ -455,8 +469,9 @@ const Modale = ({
               />
             </div>
             <div className="space-y-1">
-              <label className="text-[10px] font-black uppercase tracking-widest text-gray-500 ml-1">Artiste</label>
+              <label htmlFor="album-artist" className="text-[10px] font-black uppercase tracking-widest text-gray-500 ml-1">Artiste</label>
               <input
+                id="album-artist"
                 type="text"
                 placeholder="Ex: Pink Floyd"
                 name="artist"
@@ -469,8 +484,9 @@ const Modale = ({
           </div>
 
           <div className="space-y-1">
-            <label className="text-[10px] font-black uppercase tracking-widest text-gray-500 ml-1">URL de la pochette</label>
+            <label htmlFor="album-cover-url" className="text-[10px] font-black uppercase tracking-widest text-gray-500 ml-1">URL de la pochette</label>
             <input
+              id="album-cover-url"
               type="text"
               placeholder="https://..."
               name="coverUrl"
@@ -480,8 +496,9 @@ const Modale = ({
             />
           </div>
           <div className="space-y-1">
-            <label className="text-[10px] font-black uppercase tracking-widest text-gray-500 ml-1">Code barre</label>
+            <label htmlFor="album-barcode" className="text-[10px] font-black uppercase tracking-widest text-gray-500 ml-1">Code barre</label>
             <input
+              id="album-barcode"
               type="text"
               placeholder="Ex: 352415..."
               name="barCode"
@@ -493,8 +510,9 @@ const Modale = ({
 
           <div className="grid grid-cols-2 sm:grid-cols-3 gap-4">
             <div className="space-y-1">
-              <label className="text-[10px] font-black uppercase tracking-widest text-gray-500 ml-1">Année</label>
+              <label htmlFor="album-year" className="text-[10px] font-black uppercase tracking-widest text-gray-500 ml-1">Année</label>
               <input
+                id="album-year"
                 type="number"
                 placeholder="1973"
                 name="year"
@@ -504,8 +522,9 @@ const Modale = ({
               />
             </div>
             <div className="space-y-1">
-              <label className="text-[10px] font-black uppercase tracking-widest text-gray-500 ml-1">Pistes</label>
+              <label htmlFor="album-track-count" className="text-[10px] font-black uppercase tracking-widest text-gray-500 ml-1">Pistes</label>
               <input
+                id="album-track-count"
                 type="number"
                 placeholder="10"
                 name="trackCount"
@@ -515,8 +534,9 @@ const Modale = ({
               />
             </div>
             <div className="space-y-1">
-              <label className="text-[10px] font-black uppercase tracking-widest text-gray-500 ml-1">Disques</label>
+              <label htmlFor="album-disk-count" className="text-[10px] font-black uppercase tracking-widest text-gray-500 ml-1">Disques</label>
               <input
+                id="album-disk-count"
                 type="number"
                 placeholder="1"
                 name="diskCount"
@@ -526,8 +546,9 @@ const Modale = ({
               />
             </div>
             <div className="space-y-1">
-              <label className="text-[10px] font-black uppercase tracking-widest text-gray-500 ml-1">Exemplaires (édition)</label>
+              <label htmlFor="album-edition-size" className="text-[10px] font-black uppercase tracking-widest text-gray-500 ml-1">Exemplaires (édition)</label>
               <input
+                id="album-edition-size"
                 type="number"
                 min="1"
                 placeholder="100"
@@ -542,8 +563,9 @@ const Modale = ({
           {/* Technical Selects */}
           <div className="grid grid-cols-2 gap-4">
             <div className="space-y-1">
-              <label className="text-[10px] font-black uppercase tracking-widest text-gray-500 ml-1">Format</label>
+              <label htmlFor="album-format" className="text-[10px] font-black uppercase tracking-widest text-gray-500 ml-1">Format</label>
               <select
+                id="album-format"
                 name="formatId"
                 value={album.formatId}
                 onChange={changeDataAlbum}
@@ -556,8 +578,9 @@ const Modale = ({
               </select>
             </div>
             <div className="space-y-1">
-              <label className="text-[10px] font-black uppercase tracking-widest text-gray-500 ml-1">Variante</label>
+              <label htmlFor="album-variant" className="text-[10px] font-black uppercase tracking-widest text-gray-500 ml-1">Variante</label>
               <select
+                id="album-variant"
                 name="variantId"
                 value={album.variantId}
                 onChange={changeDataAlbum}
@@ -573,8 +596,9 @@ const Modale = ({
 
           <div className="grid grid-cols-2 gap-4">
             <div className="space-y-1">
-              <label className="text-[10px] font-black uppercase tracking-widest text-gray-500 ml-1">Genre</label>
+              <label htmlFor="album-genre" className="text-[10px] font-black uppercase tracking-widest text-gray-500 ml-1">Genre</label>
               <select
+                id="album-genre"
                 name="genreId"
                 value={album.genreId}
                 onChange={handleGenreChange}
@@ -587,8 +611,9 @@ const Modale = ({
               </select>
             </div>
             <div className="space-y-1">
-              <label className="text-[10px] font-black uppercase tracking-widest text-gray-500 ml-1">Style</label>
+              <label htmlFor="album-style" className="text-[10px] font-black uppercase tracking-widest text-gray-500 ml-1">Style</label>
               <select
+                id="album-style"
                 name="styleId"
                 value={album.styleId}
                 onChange={changeDataAlbum}
@@ -604,8 +629,9 @@ const Modale = ({
           </div>
 
           <div className="space-y-1">
-            <label className="text-[10px] font-black uppercase tracking-widest text-gray-500 ml-1">Couleur précise</label>
+            <label htmlFor="album-color" className="text-[10px] font-black uppercase tracking-widest text-gray-500 ml-1">Couleur précise</label>
             <input
+              id="album-color"
               type="text"
               placeholder="Ex: Transparent Blue"
               name="color"
@@ -634,8 +660,9 @@ const Modale = ({
             <div className="space-y-4 p-4 bg-[#10b981]/5 rounded-xl border border-amber-500/20">
               <div className="grid grid-cols-2 gap-4">
                 <div className="space-y-1">
-                  <label className="text-[10px] font-black uppercase tracking-widest text-[#10b981]-500/70 ml-1">Prix (€, hors port)</label>
+                  <label htmlFor="album-price" className="text-[10px] font-black uppercase tracking-widest text-[#10b981]-500/70 ml-1">Prix (€, hors port)</label>
                   <input
+                    id="album-price"
                     type="number"
                     step="0.01"
                     min="0"
@@ -660,8 +687,9 @@ const Modale = ({
               </div>
               <div className="grid grid-cols-2 gap-4">
                 <div className="space-y-1">
-                  <label className="text-[10px] font-black uppercase tracking-widest text-[#10b981]-500/70 ml-1">État</label>
+                  <label htmlFor="album-condition" className="text-[10px] font-black uppercase tracking-widest text-[#10b981]-500/70 ml-1">État</label>
                   <select
+                    id="album-condition"
                     name="conditionId"
                     value={album.conditionId}
                     onChange={changeDataAlbum}
@@ -674,8 +702,9 @@ const Modale = ({
                   </select>
                 </div>
                 <div className="space-y-1">
-                  <label className="text-[10px] font-black uppercase tracking-widest text-[#10b981]-500/70 ml-1">Numéro de l'exemplaire (facultatif)</label>
+                  <label htmlFor="album-copy-number" className="text-[10px] font-black uppercase tracking-widest text-[#10b981]-500/70 ml-1">Numéro de l'exemplaire (facultatif)</label>
                   <input
+                    id="album-copy-number"
                     type="text"
                     placeholder="Ex : 4/10"
                     name="copyNumber"
@@ -686,10 +715,11 @@ const Modale = ({
                 </div>
               </div>
               <div className="space-y-1">
-                <label className="text-[10px] font-black uppercase tracking-widest text-[#10b981]-500/70 ml-1">
+                <label htmlFor="album-bought-at" className="text-[10px] font-black uppercase tracking-widest text-[#10b981]-500/70 ml-1">
                   {album.gifted ? "Date du cadeau (facultatif)" : "Date d'achat (facultatif)"}
                 </label>
                 <input
+                  id="album-bought-at"
                   type="date"
                   name="boughtAt"
                   value={album.boughtAt ?? ""}
@@ -698,8 +728,9 @@ const Modale = ({
                 />
               </div>
               <div className="space-y-1">
-                <label className="text-[10px] font-black uppercase tracking-widest text-[#10b981]-500/70 ml-1">Observation (facultatif)</label>
+                <label htmlFor="album-notes" className="text-[10px] font-black uppercase tracking-widest text-[#10b981]-500/70 ml-1">Observation (facultatif)</label>
                 <textarea
+                  id="album-notes"
                   name="notes"
                   rows={3}
                   value={album.notes ?? ""}

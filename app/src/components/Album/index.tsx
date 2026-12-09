@@ -19,26 +19,30 @@ const Album = ({
     : "En wishlist";
 
   return (
-    <div
-      id={id}
-      className={`group cursor-pointer ${className}`}
-      onClick={() => onClick()}
-    >
-      <div className="relative aspect-square w-full overflow-hidden rounded-2xl bg-white/5 shadow-lg ring-1 ring-white/5 transition-transform duration-300 group-hover:scale-[1.02] group-hover:shadow-2xl">
+    <div id={id} role="listitem" className={`group relative cursor-pointer ${className}`}>
+      {/* Lien d'action couvrant toute la carte, accessible au clavier. */}
+      <button
+        type="button"
+        onClick={() => onClick()}
+        className="absolute inset-0 z-10 rounded-2xl"
+        aria-label={`Voir ${title}${artist ? ` de ${artist}` : ""}`}
+      />
+
+      <div className="pointer-events-none relative aspect-square w-full overflow-hidden rounded-2xl bg-white/5 shadow-lg ring-1 ring-white/5 transition-transform duration-300 group-hover:scale-[1.02] group-hover:shadow-2xl">
         <img
           src={cover || "/placeholder.jpg"}
-          alt={title}
+          alt={`Pochette de ${title}`}
           className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
           loading="lazy"
         />
         {isOwned && (
-          <div
+          <span
             className="absolute top-2 left-2 z-10 flex items-center justify-center w-9 h-9 rounded-full bg-black/60 backdrop-blur-md border border-white/10 text-emerald-400 shadow-lg"
-            aria-label="Dans ma collection"
             title="Dans ma collection"
           >
-            <IoLibrary size={18} />
-          </div>
+            <IoLibrary size={18} aria-hidden />
+            <span className="sr-only">Dans ma collection</span>
+          </span>
         )}
         {isWishlisted && (
           <button
@@ -47,15 +51,15 @@ const Album = ({
               e.stopPropagation();
               onToggleWishlist?.(id);
             }}
-            className="absolute top-2 right-2 z-10 flex items-center justify-center w-9 h-9 rounded-full bg-black/60 backdrop-blur-md border border-white/10 text-red-500 hover:text-red-400 transition-colors shadow-lg"
+            className="pointer-events-auto absolute top-2 right-2 z-20 flex items-center justify-center w-9 h-9 rounded-full bg-black/60 backdrop-blur-md border border-white/10 text-red-500 hover:text-red-400 transition-colors shadow-lg"
             aria-label={wishlistAriaLabel}
           >
-            <IoHeart size={18} fill="currentColor" />
+            <IoHeart size={18} fill="currentColor" aria-hidden />
           </button>
         )}
         <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/0 to-transparent opacity-0 transition-opacity duration-300 group-hover:opacity-100" />
       </div>
-      <div className="mt-3 px-1">
+      <div className="pointer-events-none mt-3 px-1">
         <h3 className="text-white font-semibold text-sm leading-tight line-clamp-1 group-hover:text-[#10b981] transition-colors">
           {title}
         </h3>

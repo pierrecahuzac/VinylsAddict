@@ -1,9 +1,10 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { useUser } from "../../contexts/userContext";
 import axios from "axios";
 import useToast from "../../hooks/useToast";
 import { IoWarningOutline, IoCloseOutline, IoTrashOutline } from "react-icons/io5";
 import PasswordInput from "../../components/PasswordInput";
+import { useModalA11y } from "../../hooks/useModalA11y";
 
 const Profile = () => {
   const { user, deleteAccount } = useUser();
@@ -15,6 +16,9 @@ const Profile = () => {
   const [showDeleteModal, setShowDeleteModal] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const { onError, onSuccess } = useToast();
+  const deleteModalRef = useRef<HTMLDivElement>(null);
+
+  useModalA11y(deleteModalRef, () => setShowDeleteModal(false), showDeleteModal);
 
   const handleSubmitNewPassword = async () => {
     try {
@@ -87,30 +91,48 @@ const Profile = () => {
 
         {changePassword && (
           <div className="flex flex-col gap-4 p-4 border border-white/10 rounded-xl bg-white/5/50">
-            <PasswordInput
-              placeholder="Mot de passe actuel"
-              name="currentPassword"
-              autoComplete="current-password"
-              className="bg-white/5 border border-white/10 p-3 rounded-lg focus:border-[#10b981] focus:outline-none"
-              value={currentPassword}
-              onChange={(e) => setCurrentPassword(e.target.value)}
-            />
-            <PasswordInput
-              placeholder="Nouveau mot de passe"
-              name="newPassword"
-              autoComplete="new-password"
-              className="bg-white/5 border border-white/10 p-3 rounded-lg focus:border-[#10b981] focus:outline-none"
-              value={newPassword}
-              onChange={(e) => setNewPassword(e.target.value)}
-            />
-            <PasswordInput
-              placeholder="Confirmation du nouveau mot de passe"
-              name="newPasswordConfirmation"
-              autoComplete="new-password"
-              className="bg-white/5 border border-white/10 p-3 rounded-lg focus:border-[#10b981] focus:outline-none"
-              value={newPasswordConfirmation}
-              onChange={(e) => setNewPasswordConfirmation(e.target.value)}
-            />
+            <div className="space-y-1">
+              <label htmlFor="current-password" className="text-xs font-bold uppercase tracking-widest text-gray-400 ml-1">
+                Mot de passe actuel
+              </label>
+              <PasswordInput
+                id="current-password"
+                placeholder="Mot de passe actuel"
+                name="currentPassword"
+                autoComplete="current-password"
+                className="bg-white/5 border border-white/10 p-3 rounded-lg focus:border-[#10b981] focus:outline-none"
+                value={currentPassword}
+                onChange={(e) => setCurrentPassword(e.target.value)}
+              />
+            </div>
+            <div className="space-y-1">
+              <label htmlFor="new-password" className="text-xs font-bold uppercase tracking-widest text-gray-400 ml-1">
+                Nouveau mot de passe
+              </label>
+              <PasswordInput
+                id="new-password"
+                placeholder="Nouveau mot de passe"
+                name="newPassword"
+                autoComplete="new-password"
+                className="bg-white/5 border border-white/10 p-3 rounded-lg focus:border-[#10b981] focus:outline-none"
+                value={newPassword}
+                onChange={(e) => setNewPassword(e.target.value)}
+              />
+            </div>
+            <div className="space-y-1">
+              <label htmlFor="new-password-confirmation" className="text-xs font-bold uppercase tracking-widest text-gray-400 ml-1">
+                Confirmation du nouveau mot de passe
+              </label>
+              <PasswordInput
+                id="new-password-confirmation"
+                placeholder="Confirmation du nouveau mot de passe"
+                name="newPasswordConfirmation"
+                autoComplete="new-password"
+                className="bg-white/5 border border-white/10 p-3 rounded-lg focus:border-[#10b981] focus:outline-none"
+                value={newPasswordConfirmation}
+                onChange={(e) => setNewPasswordConfirmation(e.target.value)}
+              />
+            </div>
             <button 
               type="button" 
               className="mt-2 bg-red-500 hover:bg-red-600 text-white font-bold py-3 px-6 rounded-lg transition-colors"
@@ -123,9 +145,9 @@ const Profile = () => {
 
         {/* Zone dangereuse */}
         <div className="w-full max-w-md mt-10 pt-8 border-t border-white/10">
-          <h3 className="text-sm font-black uppercase tracking-widest text-red-400 flex items-center gap-2 mb-3">
-            <IoWarningOutline size={16} /> Zone dangereuse
-          </h3>
+          <h2 className="text-sm font-black uppercase tracking-widest text-red-400 flex items-center gap-2 mb-3">
+            <IoWarningOutline size={16} aria-hidden /> Zone dangereuse
+          </h2>
           <div className="bg-red-500/10 border border-red-500/30 rounded-xl p-4 flex flex-col gap-3">
             <p className="text-sm text-gray-300">
               Supprimer ton compte effacera définitivement ta <span className="font-bold text-white">collection</span>, ta <span className="font-bold text-white">wishlist</span> et tes <span className="font-bold text-white">photos</span>. Tes vinyles créés resteront dans le catalogue mais seront <span className="font-bold text-white">anonymisés</span>.
@@ -135,7 +157,7 @@ const Profile = () => {
               onClick={() => setShowDeleteModal(true)}
               className="flex items-center justify-center gap-2 bg-red-600 hover:bg-red-700 text-white font-bold py-3 px-6 rounded-lg transition-colors"
             >
-              <IoTrashOutline size={18} /> Supprimer mon compte
+              <IoTrashOutline size={18} aria-hidden /> Supprimer mon compte
             </button>
           </div>
         </div>
@@ -144,13 +166,23 @@ const Profile = () => {
       {/* Modal confirmation delete */}
       {showDeleteModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/90 backdrop-blur-md">
-          <div className="bg-white/5 w-full max-w-sm rounded-2xl border border-white/10 shadow-2xl overflow-hidden animate-in fade-in zoom-in duration-200">
+          <div
+            ref={deleteModalRef}
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="profile-delete-title"
+            className="bg-white/5 w-full max-w-sm rounded-2xl border border-white/10 shadow-2xl overflow-hidden animate-in fade-in zoom-in duration-200"
+          >
             <div className="flex justify-between items-center p-5 border-b border-white/10">
-              <h2 className="text-lg font-bold text-white flex items-center gap-2">
-                <IoWarningOutline className="text-red-500" size={20} /> Supprimer le compte ?
+              <h2 id="profile-delete-title" className="text-lg font-bold text-white flex items-center gap-2">
+                <IoWarningOutline className="text-red-500" size={20} aria-hidden /> Supprimer le compte ?
               </h2>
-              <button onClick={() => setShowDeleteModal(false)} className="text-gray-400 hover:text-white transition-colors">
-                <IoCloseOutline size={24} />
+              <button
+                onClick={() => setShowDeleteModal(false)}
+                className="text-gray-400 hover:text-white transition-colors"
+                aria-label="Fermer"
+              >
+                <IoCloseOutline size={24} aria-hidden />
               </button>
             </div>
             <div className="p-6 space-y-6">

@@ -60,7 +60,7 @@ const AdminStats = () => {
   }, []);
 
   if (isLoading) {
-    return <p className="animate-pulse py-10 text-center text-[#10b981]">Calcul des statistiques...</p>;
+    return <p role="status" className="animate-pulse py-10 text-center text-[#10b981]">Calcul des statistiques...</p>;
   }
   if (!stats) {
     return <p className="py-10 text-center text-gray-500 italic">Aucune statistique disponible.</p>;
@@ -76,39 +76,39 @@ const AdminStats = () => {
           label="Membres"
           value={String(stats.users.total)}
           hint={`${stats.users.admins} admin(s) · ${stats.users.blocked} bloqué(s) · +${stats.users.recent} ce mois`}
-          icon={<IoPeopleOutline size={24} />}
+          icon={<IoPeopleOutline size={24} aria-hidden />}
           tone="bg-blue-500/20 text-blue-400"
         />
         <StatCard
           label="Albums au catalogue"
           value={String(stats.albums.total)}
-          icon={<IoAlbumsOutline size={24} />}
+          icon={<IoAlbumsOutline size={24} aria-hidden />}
           tone="bg-[#10b981]/20 text-[#10b981]"
         />
         <StatCard
           label="Exemplaires en collection"
           value={String(stats.collection.items)}
-          icon={<IoLibraryOutline size={24} />}
+          icon={<IoLibraryOutline size={24} aria-hidden />}
           tone="bg-purple-500/20 text-purple-400"
         />
         <StatCard
           label="Valeur des collections"
           value={`${stats.collection.value.toFixed(2)} €`}
-          icon={<IoStatsChartOutline size={24} />}
+          icon={<IoStatsChartOutline size={24} aria-hidden />}
           tone="bg-green-500/20 text-green-400"
         />
         <StatCard
           label="Wishlist"
           value={String(stats.wishlist.items)}
           hint="albums souhaités"
-          icon={<IoHeartOutline size={24} />}
+          icon={<IoHeartOutline size={24} aria-hidden />}
           tone="bg-red-500/20 text-red-400"
         />
         <StatCard
           label="Photos"
           value={String(stats.collection.photos)}
           hint="pochettes et exemplaires"
-          icon={<IoImagesOutline size={24} />}
+          icon={<IoImagesOutline size={24} aria-hidden />}
           tone="bg-amber-500/20 text-amber-400"
         />
       </div>
@@ -116,7 +116,7 @@ const AdminStats = () => {
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
         <section className="space-y-4 rounded-2xl border border-white/10 bg-[#0a0a0a] p-5">
           <h2 className="flex items-center gap-2 text-sm font-black uppercase tracking-widest text-gray-400">
-            <IoStatsChartOutline className="text-[#10b981]" size={16} /> Top genres du catalogue
+            <IoStatsChartOutline className="text-[#10b981]" size={16} aria-hidden /> Top genres du catalogue
           </h2>
           {stats.topGenres.length === 0 ? (
             <p className="text-sm text-gray-500 italic">Aucun genre pour le moment.</p>
@@ -145,7 +145,7 @@ const AdminStats = () => {
 
         <section className="space-y-4 rounded-2xl border border-white/10 bg-[#0a0a0a] p-5">
           <h2 className="flex items-center gap-2 text-sm font-black uppercase tracking-widest text-gray-400">
-            <IoLibraryOutline className="text-[#10b981]" size={16} /> Les plus possédés
+            <IoLibraryOutline className="text-[#10b981]" size={16} aria-hidden /> Les plus possédés
           </h2>
           {stats.mostOwnedAlbums.length === 0 ? (
             <p className="text-sm text-gray-500 italic">Aucun album possédé pour le moment.</p>
@@ -155,7 +155,7 @@ const AdminStats = () => {
                 <li key={album.id} className="flex items-center gap-3 rounded-xl bg-white/5 p-2">
                   <img
                     src={album.coverUrl || "/placeholder.jpg"}
-                    alt={album.title}
+                    alt={`Pochette de ${album.title}`}
                     className="h-10 w-10 shrink-0 rounded-lg object-cover"
                     loading="lazy"
                   />
@@ -175,7 +175,7 @@ const AdminStats = () => {
 
       <section className="space-y-4 rounded-2xl border border-white/10 bg-[#0a0a0a] p-5">
         <h2 className="flex items-center gap-2 text-sm font-black uppercase tracking-widest text-gray-400">
-          <IoPersonAddOutline className="text-[#10b981]" size={16} /> Dernières inscriptions
+          <IoPersonAddOutline className="text-[#10b981]" size={16} aria-hidden /> Dernières inscriptions
         </h2>
         {stats.latestUsers.length === 0 ? (
           <p className="text-sm text-gray-500 italic">Aucun membre.</p>

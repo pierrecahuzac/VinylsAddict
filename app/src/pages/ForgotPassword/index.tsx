@@ -45,10 +45,11 @@ const ForgotPassword = () => {
 
         <form onSubmit={handleSubmit} className="space-y-4">
           <div className="space-y-2">
-            <label className="text-xs font-bold uppercase tracking-widest text-gray-500 ml-1">
+            <label htmlFor="forgot-email" className="text-xs font-bold uppercase tracking-widest text-gray-500 ml-1">
               Email
             </label>
             <input
+              id="forgot-email"
               type="email"
               name="email"
               placeholder="vinyls@addict.com"
@@ -60,8 +61,8 @@ const ForgotPassword = () => {
             />
           </div>
 
-          {message && <p className="text-sm text-green-400">{message}</p>}
-          {error && <p className="text-sm text-red-400">{error}</p>}
+          {message && <p role="status" className="text-sm text-green-400">{message}</p>}
+          {error && <p role="alert" className="text-sm text-red-400">{error}</p>}
 
           <button
             type="submit"

@@ -18,10 +18,11 @@ const Login = () => {
 
         <form onSubmit={login} className="space-y-4">
           <div className="space-y-2">
-            <label className="text-xs font-bold uppercase tracking-widest text-gray-500 ml-1">
+            <label htmlFor="identifier" className="text-xs font-bold uppercase tracking-widest text-gray-500 ml-1">
               Email ou nom d'utilisateur
             </label>
             <input
+              id="identifier"
               type="text"
               name="identifier"
               placeholder="vinyls@addict.com ou ton_username"
@@ -33,10 +34,11 @@ const Login = () => {
           </div>
 
           <div className="space-y-2">
-            <label className="text-xs font-bold uppercase tracking-widest text-gray-500 ml-1">
+            <label htmlFor="password" className="text-xs font-bold uppercase tracking-widest text-gray-500 ml-1">
               Mot de passe
             </label>
             <PasswordInput
+              id="password"
               name="password"
               placeholder="••••••••"
               value={password}
