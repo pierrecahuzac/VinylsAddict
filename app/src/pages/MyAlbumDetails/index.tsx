@@ -1,5 +1,5 @@
 import axios from "axios";
-import { useEffect, useState, type ChangeEvent, type SyntheticEvent } from "react";
+import { useEffect, useRef, useState, type ChangeEvent, type SyntheticEvent } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { 
   IoTrashOutline, 
@@ -15,6 +15,8 @@ import {
   IoCloudUploadOutline,
   IoCameraOutline,
   IoPencilOutline,
+  IoChevronBackOutline,
+  IoChevronForwardOutline,
 } from "react-icons/io5";
 import { useUser } from "../../contexts/userContext";
 import useToast from "../../hooks/useToast";
@@ -22,6 +24,16 @@ import { useCollection } from "../../hooks/useCollection.ts";
 import BackButton from "../../components/BackButton/index.tsx";
 
 import type { FullAlbumState } from "../../types/album";
+
+type LightboxImage = {
+  src: string;
+  alt: string;
+};
+
+type LightboxState = {
+  images: LightboxImage[];
+  index: number;
+};
 
 type EditFormState = {
   price: string;
@@ -57,7 +69,8 @@ const MyAlbumDetails = () => {
   const [modaleDeleteAlbum, setModaleDeleteAlbum] = useState(false);
   const [uploading, setUploading] = useState(false);
   const [deletingImageId, setDeletingImageId] = useState<string | null>(null);
-  const [lightboxUrl, setLightboxUrl] = useState<string | null>(null);
+  const [lightbox, setLightbox] = useState<LightboxState | null>(null);
+  const lightboxTouchStartX = useRef<number | null>(null);
   const [updatingSigned, setUpdatingSigned] = useState(false);
   const [updatingGifted, setUpdatingGifted] = useState(false);
   const [updatingEditionSize, setUpdatingEditionSize] = useState(false);
@@ -105,6 +118,65 @@ const MyAlbumDetails = () => {
     getAllMetadata();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [albumId, userIsLogged]);
+
+  const openCoverLightbox = () => {
+    const cover = data?.userAlbum?.album?.coverUrl || data?.album?.coverUrl || "/placeholder.jpg";
+    const title = data?.userAlbum?.album?.title || data?.album?.title || "";
+    setLightbox({ images: [{ src: cover, alt: title ? `Pochette de ${title}` : "Pochette" }], index: 0 });
+  };
+
+  const openPhotosLightbox = (index: number) => {
+    const images = (data?.userAlbum?.images ?? []).map((img, i) => ({
+      src: getImageUrl(img.url),
+      alt: `Photo ${i + 1} du vinyle`,
+    }));
+    if (images.length === 0) return;
+    setLightbox({ images, index });
+  };
+
+  // Le carrousel est piloté au clavier (flèches + Échap) et par swipe sur mobile.
+  useEffect(() => {
+    if (!lightbox) return;
+
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        setLightbox(null);
+      } else if (event.key === "ArrowLeft" && lightbox.images.length > 1) {
+        setLightbox((prev) =>
+          prev
+            ? { ...prev, index: (prev.index - 1 + prev.images.length) % prev.images.length }
+            : prev,
+        );
+      } else if (event.key === "ArrowRight" && lightbox.images.length > 1) {
+        setLightbox((prev) =>
+          prev ? { ...prev, index: (prev.index + 1) % prev.images.length } : prev,
+        );
+      }
+    };
+
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    window.addEventListener("keydown", handleKeyDown);
+
+    return () => {
+      window.removeEventListener("keydown", handleKeyDown);
+      document.body.style.overflow = previousOverflow;
+    };
+  }, [lightbox]);
+
+  const goToPreviousPhoto = () => {
+    setLightbox((prev) =>
+      prev
+        ? { ...prev, index: (prev.index - 1 + prev.images.length) % prev.images.length }
+        : prev,
+    );
+  };
+
+  const goToNextPhoto = () => {
+    setLightbox((prev) =>
+      prev ? { ...prev, index: (prev.index + 1) % prev.images.length } : prev,
+    );
+  };
 
   if (loading)
     return (
@@ -384,7 +456,7 @@ const MyAlbumDetails = () => {
       <div className="relative w-full max-w-5xl mx-auto aspect-square md:aspect-[16/10] max-h-[65vh] md:max-h-[480px] overflow-hidden shadow-2xl md:rounded-b-2xl">
         <button
           type="button"
-          onClick={() => setLightboxUrl(album?.coverUrl || "/placeholder.jpg")}
+          onClick={openCoverLightbox}
           className="w-full h-full cursor-zoom-in"
           title="Voir l'image en grand"
           aria-label="Agrandir l'image de l'album"
@@ -638,10 +710,10 @@ const MyAlbumDetails = () => {
 
             {userAlbum?.images && userAlbum.images.length > 0 && (
               <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3">
-                {userAlbum.images.map((img) => (
+                {userAlbum.images.map((img, index) => (
                   <div key={img.id} className="relative group aspect-square rounded-xl overflow-hidden border border-white/10 bg-[#0a0a0a]">
                     <button
-                      onClick={() => setLightboxUrl(getImageUrl(img.url))}
+                      onClick={() => openPhotosLightbox(index)}
                       className="w-full h-full"
                       title="Voir en grand"
                     >
@@ -672,25 +744,108 @@ const MyAlbumDetails = () => {
         </div>
       </div>
 
-      {/* Lightbox */}
-      {lightboxUrl && (
+      {/* Lightbox / Carrousel */}
+      {lightbox && (
         <div
-          className="fixed inset-0 z-[60] flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm"
-          onClick={() => setLightboxUrl(null)}
+          className="fixed inset-0 z-[60] flex flex-col bg-black/90 backdrop-blur-sm"
+          onClick={() => setLightbox(null)}
         >
-          <button
-            onClick={() => setLightboxUrl(null)}
-            className="absolute top-4 right-4 p-2 bg-white/10 hover:bg-white/20 text-white rounded-full backdrop-blur-sm transition-colors"
-            aria-label="Fermer"
-          >
-            <IoCloseOutline size={28} />
-          </button>
-          <img
-            src={lightboxUrl}
-            alt="aperçu vinyle"
-            className="max-w-full max-h-[90vh] object-contain rounded-xl shadow-2xl"
+          {/* Barre supérieure : compteur + fermeture */}
+          <div
+            className="flex items-center justify-between p-4 text-white"
             onClick={(e) => e.stopPropagation()}
-          />
+          >
+            <span className="px-3 py-1 rounded-full bg-white/10 text-xs font-bold tracking-widest">
+              {lightbox.index + 1} / {lightbox.images.length}
+            </span>
+            <button
+              onClick={() => setLightbox(null)}
+              className="p-2 bg-white/10 hover:bg-white/20 text-white rounded-full backdrop-blur-sm transition-colors"
+              aria-label="Fermer"
+            >
+              <IoCloseOutline size={28} />
+            </button>
+          </div>
+
+          {/* Image + navigation */}
+          <div
+            className="relative flex-1 flex items-center justify-center min-h-0 px-4 pb-2"
+            onClick={(e) => e.stopPropagation()}
+            onTouchStart={(e) => {
+              lightboxTouchStartX.current = e.touches[0]?.clientX ?? null;
+            }}
+            onTouchEnd={(e) => {
+              const start = lightboxTouchStartX.current;
+              lightboxTouchStartX.current = null;
+              if (start == null || lightbox.images.length < 2) return;
+              const delta = (e.changedTouches[0]?.clientX ?? start) - start;
+              if (Math.abs(delta) < 50) return;
+              if (delta > 0) goToPreviousPhoto();
+              else goToNextPhoto();
+            }}
+          >
+            <img
+              key={lightbox.images[lightbox.index]?.src}
+              src={lightbox.images[lightbox.index]?.src}
+              alt={lightbox.images[lightbox.index]?.alt || "aperçu vinyle"}
+              className="max-w-full max-h-full object-contain rounded-xl shadow-2xl select-none"
+              draggable={false}
+            />
+
+            {lightbox.images.length > 1 && (
+              <>
+                <button
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    goToPreviousPhoto();
+                  }}
+                  className="absolute left-2 md:left-6 top-1/2 -translate-y-1/2 p-2 md:p-3 bg-white/10 hover:bg-white/20 text-white rounded-full backdrop-blur-sm transition-colors"
+                  aria-label="Photo précédente"
+                >
+                  <IoChevronBackOutline size={26} />
+                </button>
+                <button
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    goToNextPhoto();
+                  }}
+                  className="absolute right-2 md:right-6 top-1/2 -translate-y-1/2 p-2 md:p-3 bg-white/10 hover:bg-white/20 text-white rounded-full backdrop-blur-sm transition-colors"
+                  aria-label="Photo suivante"
+                >
+                  <IoChevronForwardOutline size={26} />
+                </button>
+              </>
+            )}
+          </div>
+
+          {/* Miniatures */}
+          {lightbox.images.length > 1 && (
+            <div
+              className="flex justify-center gap-2 px-4 pb-5 pt-2 overflow-x-auto"
+              onClick={(e) => e.stopPropagation()}
+            >
+              {lightbox.images.map((image, index) => (
+                <button
+                  key={`${image.src}-${index}`}
+                  onClick={() => setLightbox((prev) => (prev ? { ...prev, index } : prev))}
+                  className={`h-14 w-14 shrink-0 rounded-lg overflow-hidden border-2 transition-all ${
+                    index === lightbox.index
+                      ? "border-[#10b981] opacity-100"
+                      : "border-white/20 opacity-60 hover:opacity-100"
+                  }`}
+                  aria-label={`Afficher la photo ${index + 1}`}
+                  aria-current={index === lightbox.index}
+                >
+                  <img
+                    src={image.src}
+                    alt=""
+                    className="w-full h-full object-cover"
+                    draggable={false}
+                  />
+                </button>
+              ))}
+            </div>
+          )}
         </div>
       )}
 
