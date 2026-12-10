@@ -93,7 +93,7 @@ const Versions = () => {
         ) : (
           <div role="list" className={ALBUM_GRID_CLASS}>
             {albums.map((item) => (
-              <div key={item.id} role="none" className="relative">
+              <div key={item.id} role="listitem" className="relative">
                 <Album
                   id={item.id}
                   title={item.title}
@@ -103,6 +103,7 @@ const Versions = () => {
                   color={item.color}
                   onClick={() => openAlbumDetails(item.id)}
                   className="w-full"
+                  isListItem={false}
                 />
                 {/* Variante badge */}
                 <div className="absolute top-2 right-2 flex gap-1">

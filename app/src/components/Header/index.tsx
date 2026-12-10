@@ -12,7 +12,7 @@ const Header = () => {
       <div className="mx-auto flex h-full w-full max-w-6xl items-center justify-between px-4">
         <Link
           to="/"
-          aria-label="Vinyls Addict — Accueil"
+          aria-label="VA — Vinyls Addict, accueil"
           className="text-primary font-black italic text-lg tracking-tighter cursor-pointer select-none"
         >
           V<span className="text-white">A</span>
