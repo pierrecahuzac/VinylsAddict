@@ -84,7 +84,7 @@ const MyWishlist = () => {
   const handleSort = (key: SortKey) => setSort((current) => nextSort(current, key));
 
   const renderAlbumCard = (album: WishlistEntry) => (
-    <div key={album.wishlistId} className="relative group">
+    <div key={album.wishlistId} role="listitem" className="relative group">
       <Album
         id={album.id}
         title={album.title}
@@ -93,6 +93,7 @@ const MyWishlist = () => {
         year={String(album.releaseDate)}
         onClick={() => openAlbumDetails(album.id)}
         className="w-full"
+        isListItem={false}
       />
       <button
         onClick={(e) => {

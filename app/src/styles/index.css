@@ -195,6 +195,10 @@
 [data-theme="light"] .text-\[\#10b981\] {
   color: #047857;
 }
+/* Rouge sur fond teinté : version foncée pour rester lisible en thème clair */
+[data-theme="light"] .text-red-400 {
+  color: #b91c1c;
+}
 /* Text on primary (emerald) buttons stays dark for contrast */
 [data-theme="light"] .bg-\[\#10b981\].text-white,
 [data-theme="light"] .bg-\[\#10b981\] .text-white {

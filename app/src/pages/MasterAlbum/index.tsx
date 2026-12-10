@@ -259,7 +259,7 @@ const MasterAlbum = () => {
               onClick={isWishlisted ? deleteAlbumFromWishlist : addAlbumToWishlist}
               className={`flex items-center justify-center gap-2 px-6 py-3 rounded-full font-bold transition-all shadow-lg ${
                 isWishlisted
-                ? "bg-red-500/20 text-red-500 border border-red-500/50 hover:bg-red-500/30"
+                ? "bg-red-500/20 text-red-400 border border-red-500/50 hover:bg-red-500/30"
                 : "bg-white/10 text-white hover:bg-white/20 active:scale-95"
               }`}
             >

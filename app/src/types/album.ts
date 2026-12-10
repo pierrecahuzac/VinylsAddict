@@ -32,6 +32,11 @@ export interface AlbumProps {
   isWishlisted?: boolean;
   onToggleWishlist?: (albumId: string) => void;
   isOwned?: boolean;
+  /**
+   * Rôle `listitem` posé automatiquement (carte enfant directe d'un `role="list"`).
+   * À désactiver si la carte est enveloppée dans un autre `listitem`.
+   */
+  isListItem?: boolean;
 }
 
 export interface MetadataItem {

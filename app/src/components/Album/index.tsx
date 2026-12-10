@@ -13,13 +13,18 @@ const Album = ({
   isWishlisted,
   onToggleWishlist,
   isOwned,
+  isListItem = true,
 }: AlbumProps) => {
   const wishlistAriaLabel = onToggleWishlist
     ? "Retirer de la wishlist"
     : "En wishlist";
 
   return (
-    <div id={id} role="listitem" className={`group relative cursor-pointer ${className}`}>
+    <div
+      id={id}
+      role={isListItem ? "listitem" : undefined}
+      className={`group relative cursor-pointer ${className}`}
+    >
       {/* Lien d'action couvrant toute la carte, accessible au clavier. */}
       <button
         type="button"
