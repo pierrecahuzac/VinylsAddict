@@ -14,6 +14,13 @@ const MentionsLegales = () => {
           résidant en France.
         </p>
         <p className="mt-2">
+          Conformément à l'article 1-1, II de la loi n° 2004-575 du 21 juin 2004 pour la
+          confiance dans l'économie numérique, l'édition étant exercée à titre non
+          professionnel, l'identité complète du directeur de la publication est communiquée
+          à l'hébergeur, tenu au secret professionnel (article 226-13 du code pénal), et ne
+          peut être divulguée que sur réquisition de l'autorité judiciaire.
+        </p>
+        <p className="mt-2">
           Contact :{" "}
           <a
             href="mailto:cahuzac.p@gmail.com"
@@ -34,9 +41,9 @@ const MentionsLegales = () => {
       <section className="mt-8">
         <h2 className="text-lg font-bold text-white mb-2">3. Hébergement</h2>
         <p>
-          L'application est hébergée sur un serveur situé à{" "}
-          <strong className="text-white">Paris, France</strong>, exploité par{" "}
-          <strong className="text-white">Sapinet SAS</strong>.
+          L'application est hébergée par :{" "}
+          <strong className="text-white">Sapinet SAS</strong> — 65 rue de la Croix, 92000
+          Nanterre, France — tél. +33 7 83 04 93 05. Le serveur est situé à Paris, France.
         </p>
       </section>
 
