@@ -158,6 +158,10 @@
 [data-theme="light"] .bg-white\/20 {
   background-color: rgba(24, 24, 27, 0.08);
 }
+/* Panneau du menu burger du Header */
+[data-theme="light"] .bg-\[\#111\] {
+  background-color: #ffffff;
+}
 [data-theme="light"] .hover\:bg-white\/5:hover,
 [data-theme="light"] .hover\:bg-white\/5\/60:hover,
 [data-theme="light"] .hover\:bg-white\/10:hover {
@@ -170,6 +174,8 @@
 [data-theme="light"] .bg-black\/70 {
   background-color: rgba(244, 244, 245, 0.8);
 }
+/* Overlay du menu burger : même voile sombre que les modales */
+[data-theme="light"] .bg-black\/60,
 [data-theme="light"] .bg-black\/80,
 [data-theme="light"] .bg-black\/90 {
   background-color: rgba(0, 0, 0, 0.45);
@@ -193,7 +199,12 @@
   color: #52525b;
 }
 [data-theme="light"] .text-\[\#10b981\] {
-  color: #047857;
+  color: #065f46;
+}
+/* text-primary (vert plein) : #10b981 ne contraste pas assez sur fond clair */
+[data-theme="light"] .text-primary,
+[data-theme="light"] .hover\:text-primary:hover {
+  color: #065f46;
 }
 /* Rouge sur fond teinté : version foncée pour rester lisible en thème clair */
 [data-theme="light"] .text-red-400 {
