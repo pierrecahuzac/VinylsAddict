@@ -36,8 +36,7 @@ const MentionsLegales = () => {
         <p>
           L'application est hébergée sur un serveur situé à{" "}
           <strong className="text-white">Paris, France</strong>, exploité par{" "}
-          <strong className="text-white">Sapinet SAS</strong> (réseau AS39421), adresse IP
-          45.90.160.147.
+          <strong className="text-white">Sapinet SAS</strong>.
         </p>
       </section>
 
