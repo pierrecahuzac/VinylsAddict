@@ -269,5 +269,6 @@ Variables à définir en production : `POSTGRES_URL`, `DATABASE_URL`, `JWT_SECRE
 - `CADDY.md` : Caddy comme reverse proxy / serveur de fichiers statiques.
 - `OPTIMISATIONS.md` : optimisations performance complémentaires (cache HTTP/CDN, compression, images).
 - `EMAIL_SETUP.md` : configuration SMTP/DKIM/DMARC pour la réinitialisation de mot de passe.
+- `app/src/content/CGU.md` : projet de Conditions Générales d'Utilisation, affiché dans l'app sur `/cgu` (à compléter et valider juridiquement).
 
 Les notes personnelles (`TODO.md`, `INCOHERENCES.md`, `REVUE_CODE.md`, `UPDATE.md`) sont volontairement ignorées par Git.

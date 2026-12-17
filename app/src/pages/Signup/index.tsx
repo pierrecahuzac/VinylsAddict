@@ -95,15 +95,18 @@ const Signup = () => {
           </div>
         </form>
 
-        <footer className="text-center pt-2">
-          <Link to={"/login"} className="text-sm text-gray-400 hover:text-[#10b981] transition-colors">
+        <footer className="text-center pt-2 space-y-2">
+          <Link to={"/login"} className="block text-sm text-gray-400 hover:text-[#10b981] transition-colors">
             Déjà un compte ? <span className="font-bold underline">Connecte-toi !</span>
           </Link>
           <Link
             to="/mentions-legales"
-            className="block mt-4 text-xs text-gray-600 hover:text-gray-400 transition-colors"
+            className="block text-xs text-gray-500 hover:text-[#10b981] transition-colors"
           >
             Mentions légales
+          </Link>
+          <Link to="/cgu" className="block text-xs text-gray-500 hover:text-[#10b981] transition-colors">
+            Conditions Générales d'Utilisation
           </Link>
         </footer>
       </div>
