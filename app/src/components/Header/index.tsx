@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router";
 import {
   IoLogOutOutline,
@@ -17,6 +17,20 @@ const Header = () => {
   const { user, userIsLogged, logout } = useUser();
   const { theme, toggleTheme } = useTheme();
   const [menuOpen, setMenuOpen] = useState(false);
+  const burgerRef = useRef<HTMLButtonElement>(null);
+
+  // Échap ferme le panneau et rend le focus au bouton burger
+  useEffect(() => {
+    if (!menuOpen) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        setMenuOpen(false);
+        burgerRef.current?.focus();
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [menuOpen]);
 
   return (
     <header className="relative w-full h-16 bg-black border-b border-white/10 shrink-0">
@@ -79,10 +93,12 @@ const Header = () => {
 
           {/* Mobile : menu burger */}
           <button
+            ref={burgerRef}
             onClick={() => setMenuOpen((o) => !o)}
             className="sm:hidden flex h-9 w-9 items-center justify-center rounded-full bg-white/5 border border-white/10 text-gray-300 hover:text-white hover:bg-white/10 transition-all"
             aria-label="Menu"
             aria-expanded={menuOpen}
+            aria-controls="header-menu"
             title="Menu"
           >
             <IoMenuOutline size={20} aria-hidden />
@@ -98,8 +114,7 @@ const Header = () => {
             aria-hidden="true"
           />
           <div
-            role="menu"
-            aria-label="Menu"
+            id="header-menu"
             className="sm:hidden absolute right-4 top-full mt-2 w-60 bg-[#111] border border-white/10 rounded-2xl shadow-2xl p-2 flex flex-col gap-1 z-50"
           >
             {userIsLogged && user && (

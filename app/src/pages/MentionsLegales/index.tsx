@@ -24,7 +24,7 @@ const MentionsLegales = () => {
           Contact :{" "}
           <a
             href="mailto:cahuzac.p@gmail.com"
-            className="text-primary hover:underline"
+            className="text-primary underline underline-offset-2"
           >
             cahuzac.p@gmail.com
           </a>
@@ -67,7 +67,7 @@ const MentionsLegales = () => {
         <h2 className="text-lg font-bold text-white mb-2">5. Données personnelles</h2>
         <p>
           <strong className="text-white">Responsable du traitement :</strong> Pierre Cahuzac —{" "}
-          <a href="mailto:cahuzac.p@gmail.com" className="text-primary hover:underline">
+          <a href="mailto:cahuzac.p@gmail.com" className="text-primary underline underline-offset-2">
             cahuzac.p@gmail.com
           </a>
         </p>
@@ -110,7 +110,7 @@ const MentionsLegales = () => {
             href="https://www.cnil.fr"
             target="_blank"
             rel="noreferrer"
-            className="text-primary hover:underline"
+            className="text-primary underline underline-offset-2"
           >
             CNIL
           </a>
@@ -150,7 +150,7 @@ const MentionsLegales = () => {
         <h2 className="text-lg font-bold text-white mb-2">7. Contact</h2>
         <p>
           Pour toute question relative à ces mentions légales ou au site :{" "}
-          <a href="mailto:cahuzac.p@gmail.com" className="text-primary hover:underline">
+          <a href="mailto:cahuzac.p@gmail.com" className="text-primary underline underline-offset-2">
             cahuzac.p@gmail.com
           </a>
         </p>
