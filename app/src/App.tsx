@@ -18,6 +18,7 @@ import Layout from "./components/Layout";
 import ProtectedRoute from "./components/ProtectedRoute";
 import MyStats from "./pages/MyStats";
 import Dashboard from "./pages/Dashboard";
+import MentionsLegales from "./pages/MentionsLegales";
 import { useTheme } from "./contexts/themeContext";
 
 const App = () => {
@@ -41,6 +42,7 @@ const App = () => {
           <Route path="/artist/:name" element={<Artist />} />
           <Route path="/versions/:title" element={<Versions />} />
           <Route path="/my-stats" element={<ProtectedRoute><MyStats /></ProtectedRoute>} />
+          <Route path="/mentions-legales" element={<MentionsLegales />} />
           <Route path="/collection/album/:albumId" element={<ProtectedRoute><UserDetailsAlbum /></ProtectedRoute>} />
         </Route>
       </Routes>     

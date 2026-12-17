@@ -17,6 +17,7 @@ const PAGE_TITLES: Array<[RegExp, string]> = [
   [/^\/signup$/, "Inscription"],
   [/^\/forgot-password$/, "Mot de passe oublié"],
   [/^\/reset-password$/, "Réinitialisation du mot de passe"],
+  [/^\/mentions-legales$/, "Mentions légales"],
   [/^\/$/, "Catalogue"],
 ];
 

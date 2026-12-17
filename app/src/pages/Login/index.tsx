@@ -86,6 +86,12 @@ const Login = () => {
             Pas encore de compte ?{" "}
             <span className="font-bold underline">Inscris-toi !</span>
           </Link>
+          <Link
+            to="/mentions-legales"
+            className="block mt-4 text-xs text-gray-600 hover:text-gray-400 transition-colors"
+          >
+            Mentions légales
+          </Link>
         </footer>
       </div>
     </div>

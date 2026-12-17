@@ -99,6 +99,12 @@ const Signup = () => {
           <Link to={"/login"} className="text-sm text-gray-400 hover:text-[#10b981] transition-colors">
             Déjà un compte ? <span className="font-bold underline">Connecte-toi !</span>
           </Link>
+          <Link
+            to="/mentions-legales"
+            className="block mt-4 text-xs text-gray-600 hover:text-gray-400 transition-colors"
+          >
+            Mentions légales
+          </Link>
         </footer>
       </div>
     </div>

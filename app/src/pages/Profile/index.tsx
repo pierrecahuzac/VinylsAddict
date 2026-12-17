@@ -1,4 +1,5 @@
 import { useRef, useState } from "react";
+import { Link } from "react-router";
 import { useUser } from "../../contexts/userContext";
 import axios from "axios";
 import useToast from "../../hooks/useToast";
@@ -160,6 +161,15 @@ const Profile = () => {
               <IoTrashOutline size={18} aria-hidden /> Supprimer mon compte
             </button>
           </div>
+        </div>
+
+        <div className="w-full max-w-md mt-8 text-center">
+          <Link
+            to="/mentions-legales"
+            className="text-xs text-gray-600 hover:text-gray-400 transition-colors"
+          >
+            Mentions légales
+          </Link>
         </div>
       </form>
 
