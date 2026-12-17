@@ -1,5 +1,5 @@
 import axios from "axios";
-import { useEffect, useRef, useState, type ChangeEvent, type SyntheticEvent } from "react";
+import { useEffect, useRef, useState, type ChangeEvent, type MouseEvent, type SyntheticEvent } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { 
   IoTrashOutline, 
@@ -73,6 +73,11 @@ const MyAlbumDetails = () => {
   const [lightbox, setLightbox] = useState<LightboxState | null>(null);
   const lightboxTouchStartX = useRef<number | null>(null);
   const lightboxRef = useRef<HTMLDivElement>(null);
+  // Effet zoom façon iPhone (FLIP) : rectangle de la vignette cliquée
+  const lightboxImgRef = useRef<HTMLImageElement>(null);
+  const originRectRef = useRef<DOMRect | null>(null);
+  const lightboxOpenedRef = useRef(false);
+  const lightboxClosingRef = useRef(false);
   const editModalRef = useRef<HTMLDivElement>(null);
   const deleteModalRef = useRef<HTMLDivElement>(null);
   const [updatingSigned, setUpdatingSigned] = useState(false);
@@ -123,20 +128,109 @@ const MyAlbumDetails = () => {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [albumId, userIsLogged]);
 
-  const openCoverLightbox = () => {
+  const prefersReducedMotion = () =>
+    window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+  const openCoverLightbox = (e: MouseEvent<HTMLButtonElement>) => {
     const cover = data?.userAlbum?.album?.coverUrl || data?.album?.coverUrl || "/placeholder.jpg";
     const title = data?.userAlbum?.album?.title || data?.album?.title || "";
+    originRectRef.current =
+      e.currentTarget.querySelector("img")?.getBoundingClientRect() ?? null;
     setLightbox({ images: [{ src: cover, alt: title ? `Pochette de ${title}` : "Pochette" }], index: 0 });
   };
 
-  const openPhotosLightbox = (index: number) => {
+  const openPhotosLightbox = (index: number, e: MouseEvent<HTMLButtonElement>) => {
     const images = (data?.userAlbum?.images ?? []).map((img, i) => ({
       src: getImageUrl(img.url),
       alt: `Photo ${i + 1} du vinyle`,
     }));
     if (images.length === 0) return;
+    originRectRef.current =
+      e.currentTarget.querySelector("img")?.getBoundingClientRect() ?? null;
     setLightbox({ images, index });
   };
+
+  // Fermeture animée : l'image repart vers la vignette d'origine (FLIP inversé).
+  const closeLightbox = () => {
+    if (lightboxClosingRef.current) return;
+    const img = lightboxImgRef.current;
+    const origin = originRectRef.current;
+    const overlay = lightboxRef.current;
+    if (!img || !origin || prefersReducedMotion() || !img.getBoundingClientRect().width) {
+      setLightbox(null);
+      return;
+    }
+    lightboxClosingRef.current = true;
+    const first = img.getBoundingClientRect();
+    const dx = origin.left - first.left;
+    const dy = origin.top - first.top;
+    const sx = origin.width / first.width;
+    const sy = origin.height / first.height;
+    const options: KeyframeAnimationOptions = {
+      duration: 280,
+      easing: "cubic-bezier(0.32, 0.72, 0, 1)",
+      fill: "forwards",
+    };
+    const zoomOut = img.animate(
+      [
+        { transform: "none", opacity: 1 },
+        {
+          transform: `translate(${dx}px, ${dy}px) scale(${sx}, ${sy})`,
+          transformOrigin: "top left",
+          opacity: 0.55,
+        },
+      ],
+      options,
+    );
+    overlay?.animate([{ opacity: 1 }, { opacity: 0 }], options);
+    const finish = () => {
+      lightboxClosingRef.current = false;
+      setLightbox(null);
+    };
+    zoomOut.finished.then(finish, finish);
+  };
+
+  // Ouverture animée : l'image part de la vignette et occupe le centre (FLIP).
+  // Ne joue qu'à l'ouverture (pas au changement de photo dans le carrousel).
+  useEffect(() => {
+    if (!lightbox) {
+      lightboxOpenedRef.current = false;
+      return;
+    }
+    if (lightboxOpenedRef.current) return;
+    lightboxOpenedRef.current = true;
+
+    const img = lightboxImgRef.current;
+    const origin = originRectRef.current;
+    if (!img || !origin || prefersReducedMotion()) return;
+
+    const play = () => {
+      if (!img.isConnected) return;
+      const last = img.getBoundingClientRect();
+      if (!last.width || !last.height) return;
+      const dx = origin.left - last.left;
+      const dy = origin.top - last.top;
+      const sx = origin.width / last.width;
+      const sy = origin.height / last.height;
+      img.animate(
+        [
+          {
+            transform: `translate(${dx}px, ${dy}px) scale(${sx}, ${sy})`,
+            transformOrigin: "top left",
+            opacity: 0.55,
+          },
+          { transform: "none", transformOrigin: "top left", opacity: 1 },
+        ],
+        { duration: 340, easing: "cubic-bezier(0.32, 0.72, 0, 1)" },
+      );
+      lightboxRef.current?.animate([{ opacity: 0 }, { opacity: 1 }], {
+        duration: 240,
+      });
+    };
+
+    if (img.complete && img.naturalWidth > 0) play();
+    else img.addEventListener("load", play, { once: true });
+  }, [lightbox]);
 
   // Le carrousel est piloté au clavier (flèches + Échap) et par swipe sur mobile.
   useEffect(() => {
@@ -166,7 +260,7 @@ const MyAlbumDetails = () => {
     };
   }, [lightbox]);
 
-  useModalA11y(lightboxRef, () => setLightbox(null), Boolean(lightbox));
+  useModalA11y(lightboxRef, closeLightbox, Boolean(lightbox));
   useModalA11y(editModalRef, () => setModaleEditAlbum(false), modaleEditAlbum);
   useModalA11y(deleteModalRef, () => setModaleDeleteAlbum(false), modaleDeleteAlbum);
 
@@ -723,7 +817,7 @@ const MyAlbumDetails = () => {
                 {userAlbum.images.map((img, index) => (
                   <div key={img.id} className="relative group aspect-square rounded-xl overflow-hidden border border-white/10 bg-[#0a0a0a]">
                     <button
-                      onClick={() => openPhotosLightbox(index)}
+                      onClick={(e) => openPhotosLightbox(index, e)}
                       className="w-full h-full"
                       title="Voir en grand"
                     >
@@ -763,7 +857,7 @@ const MyAlbumDetails = () => {
           aria-modal="true"
           aria-labelledby="photo-carousel-title"
           className="fixed inset-0 z-[60] flex flex-col bg-black/90 backdrop-blur-sm"
-          onClick={() => setLightbox(null)}
+          onClick={closeLightbox}
         >
           <h2 id="photo-carousel-title" className="sr-only">Photos du vinyle</h2>
           {/* Barre supérieure : compteur + fermeture */}
@@ -775,7 +869,7 @@ const MyAlbumDetails = () => {
               {lightbox.index + 1} / {lightbox.images.length}
             </span>
             <button
-              onClick={() => setLightbox(null)}
+              onClick={closeLightbox}
               className="p-2 bg-white/10 hover:bg-white/20 text-white rounded-full backdrop-blur-sm transition-colors"
               aria-label="Fermer"
             >
@@ -801,6 +895,7 @@ const MyAlbumDetails = () => {
             }}
           >
             <img
+              ref={lightboxImgRef}
               key={lightbox.images[lightbox.index]?.src}
               src={lightbox.images[lightbox.index]?.src}
               alt={lightbox.images[lightbox.index]?.alt || "aperçu vinyle"}
