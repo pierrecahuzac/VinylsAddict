@@ -147,6 +147,26 @@ const Header = () => {
                 <div className="border-t border-white/10 my-1" />
               </>
             )}
+
+            {!userIsLogged && (
+              <>
+                <Link
+                  to="/login"
+                  onClick={() => setMenuOpen(false)}
+                  className={`${menuItem} text-white font-semibold`}
+                >
+                  🔑 Connexion
+                </Link>
+                <Link
+                  to="/signup"
+                  onClick={() => setMenuOpen(false)}
+                  className={menuItem}
+                >
+                  ✨ Inscription
+                </Link>
+                <div className="border-t border-white/10 my-1" />
+              </>
+            )}
             <Link to="/cgu" onClick={() => setMenuOpen(false)} className={menuItem}>
               Conditions générales d'utilisation
             </Link>
