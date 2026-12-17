@@ -270,5 +270,8 @@ Variables à définir en production : `POSTGRES_URL`, `DATABASE_URL`, `JWT_SECRE
 - `OPTIMISATIONS.md` : optimisations performance complémentaires (cache HTTP/CDN, compression, images).
 - `EMAIL_SETUP.md` : configuration SMTP/DKIM/DMARC pour la réinitialisation de mot de passe.
 - `app/src/content/CGU.md` : projet de Conditions Générales d'Utilisation, affiché dans l'app sur `/cgu` (à compléter et valider juridiquement).
+- `app/src/pages/MentionsLegales/index.tsx` : mentions légales de l'app sur `/mentions-legales` — éditeur, directeur de la publication, hébergement (Sapinet SAS, Nanterre), propriété intellectuelle, données personnelles (RGPD), cookies (session technique + préférence thème, aucun traceur) et contact. Accessibles depuis le burger mobile du Header, le footer desktop et les pages Login / Signup.
+
+> ℹ️ Pages légales en attente de validation : elles vivent sur la branche dédiée `docs/mentions-legales` (avec les CGU), **non fusionnée** à ce stade.
 
 Les notes personnelles (`TODO.md`, `INCOHERENCES.md`, `REVUE_CODE.md`, `UPDATE.md`) sont volontairement ignorées par Git.

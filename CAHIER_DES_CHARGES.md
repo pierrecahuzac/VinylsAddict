@@ -255,18 +255,20 @@ BaseURL : `VITE_BACKEND_URL_DEV` (`http://localhost:33000/api`) en dev, `FRONTEN
 | `/signup` | `Signup` | public | `UserContext.signup` |
 | `/forgot-password` | `ForgotPassword` | public | `POST /users/forgot-password` |
 | `/reset-password?token=` | `ResetPassword` | public | `POST /users/reset-password` |
+| `/cgu` | `CGU` (lit `app/src/content/CGU.md`) | public | contenu statique |
+| `/mentions-legales` | `MentionsLegales` | public | contenu statique (éditeur, hébergement, propriété intellectuelle, données personnelles, cookies, contact) |
 
 * Pas de `ProtectedRoute` (`REVUE_CODE.md:60`) — pages privées fetch 401 + flash si non loggé.
-* En attente sur la branche `docs/cgu` (non fusionnée) : page `/cgu` lisant `app/src/content/CGU.md`, liée depuis le Header et les pages Login/Signup.
+* Liens légaux : **burger mobile** du `Header` (panneau : profil / admin / déconnexion si loggé, sinon Connexion / Inscription, puis CGU + Mentions légales), **footer desktop** du `Layout` (`hidden sm:flex`), et pages Login / Signup. La branche `docs/cgu` a été fusionnée dans `docs/mentions-legales` (branche dédiée, non fusionnée en l'attente de la validation des informations).
 
 ### 9.2 Composants (`app/src/components/`)
 - `Album` : card 9 rem, title/artist/year•color, `onClick` → détail.
 - `Modale` : form title/artist/coverUrl/barCode/year/trackCount/diskCount/**editionSize** + selects format/variant/genre/style/color + checkbox collection + price/condition/**boughtAt**/**notes**/**copyNumber**/gifted. Réutilisée Catalog & MyCollection.
 - `AddAlbumFab` : bouton flottant partagé (`IoAddOutline`, `fixed bottom-24 right-6`) sur Catalog et MyCollection.
 - `BackButton` : bouton Retour partagé (avec fallback), sur les fiches album et `MyAlbumDetails`.
-- `Header` : logo → `/`, toggle de thème clair/sombre, badge ADMIN `/dashboard`, avatar `username[0]` → `/profile`, logout.
+- `Header` : logo → `/`, toggle de thème clair/sombre, badge ADMIN `/dashboard`, avatar `username[0]` → `/profile`, logout (boutons directs en desktop, `hidden sm:flex`). En mobile (`<640px`) : **bouton burger** (`☰`, `aria-label="Menu"`, `aria-expanded`/`aria-controls="header-menu"`) ouvrant un panneau avec profil / admin / déconnexion si loggé, sinon Connexion / Inscription, puis les liens CGU et Mentions légales ; Échap ferme et rend le focus au bouton.
 - `NavBar` : bottom fixed 16h, switch `IoHome` | `IoLibrary`/`IoHeart`/`IoStatsChart` (loggé) vs `IoLogIn`/`IoPersonAdd` (visiteur).
-- `Layout` : `flex-col h-dvh`, `Header` + `main overflow-y-auto` + `NavBar`.
+- `Layout` : `flex-col h-dvh`, `Header` + `main overflow-y-auto` + `NavBar` ; footer légal (`CGU` · `Mentions légales`) sous le contenu en desktop uniquement (`hidden sm:flex`).
 - `SearchBar` : debounce 500 ms ≥3 chars → `GET https://api.discogs.com/database/search?q=<query>&token=TON_TOKEN_DISCOGS` (axios), intégré au scan barcode (`useBarcodeScanner` → sélection release → auto-fill `Modale`).
 
 Thème clair : `ThemeProvider` (`localStorage va-theme`, attribut `data-theme` sur `<html>`) + overrides CSS `[data-theme=light]` dans `app/src/styles/index.css`.
