@@ -1,5 +1,5 @@
 import { useEffect, useRef } from "react";
-import { Outlet, useLocation } from "react-router-dom";
+import { Link, Outlet, useLocation } from "react-router-dom";
 import Header from "../Header";
 import NavBar from "../NavBar";
 
@@ -56,6 +56,14 @@ const Layout = () => {
         className="flex-1 w-full overflow-y-auto bg-[#0a0a0a]"
       >
         <Outlet />
+        <footer className="hidden sm:flex items-center justify-center gap-6 py-5 border-t border-white/10 text-xs text-gray-500">
+          <Link to="/cgu" className="hover:text-white transition-colors">
+            Conditions générales d'utilisation
+          </Link>
+          <Link to="/mentions-legales" className="hover:text-white transition-colors">
+            Mentions légales
+          </Link>
+        </footer>
       </main>
       <NavBar />
     </div>
