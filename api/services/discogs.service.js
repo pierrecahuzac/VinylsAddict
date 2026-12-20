@@ -65,7 +65,7 @@ const buildEdition = (release) => {
 };
 
 export const DiscogsService = {
-  search: async ({ query, type = "release", page = 1, per_page = 20 }) => {
+  search: async ({ query, type = "release", page = 1, per_page = 20, format }) => {
     try {
       const response = await discogsClient.get("/database/search", {
         params: {
@@ -73,6 +73,8 @@ export const DiscogsService = {
           type,
           page,
           per_page,
+          // Filtre Discogs ex. "Vinyl" — permet d'exclure CDs/cassettes des résultats
+          ...(format ? { format } : {}),
         },
       });
       return response.data;

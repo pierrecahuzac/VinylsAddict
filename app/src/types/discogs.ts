@@ -54,5 +54,7 @@ export interface DiscogsSearchResult {
   thumb?: string;
   format?: string[];
   catno?: string;
+  /** Tableau des labels renvoyé par la recherche Discogs (1ère entrée = label principal) */
+  label?: string[];
   editionInfo?: DiscogsEditionInfo;
 }
