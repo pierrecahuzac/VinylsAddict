@@ -2,7 +2,6 @@ import { useRef, useState, type ChangeEvent } from "react";
 import type { ModaleProps } from "../../types/modale";
 import type { MetadataItem } from "../../types/album";
 import type {
-  DiscogsEditionInfo,
   DiscogsFormat,
   DiscogsRelease,
   DiscogsSearchResult,
@@ -210,38 +209,37 @@ const Modale = ({
   const [discogsQuery, setDiscogsQuery] = useState("");
   const [discogsResults, setDiscogsResults] = useState<DiscogsSearchResult[]>([]);
   const [isSearchingDiscogs, setIsSearchingDiscogs] = useState(false);
+  const [discogsPage, setDiscogsPage] = useState(1);
+  const [discogsTotalPages, setDiscogsTotalPages] = useState(1);
+  const [discogsTotalItems, setDiscogsTotalItems] = useState(0);
   const modalRef = useRef<HTMLDivElement>(null);
 
   useModalA11y(modalRef, () => setModaleAddNewAlbum(false));
 
-  const handleDiscogsSearch = async () => {
+  // 50 résultats par page (plafond Discogs = 100) + pagination serveur.
+  // Filtre "Vinyl" toujours actif : ne affiche que les vinyles, sans bouton.
+  // Aucun enrichissement "editions" ici : 1 seule requête par page
+  // (l'ancien enrichissement coûtait jusqu'à 10 appels release et
+  // dépassait le quota Discogs de 60 req/min dès 2 pages affichées).
+  const handleDiscogsSearch = async (page = 1) => {
     if (!discogsQuery.trim()) return;
     setIsSearchingDiscogs(true);
     try {
-      const res = await api.get(
-        `/discogs/search?q=${encodeURIComponent(discogsQuery)}&type=release&per_page=10`,
-      );
+      const res = await api.get("/discogs/search", {
+        params: {
+          q: discogsQuery.trim(),
+          type: "release",
+          page,
+          per_page: 50,
+          format: "Vinyl",
+        },
+      });
       const results: DiscogsSearchResult[] = res.data.results || [];
+      const pagination = res.data.pagination || {};
       setDiscogsResults(results);
-
-      if (results.length) {
-        try {
-          const editionsRes = await api.get("/discogs/editions", {
-            params: { ids: results.map((item) => item.id).join(",") },
-          });
-          const editions: DiscogsEditionInfo[] = editionsRes.data.editions || [];
-          setDiscogsResults(
-            results.map((item) => ({
-              ...item,
-              editionInfo: editions.find(
-                (edition) => String(edition.id) === String(item.id),
-              ),
-            })),
-          );
-        } catch (err) {
-          console.error("Erreur chargement des éditions Discogs:", err);
-        }
-      }
+      setDiscogsPage(pagination.page || page);
+      setDiscogsTotalPages(pagination.pages || 1);
+      setDiscogsTotalItems(typeof pagination.items === "number" ? pagination.items : results.length);
     } catch (err) {
       console.error("Erreur recherche Discogs:", err);
     } finally {
@@ -368,7 +366,7 @@ const Modale = ({
         role="dialog"
         aria-modal="true"
         aria-labelledby="add-album-title"
-        className="bg-white/5 w-full max-w-lg rounded-2xl border border-white/10 shadow-2xl my-8"
+        className="bg-white/5 w-full max-w-2xl rounded-2xl border border-white/10 shadow-2xl my-8"
       >
         
         <form onSubmit={submitNewAlbum} className="p-6 space-y-5">
@@ -388,7 +386,7 @@ const Modale = ({
               <div className="flex gap-2">
                 <button
                   type="button"
-                  onClick={handleDiscogsSearch}
+                  onClick={() => handleDiscogsSearch(1)}
                   disabled={isSearchingDiscogs || !discogsQuery.trim()}
                   className="flex-1 sm:flex-none px-4 py-3 bg-[#10b981] text-gray-950 font-bold text-sm rounded-xl hover:bg-amber-400 disabled:opacity-50 transition-all"
                 >
@@ -406,49 +404,82 @@ const Modale = ({
             </div>
             <div id="barcode-scanner-reader" className="w-full bg-black rounded-xl" />
             {discogsResults.length > 0 && (
-              <div className="max-h-60 overflow-y-auto space-y-2 bg-[#0a0a0a] p-2 rounded-xl border border-white/10">
-                {discogsResults.map((item) => (
-                  <button
-                    key={item.id}
-                    type="button"
-                    onClick={() => handleSelectDiscogsRelease(item.id)}
-                    className="flex w-full items-center gap-3 p-2 text-left hover:bg-white/10 rounded-lg cursor-pointer transition-colors"
-                  >
-                    <img
-                      src={proxiedImage(item.cover_image || item.thumb) || "/VA_logo.webp"}
-                      alt={`Pochette de ${item.title}`}
-                      referrerPolicy="no-referrer"
-                      onError={(e) => {
-                        const image = e.currentTarget;
-                        if (!image.src.endsWith("/VA_logo.webp")) {
-                          image.src = "/VA_logo.webp";
-                        }
-                      }}
-                      className="w-12 h-12 object-cover rounded-md bg-black/50"
-                    />
-                    <div className="flex-1 min-w-0">
-                      <p className="text-white text-xs font-semibold truncate">{item.title}</p>
-                      <p className="text-gray-400 text-[10px] truncate">
-                        {[
-                          item.year || "Année inconnue",
-                          item.country,
-                          item.editionInfo?.edition ||
-                            item.editionInfo?.color ||
-                            item.format?.join(", "),
-                        ]
-                          .filter(Boolean)
-                          .join(" • ")}
-                      </p>
-                      {(item.editionInfo?.label || item.catno) && (
-                        <p className="text-gray-500 text-[10px] truncate">
-                          {[item.editionInfo?.label, item.editionInfo?.catno || item.catno]
-                            .filter(Boolean)
-                            .join(" · ")}
-                        </p>
-                      )}
-                    </div>
-                  </button>
-                ))}
+              <div className="space-y-2">
+                {/* Compteur + pagination */}
+                <div className="flex items-center justify-between gap-2 px-1">
+                  <span aria-live="polite" className="text-[11px] text-gray-400">
+                    {discogsTotalItems} résultat{discogsTotalItems > 1 ? "s" : ""}
+                  </span>
+                  <div className="flex items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() => handleDiscogsSearch(discogsPage - 1)}
+                      disabled={isSearchingDiscogs || discogsPage <= 1}
+                      aria-label="Page précédente"
+                      className="px-3 py-1 rounded-lg bg-[#0a0a0a] border border-white/10 text-gray-300 text-[11px] font-bold hover:bg-white/10 disabled:opacity-40 transition-all"
+                    >
+                      ←
+                    </button>
+                    <span className="text-[11px] text-gray-400 tabular-nums">
+                      Page {discogsPage} / {Math.max(discogsTotalPages, 1)}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => handleDiscogsSearch(discogsPage + 1)}
+                      disabled={isSearchingDiscogs || discogsPage >= discogsTotalPages}
+                      aria-label="Page suivante"
+                      className="px-3 py-1 rounded-lg bg-[#0a0a0a] border border-white/10 text-gray-300 text-[11px] font-bold hover:bg-white/10 disabled:opacity-40 transition-all"
+                    >
+                      →
+                    </button>
+                  </div>
+                </div>
+
+                {/* Grille de résultats : grande zone de défilement */}
+                <div className="max-h-[55vh] overflow-y-auto pr-1">
+                  <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
+                    {discogsResults.map((item) => (
+                      <button
+                        key={item.id}
+                        type="button"
+                        onClick={() => handleSelectDiscogsRelease(item.id)}
+                        title={item.title}
+                        className="group flex flex-col overflow-hidden rounded-xl border border-white/10 bg-[#0a0a0a] text-left hover:border-[#10b981] hover:bg-white/5 focus-visible:border-[#10b981] transition-all"
+                      >
+                        <img
+                          src={proxiedImage(item.cover_image || item.thumb) || "/VA_logo.webp"}
+                          alt=""
+                          referrerPolicy="no-referrer"
+                          loading="lazy"
+                          onError={(e) => {
+                            const image = e.currentTarget;
+                            if (!image.src.endsWith("/VA_logo.webp")) {
+                              image.src = "/VA_logo.webp";
+                            }
+                          }}
+                          className="w-full aspect-square object-cover bg-black/50"
+                        />
+                        <div className="p-2 space-y-0.5 min-w-0">
+                          <p className="text-white text-[11px] font-semibold leading-tight line-clamp-2">
+                            {item.title}
+                          </p>
+                          <p className="text-[10px] font-bold text-[#10b981]">
+                            {[item.year, item.country].filter(Boolean).join(" • ") ||
+                              "Année inconnue"}
+                          </p>
+                          <p className="text-[10px] text-gray-500 truncate">
+                            {[
+                              item.editionInfo?.label || item.label?.[0],
+                              item.editionInfo?.catno || item.catno,
+                            ]
+                              .filter(Boolean)
+                              .join(" · ") || item.format?.join(" · ")}
+                          </p>
+                        </div>
+                      </button>
+                    ))}
+                  </div>
+                </div>
               </div>
             )}
           </div>

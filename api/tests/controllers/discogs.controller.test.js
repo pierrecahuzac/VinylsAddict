@@ -31,9 +31,26 @@ describe('DiscogsController', () => {
     DiscogsService.search.mockResolvedValue({ results: [] });
 
     await DiscogsController.search(req, res);
-    expect(DiscogsService.search).toHaveBeenCalledWith({ query: 'Daft Punk', type: undefined, page: undefined, per_page: undefined });
+    expect(DiscogsService.search).toHaveBeenCalledWith({ query: 'Daft Punk', type: undefined, page: 1, per_page: 20, format: undefined });
     expect(res.status).toHaveBeenCalledWith(200);
     expect(res.json).toHaveBeenCalledWith({ results: [] });
+  });
+
+  it('search transmet le filtre format et la pagination demandés', async () => {
+    req.query = { q: 'Discovery', type: 'release', page: '3', per_page: '50', format: 'Vinyl' };
+    DiscogsService.search.mockResolvedValue({ results: [], pagination: { page: 3, per_page: 50, pages: 4, items: 160 } });
+
+    await DiscogsController.search(req, res);
+    expect(DiscogsService.search).toHaveBeenCalledWith({ query: 'Discovery', type: 'release', page: 3, per_page: 50, format: 'Vinyl' });
+    expect(res.status).toHaveBeenCalledWith(200);
+  });
+
+  it('search borne la pagination (page ≥ 1, per_page ≤ 100)', async () => {
+    req.query = { q: 'x', page: '-7', per_page: '9999' };
+    DiscogsService.search.mockResolvedValue({ results: [] });
+
+    await DiscogsController.search(req, res);
+    expect(DiscogsService.search).toHaveBeenCalledWith({ query: 'x', type: undefined, page: 1, per_page: 100, format: undefined });
   });
 
   it('getRelease retourne 400 si id est manquant', async () => {

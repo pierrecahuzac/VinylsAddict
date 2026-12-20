@@ -3,11 +3,14 @@ import { DiscogsService } from "../services/discogs.service.js";
 export const DiscogsController = {
   search: async (req, res) => {
     try {
-      const { q, type, page, per_page } = req.query;
+      const { q, type, format } = req.query;
       if (!q) {
         return res.status(400).json({ message: "Le paramètre de recherche 'q' est requis." });
       }
-      const data = await DiscogsService.search({ query: q, type, page, per_page });
+      // Pagination : Discogs accepte max 100 par page ; page ≥ 1.
+      const page = Math.max(1, Number.parseInt(String(req.query.page), 10) || 1);
+      const per_page = Math.min(100, Math.max(1, Number.parseInt(String(req.query.per_page), 10) || 20));
+      const data = await DiscogsService.search({ query: q, type, page, per_page, format });
       return res.status(200).json(data);
     } catch (error) {
       return res.status(500).json({ error: error.message });
