@@ -71,6 +71,7 @@ const AlbumController = {
         trackCount,
         formatId,
         barCode,
+        discogsId,
         editionSize,
         copyNumber,
         boughtAt,
@@ -98,6 +99,13 @@ const AlbumController = {
       if (parsedBoughtAt && Number.isNaN(parsedBoughtAt.getTime())) {
         return res.status(400).json({ message: "boughtAt doit être une date valide." });
       }
+      const parsedDiscogsId =
+        discogsId !== undefined && discogsId !== null && discogsId !== ""
+          ? Number(discogsId)
+          : null;
+      if (parsedDiscogsId !== null && (Number.isNaN(parsedDiscogsId) || parsedDiscogsId <= 0)) {
+        return res.status(400).json({ message: "discogsId doit être un entier positif." });
+      }
 
       const result = await AlbumService.create(userId, {
         title,
@@ -118,6 +126,7 @@ const AlbumController = {
         signed,
         gifted,
         parsedEditionSize,
+        parsedDiscogsId,
         copyNumber: copyNumber ? String(copyNumber).trim() : null,
         parsedBoughtAt,
         notes: notes ? String(notes).trim() : null,

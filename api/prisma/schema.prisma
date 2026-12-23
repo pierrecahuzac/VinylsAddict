@@ -34,6 +34,7 @@ model Album {
   releaseDate    Int?
   coverUrl       String?
   barCode        String?
+  discogsId      Int?
   color          String?
   editionSize    Int?
   createdAt      DateTime      @default(now())

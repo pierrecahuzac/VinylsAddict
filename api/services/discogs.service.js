@@ -16,6 +16,16 @@ const RELEASE_CACHE_TTL = 60 * 60 * 1000;
 const RELEASE_CACHE_MAX_SIZE = 200;
 const releaseCache = new Map();
 
+// Prix (suggestions basées sur les ventes finalisées Discogs) : 24h si
+// renseigné, 1h si vide (une suggestion peut apparaître plus tard).
+const PRICE_CACHE_TTL = 24 * 60 * 60 * 1000;
+const PRICE_CACHE_EMPTY_TTL = 60 * 60 * 1000;
+const priceCache = new Map();
+
+// Résolution d'un id Discogs via code-barres / requête : 24h.
+const FIND_ID_CACHE_TTL = 24 * 60 * 60 * 1000;
+const findIdCache = new Map();
+
 const EDITION_COLORS = [
   "black", "white", "red", "blue", "green", "yellow", "orange", "purple",
   "pink", "gold", "silver", "grey", "gray", "brown", "clear", "transparent",
@@ -127,6 +137,59 @@ export const DiscogsService = {
     }
 
     return editions;
+  },
+
+  // Suggestions de prix Discogs : calculées par Discogs à partir des ventes
+  // finalisées récentes (ni le prix d'annonce le plus bas, ni le plus cher).
+  // Nécessite un token dont le compte a rempli ses paramètres vendeur.
+  getPriceSuggestions: async (releaseId) => {
+    const key = String(releaseId);
+    const cached = priceCache.get(key);
+    if (cached && cached.expiresAt > Date.now()) {
+      return cached.data;
+    }
+
+    try {
+      const response = await discogsClient.get(`/marketplace/price_suggestions/${key}`);
+      const data = response.data || {};
+      priceCache.set(key, {
+        data,
+        expiresAt: Date.now() + (Object.keys(data).length ? PRICE_CACHE_TTL : PRICE_CACHE_EMPTY_TTL),
+      });
+      return data;
+    } catch (error) {
+      console.error(
+        "Discogs API Price Suggestions Error:",
+        error.response?.data || error.message,
+      );
+      throw new Error("Erreur lors de la récupération des prix sur Discogs.");
+    }
+  },
+
+  // Trouve l'id d'une release Discogs par code-barres (prioritaire, fiable)
+  // ou par requête libre (titre + artiste, moins précis sur les pressions).
+  findReleaseId: async ({ barcode, query }) => {
+    const cacheKey = barcode ? `barcode:${barcode}` : `q:${query}`;
+    const cached = findIdCache.get(cacheKey);
+    if (cached && cached.expiresAt > Date.now()) {
+      return cached.data;
+    }
+
+    try {
+      const params = { type: "release", per_page: 1 };
+      if (barcode) params.barcode = barcode;
+      else params.q = query;
+      const response = await discogsClient.get("/database/search", { params });
+      const id = response.data?.results?.[0]?.id ?? null;
+      findIdCache.set(cacheKey, { data: id, expiresAt: Date.now() + FIND_ID_CACHE_TTL });
+      if (findIdCache.size > 200) {
+        findIdCache.delete(findIdCache.keys().next().value);
+      }
+      return id;
+    } catch (error) {
+      console.error("Discogs API Find Release Error:", error.response?.data || error.message);
+      return null;
+    }
   },
 
   getImage: async (url) => {
