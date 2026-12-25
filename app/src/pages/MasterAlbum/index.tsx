@@ -93,6 +93,24 @@ const MasterAlbum = () => {
         },
       );
       setMasterAlbumDetails(response.data);
+      // Id Discogs absent : l'endpoint prix le résout (titre/artiste),
+      // le persiste côté API — le lien « Voir la fiche » apparaît ensuite.
+      if (!response.data?.discogsId && userIsLogged) {
+        void axios
+          .get(`${import.meta.env.VITE_BACKEND_URL_DEV}/discogs/price`, {
+            params: { albumId: id },
+            withCredentials: true,
+          })
+          .then((res) => {
+            const resolved = res.data?.discogsId;
+            if (resolved) {
+              setMasterAlbumDetails((prev) =>
+                prev ? { ...prev, discogsId: resolved } : prev,
+              );
+            }
+          })
+          .catch(() => undefined);
+      }
       await Promise.all([albumIsInUserWishlist(), albumIsInUserCollection()]);
     } catch (error) {
       console.error("Erreur lors de la récupération des données", error);
