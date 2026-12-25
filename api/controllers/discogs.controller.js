@@ -1,4 +1,17 @@
 import { DiscogsService } from "../services/discogs.service.js";
+import { AlbumService } from "../services/album.service.js";
+
+// États (nameEN des conditions) → clés de suggestions Discogs.
+const DISCOGS_CONDITION_KEYS = {
+  mint: "Mint (M)",
+  "near mint": "Near Mint (NM or M-)",
+  "very good plus": "Very Good Plus (VG+)",
+  "very good": "Very Good (VG)",
+  "good plus": "Good Plus (G+)",
+  good: "Good (G)",
+  fair: "Fair (F)",
+  poor: "Poor (P)",
+};
 
 export const DiscogsController = {
   search: async (req, res) => {
@@ -60,6 +73,114 @@ export const DiscogsController = {
       }
       const editions = await DiscogsService.getEditions(editionIds);
       return res.status(200).json({ editions });
+    } catch (error) {
+      return res.status(500).json({ error: error.message });
+    }
+  },
+
+  // Prix estimé d'un vinyle, par ordre de priorité :
+  // 1) le « prix moyen » du bloc Statistiques de la page release Discogs
+  //    (moyenne des ventes finalisées affichée publiquement, ex. 39,74 €),
+  // 2) sinon les suggestions officielles (paramètres vendeur remplis).
+  // Soit via releaseId direct, soit via albumId (UserAlbum ou Album) avec
+  // résolution automatique de l'id Discogs (code-barres prioritaire, puis
+  // titre + artiste), mémorisée en base.
+  getPrice: async (req, res) => {
+    try {
+      const { releaseId, albumId } = req.query;
+      if (!releaseId && !albumId) {
+        return res.status(400).json({ message: "Le paramètre 'releaseId' ou 'albumId' est requis." });
+      }
+
+      let discogsReleaseId = null;
+      let conditionKey = null;
+
+      if (albumId) {
+        const userAlbum = await AlbumService.getUserAlbumForPrice(String(albumId));
+        const album = userAlbum?.album || (await AlbumService.getById(String(albumId)));
+        if (!album) {
+          return res.status(404).json({ message: "Album introuvable." });
+        }
+        discogsReleaseId = album.discogsId;
+        if (!discogsReleaseId && album.barCode) {
+          discogsReleaseId = await DiscogsService.findReleaseId({ barcode: String(album.barCode) });
+        }
+        if (!discogsReleaseId && album.title && album.artist) {
+          discogsReleaseId = await DiscogsService.findReleaseId({
+            query: `${album.artist} ${album.title}`,
+          });
+        }
+        if (discogsReleaseId && !album.discogsId) {
+          await AlbumService.setDiscogsId(album.id, discogsReleaseId);
+        }
+        conditionKey = userAlbum?.condition?.nameEN || null;
+      } else {
+        discogsReleaseId = Number.parseInt(String(releaseId), 10);
+        if (Number.isNaN(discogsReleaseId) || discogsReleaseId <= 0) {
+          return res.status(400).json({ message: "Le paramètre 'releaseId' doit être un entier positif." });
+        }
+      }
+
+      if (!discogsReleaseId) {
+        return res.status(200).json({ available: false, reason: "no_release" });
+      }
+
+      // 1) Source principale : le bloc « Statistiques » de la page release
+      //    Discogs — le prix moyen des ventes finalisées affiché publiquement
+      //    (ex. Clayman : 39,74 €), avec la fourchette et la dernière vente.
+      const stats = await DiscogsService.getPageStats(discogsReleaseId);
+      if (stats && typeof stats.average === "number") {
+        return res.status(200).json({
+          available: true,
+          discogsId: discogsReleaseId,
+          source: "release_page",
+          currency: stats.currency || "EUR",
+          average: stats.average,
+          low: stats.low ?? null,
+          high: stats.high ?? null,
+          lastSold: stats.lastSold || null,
+          reference: {
+            condition: conditionKey || null,
+            label: "Prix moyen des ventes",
+            value: stats.average,
+          },
+        });
+      }
+
+      // 2) Repli : suggestions officielles (paramètres vendeur remplis).
+      const suggestions = await DiscogsService.getPriceSuggestions(discogsReleaseId);
+      const suggestionKeys = Object.keys(suggestions);
+      if (!suggestionKeys.length) {
+        return res.status(200).json({
+          available: false,
+          discogsId: discogsReleaseId,
+          reason: "no_suggestions",
+        });
+      }
+
+      // Référence : l'état de l'exemplaire, sinon VG+ (état le plus courant
+      // des ventes), sinon la première suggestion disponible.
+      const preferredKey =
+        (conditionKey && DISCOGS_CONDITION_KEYS[conditionKey]) || "Very Good Plus (VG+)";
+      const referenceKey = suggestionKeys.includes(preferredKey)
+        ? preferredKey
+        : suggestionKeys.includes("Very Good Plus (VG+)")
+          ? "Very Good Plus (VG+)"
+          : suggestionKeys[0];
+      const reference = suggestions[referenceKey];
+
+      return res.status(200).json({
+        available: true,
+        discogsId: discogsReleaseId,
+        source: "price_suggestions",
+        currency: reference?.currency || "EUR",
+        suggestions,
+        reference: {
+          condition: conditionKey || "very good plus",
+          label: referenceKey,
+          value: reference?.value ?? null,
+        },
+      });
     } catch (error) {
       return res.status(500).json({ error: error.message });
     }

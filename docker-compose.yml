@@ -25,7 +25,7 @@ services:
       - DISCOGS_USER_AGENT=${DISCOGS_USER_AGENT:-VinylsAddict/1.0}
       - DISCOGS_TOKEN=${DISCOGS_TOKEN:-}
     command: >
-      sh -c "if [ ! -f node_modules/.bin/prisma ]; then npm install; fi &&
+      sh -c "if [ ! -f node_modules/.bin/prisma ] || [ ! -d node_modules/playwright-core ]; then npm install; fi &&
              npx prisma generate &&
              npx prisma migrate deploy &&
              npx prisma db seed &&

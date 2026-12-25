@@ -1,6 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { DiscogsController } from '../../controllers/discogs.controller.js';
 import { DiscogsService } from '../../services/discogs.service.js';
+import { AlbumService } from '../../services/album.service.js';
 
 vi.mock('../../services/discogs.service.js', () => ({
   DiscogsService: {
@@ -8,6 +9,17 @@ vi.mock('../../services/discogs.service.js', () => ({
     getRelease: vi.fn(),
     getEditions: vi.fn(),
     getImage: vi.fn(),
+    getPriceSuggestions: vi.fn(),
+    findReleaseId: vi.fn(),
+    getPageStats: vi.fn(),
+  },
+}));
+
+vi.mock('../../services/album.service.js', () => ({
+  AlbumService: {
+    getById: vi.fn(),
+    getUserAlbumForPrice: vi.fn(),
+    setDiscogsId: vi.fn(),
   },
 }));
 
@@ -83,5 +95,148 @@ describe('DiscogsController', () => {
     expect(DiscogsService.getEditions).toHaveBeenCalledWith(['123', '456']);
     expect(res.status).toHaveBeenCalledWith(200);
     expect(res.json).toHaveBeenCalledWith({ editions: [{ id: 123, color: 'Blue' }] });
+  });
+
+  // ── getPrice (prix estimé basé sur les ventes finalisées) ──
+
+  it('getPrice retourne 400 sans releaseId ni albumId', async () => {
+    await DiscogsController.getPrice(req, res);
+    expect(res.status).toHaveBeenCalledWith(400);
+  });
+
+  it('getPrice retourne 400 si releaseId invalide', async () => {
+    req.query = { releaseId: 'abc' };
+    await DiscogsController.getPrice(req, res);
+    expect(res.status).toHaveBeenCalledWith(400);
+  });
+
+  it('getPrice retourne 404 si albumId inconnu', async () => {
+    req.query = { albumId: 'inconnu' };
+    AlbumService.getUserAlbumForPrice.mockResolvedValue(null);
+    AlbumService.getById.mockResolvedValue(null);
+
+    await DiscogsController.getPrice(req, res);
+    expect(res.status).toHaveBeenCalledWith(404);
+  });
+
+  it('getPrice normalise les suggestions et référence VG+ avec releaseId', async () => {
+    req.query = { releaseId: '456' };
+    DiscogsService.getPriceSuggestions.mockResolvedValue({
+      'Very Good Plus (VG+)': { currency: 'EUR', value: 9.8 },
+      'Mint (M)': { currency: 'EUR', value: 14.3 },
+    });
+
+    await DiscogsController.getPrice(req, res);
+    expect(DiscogsService.getPriceSuggestions).toHaveBeenCalledWith(456);
+    expect(res.status).toHaveBeenCalledWith(200);
+    const body = res.json.mock.calls[0][0];
+    expect(body.available).toBe(true);
+    expect(body.currency).toBe('EUR');
+    expect(body.reference).toEqual({ condition: 'very good plus', label: 'Very Good Plus (VG+)', value: 9.8 });
+    expect(body.suggestions['Mint (M)'].value).toBe(14.3);
+  });
+
+  it('getPrice retourne available:false si aucune suggestion', async () => {
+    req.query = { releaseId: '456' };
+    DiscogsService.getPriceSuggestions.mockResolvedValue({});
+
+    await DiscogsController.getPrice(req, res);
+    expect(res.status).toHaveBeenCalledWith(200);
+    expect(res.json).toHaveBeenCalledWith({ available: false, discogsId: 456, reason: 'no_suggestions' });
+  });
+
+  it('getPrice résout l\'id via UserAlbum (code-barres) et mémorise en base', async () => {
+    req.query = { albumId: 'ua-1' };
+    AlbumService.getUserAlbumForPrice.mockResolvedValue({
+      album: { id: 'al-1', discogsId: null, barCode: '0724384960611', artist: 'Daft Punk', title: 'Discovery' },
+      condition: { nameEN: 'near mint' },
+    });
+    DiscogsService.findReleaseId.mockResolvedValue(999);
+    DiscogsService.getPriceSuggestions.mockResolvedValue({
+      'Near Mint (NM or M-)': { currency: 'EUR', value: 12.5 },
+      'Very Good Plus (VG+)': { currency: 'EUR', value: 9.8 },
+    });
+
+    await DiscogsController.getPrice(req, res);
+    expect(DiscogsService.findReleaseId).toHaveBeenCalledWith({ barcode: '0724384960611' });
+    expect(AlbumService.setDiscogsId).toHaveBeenCalledWith('al-1', 999);
+    const body = res.json.mock.calls[0][0];
+    expect(body.available).toBe(true);
+    expect(body.reference).toEqual({ condition: 'near mint', label: 'Near Mint (NM or M-)', value: 12.5 });
+  });
+
+  it('getPrice utilise l\'id déjà mémorisé sans re-chercher', async () => {
+    req.query = { albumId: 'ua-1' };
+    AlbumService.getUserAlbumForPrice.mockResolvedValue({
+      album: { id: 'al-1', discogsId: 777, barCode: null, artist: 'X', title: 'Y' },
+      condition: null,
+    });
+    DiscogsService.getPriceSuggestions.mockResolvedValue({
+      'Very Good Plus (VG+)': { currency: 'EUR', value: 5 },
+    });
+
+    await DiscogsController.getPrice(req, res);
+    expect(DiscogsService.findReleaseId).not.toHaveBeenCalled();
+    expect(AlbumService.setDiscogsId).not.toHaveBeenCalled();
+    expect(DiscogsService.getPriceSuggestions).toHaveBeenCalledWith(777);
+    expect(res.status).toHaveBeenCalledWith(200);
+  });
+
+  it('getPrice retourne no_release si rien trouvé pour un album', async () => {
+    req.query = { albumId: 'ua-1' };
+    AlbumService.getUserAlbumForPrice.mockResolvedValue({
+      album: { id: 'al-1', discogsId: null, barCode: null, artist: 'X', title: 'Y' },
+      condition: null,
+    });
+    DiscogsService.findReleaseId.mockResolvedValue(null);
+
+    await DiscogsController.getPrice(req, res);
+    expect(res.json).toHaveBeenCalledWith({ available: false, reason: 'no_release' });
+  });
+
+  // ── prix moyen de la page release (bloc Statistiques) ──
+
+  it('getPrice privilégie le prix moyen de la page release', async () => {
+    req.query = { releaseId: '16070875' };
+    DiscogsService.getPageStats.mockResolvedValue({
+      average: 39.74,
+      currency: 'EUR',
+      low: 29,
+      high: 84.72,
+      lastSold: '26 août 2026',
+    });
+
+    await DiscogsController.getPrice(req, res);
+    expect(DiscogsService.getPageStats).toHaveBeenCalledWith(16070875);
+    expect(DiscogsService.getPriceSuggestions).not.toHaveBeenCalled();
+    expect(res.status).toHaveBeenCalledWith(200);
+    const body = res.json.mock.calls[0][0];
+    expect(body.available).toBe(true);
+    expect(body.source).toBe('release_page');
+    expect(body.currency).toBe('EUR');
+    expect(body.average).toBe(39.74);
+    expect(body.low).toBe(29);
+    expect(body.high).toBe(84.72);
+    expect(body.lastSold).toBe('26 août 2026');
+    expect(body.reference).toEqual({
+      condition: null,
+      label: 'Prix moyen des ventes',
+      value: 39.74,
+    });
+  });
+
+  it('getPrice bascule sur les suggestions si la page na pas de stats', async () => {
+    req.query = { releaseId: '456' };
+    DiscogsService.getPageStats.mockResolvedValue(null);
+    DiscogsService.getPriceSuggestions.mockResolvedValue({
+      'Very Good Plus (VG+)': { currency: 'EUR', value: 9.8 },
+    });
+
+    await DiscogsController.getPrice(req, res);
+    expect(DiscogsService.getPriceSuggestions).toHaveBeenCalledWith(456);
+    const body = res.json.mock.calls[0][0];
+    expect(body.available).toBe(true);
+    expect(body.source).toBe('price_suggestions');
+    expect(body.reference.value).toBe(9.8);
   });
 });

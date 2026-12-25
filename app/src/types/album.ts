@@ -18,6 +18,8 @@ export interface AlbumFormState {
   boughtAt?: string;
   notes?: string;
   barCode?: string | bigint;
+  /** Id de la release Discogs sélectionnée (auto-remplissage) */
+  discogsId?: number | string | null;
 }
 
 export interface AlbumProps {
@@ -70,6 +72,7 @@ export interface AlbumData {
   diskNumber?: number;
   editionSize?: number | null;
   barCode?: string;
+  discogsId?: number | null;
   format?: {
     speed?: string;
     name: string;

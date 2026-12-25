@@ -17,6 +17,7 @@ import {
   IoPencilOutline,
   IoChevronBackOutline,
   IoChevronForwardOutline,
+  IoTrendingUpOutline,
 } from "react-icons/io5";
 import { useUser } from "../../contexts/userContext";
 import useToast from "../../hooks/useToast";
@@ -29,6 +30,14 @@ import type { FullAlbumState } from "../../types/album";
 type LightboxImage = {
   src: string;
   alt: string;
+};
+
+const formatMarketPrice = (value: number, currency: string) => {
+  try {
+    return new Intl.NumberFormat("fr-FR", { style: "currency", currency }).format(value);
+  } catch {
+    return `${value.toFixed(2)} ${currency}`;
+  }
 };
 
 type LightboxState = {
@@ -65,6 +74,15 @@ const MyAlbumDetails = () => {
   const { allMetadata, getAllMetadata } = useCollection();
 
   const [data, setData] = useState<FullAlbumState | null>(null);
+  const [marketPriceState, setMarketPriceState] = useState<{
+    albumId: string;
+    value: number;
+    currency: string;
+    label: string;
+    low?: number | null;
+    high?: number | null;
+    lastSold?: string | null;
+  } | null>(null);
   const [loading, setLoading] = useState<boolean>(true);
   const [error, setError] = useState<string | null>(null);
   const [modaleDeleteAlbum, setModaleDeleteAlbum] = useState(false);
@@ -127,6 +145,40 @@ const MyAlbumDetails = () => {
     getAllMetadata();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [albumId, userIsLogged]);
+
+  // Prix estimé du vinyle : suggestions Discogs basées sur les ventes
+  // finalisées (état de l'exemplaire). Résolution de l'id Discogs côté API
+  // via code-barres, puis titre/artist ; cache 24h.
+  useEffect(() => {
+    if (!albumId) return;
+    let cancelled = false;
+    const fetchMarketPrice = async () => {
+      try {
+        const res = await axios.get(
+          `${import.meta.env.VITE_BACKEND_URL_DEV}/discogs/price`,
+          { params: { albumId }, withCredentials: true },
+        );
+        const price = res.data;
+        if (!cancelled && price?.available && typeof price.reference?.value === "number") {
+          setMarketPriceState({
+            albumId,
+            value: price.reference.value,
+            currency: price.currency || "EUR",
+            label: price.reference.label || "",
+            low: price.low ?? null,
+            high: price.high ?? null,
+            lastSold: price.lastSold || null,
+          });
+        }
+      } catch (err) {
+        console.error("Erreur estimation prix Discogs:", err);
+      }
+    };
+    void fetchMarketPrice();
+    return () => {
+      cancelled = true;
+    };
+  }, [albumId]);
 
   const prefersReducedMotion = () =>
     window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -297,6 +349,9 @@ const MyAlbumDetails = () => {
 
   const album = data.userAlbum?.album || data.album;
   const userAlbum = data.userAlbum;
+  // Prix estimé seulement si celui en mémoire correspond bien à l'album affiché.
+  const marketPrice =
+    marketPriceState?.albumId === albumId ? marketPriceState : null;
 
   const refreshDetails = async () => {
     if (!albumId) return;
@@ -626,6 +681,30 @@ const MyAlbumDetails = () => {
                 </p>
                 <p className="text-lg font-bold text-[#10b981]">{userAlbum?.price ? `${userAlbum.price} €` : "—"}</p>
               </div>
+              {marketPrice && (
+                <div className="space-y-1" data-testid="market-price">
+                  <p className="text-[10px] text-gray-400 font-bold uppercase flex items-center gap-1">
+                    <IoTrendingUpOutline size={12} aria-hidden /> Prix estimé (marché)
+                  </p>
+                  <p className="text-lg font-bold text-amber-400">
+                    {formatMarketPrice(marketPrice.value, marketPrice.currency)}
+                  </p>
+                  {marketPrice.label && (
+                    <p className="text-[10px] text-gray-500">{marketPrice.label}</p>
+                  )}
+                  {marketPrice.low != null && marketPrice.high != null && (
+                    <p className="text-[10px] text-gray-500">
+                      de {formatMarketPrice(marketPrice.low, marketPrice.currency)} à{" "}
+                      {formatMarketPrice(marketPrice.high, marketPrice.currency)}
+                    </p>
+                  )}
+                  {marketPrice.lastSold && (
+                    <p className="text-[10px] text-gray-600">
+                      Dernière vente : {marketPrice.lastSold}
+                    </p>
+                  )}
+                </div>
+              )}
               <div className="space-y-1">
                 <p className="text-[10px] text-gray-400 font-bold uppercase flex items-center gap-1">
                   <IoStarOutline size={12} aria-hidden /> État

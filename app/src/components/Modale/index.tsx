@@ -15,6 +15,14 @@ const proxiedImage = (url?: string) =>
     ? `${import.meta.env.VITE_BACKEND_URL_DEV}/discogs/image?url=${encodeURIComponent(url)}`
     : "";
 
+const formatDiscogsPrice = (value: number, currency: string) => {
+  try {
+    return new Intl.NumberFormat("fr-FR", { style: "currency", currency }).format(value);
+  } catch {
+    return `${value.toFixed(2)} ${currency}`;
+  }
+};
+
 const normalize = (value: string) =>
   value
     .toLowerCase()
@@ -212,6 +220,14 @@ const Modale = ({
   const [discogsPage, setDiscogsPage] = useState(1);
   const [discogsTotalPages, setDiscogsTotalPages] = useState(1);
   const [discogsTotalItems, setDiscogsTotalItems] = useState(0);
+  const [discogsPrice, setDiscogsPrice] = useState<{
+    value: number;
+    currency: string;
+    conditionLabel: string;
+    low?: number | null;
+    high?: number | null;
+  } | null>(null);
+  const [isFetchingDiscogsPrice, setIsFetchingDiscogsPrice] = useState(false);
   const modalRef = useRef<HTMLDivElement>(null);
 
   useModalA11y(modalRef, () => setModaleAddNewAlbum(false));
@@ -221,6 +237,30 @@ const Modale = ({
   // Aucun enrichissement "editions" ici : 1 seule requête par page
   // (l'ancien enrichissement coûtait jusqu'à 10 appels release et
   // dépassait le quota Discogs de 60 req/min dès 2 pages affichées).
+  // Prix estimé de la release sélectionnée : suggestions Discogs calculées
+  // à partir des ventes finalisées (état de l'exemplaire si connu, sinon VG+).
+  const fetchDiscogsPrice = async (releaseId: number) => {
+    setIsFetchingDiscogsPrice(true);
+    setDiscogsPrice(null);
+    try {
+      const res = await api.get("/discogs/price", { params: { releaseId } });
+      const data = res.data;
+      if (data?.available && typeof data.reference?.value === "number") {
+        setDiscogsPrice({
+          value: data.reference.value,
+          currency: data.currency || "EUR",
+          conditionLabel: data.reference.label || "",
+          low: data.low ?? null,
+          high: data.high ?? null,
+        });
+      }
+    } catch (err) {
+      console.error("Erreur estimation prix Discogs:", err);
+    } finally {
+      setIsFetchingDiscogsPrice(false);
+    }
+  };
+
   const handleDiscogsSearch = async (page = 1) => {
     if (!discogsQuery.trim()) return;
     setIsSearchingDiscogs(true);
@@ -298,6 +338,7 @@ const Modale = ({
           year,
           coverUrl,
           barCode: barcode || prev.barCode,
+          discogsId: releaseId,
           trackCount: trackCount ? String(trackCount) : prev.trackCount,
           diskCount: diskCount ? String(diskCount) : prev.diskCount,
           formatId: formatId || prev.formatId,
@@ -306,6 +347,7 @@ const Modale = ({
           genreId: genreId || prev.genreId,
           styleId: styleId || "",
         }));
+        void fetchDiscogsPrice(releaseId);
       }
     } catch (err) {
       console.error("Erreur chargement release Discogs:", err);
@@ -401,6 +443,51 @@ const Modale = ({
                   {isScanningBarcode ? "Arrêter" : "Scanner"}
                 </button>
               </div>
+
+              {/* Prix estimé (ventes finalisées Discogs) */}
+              {(isFetchingDiscogsPrice || discogsPrice) && (
+                <div
+                  data-testid="discogs-price"
+                  className="flex items-center justify-between gap-2 px-3 py-2 bg-[#10b981]/10 border border-[#10b981]/30 rounded-xl"
+                >
+                  {isFetchingDiscogsPrice ? (
+                    <p role="status" className="text-[11px] text-gray-400">
+                      Estimation du prix…
+                    </p>
+                  ) : discogsPrice ? (
+                    <>
+                      <p className="text-[11px] text-gray-300 min-w-0">
+                        Prix estimé :{" "}
+                        <span className="text-[#10b981] font-bold">
+                          {formatDiscogsPrice(discogsPrice.value, discogsPrice.currency)}
+                        </span>
+                        {discogsPrice.conditionLabel && (
+                          <span className="text-gray-500"> · {discogsPrice.conditionLabel}</span>
+                        )}
+                        {discogsPrice.low != null && discogsPrice.high != null && (
+                          <span className="text-gray-500">
+                            {" "}
+                            · {formatDiscogsPrice(discogsPrice.low, discogsPrice.currency)} –{" "}
+                            {formatDiscogsPrice(discogsPrice.high, discogsPrice.currency)}
+                          </span>
+                        )}
+                      </p>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setAlbum?.((prev) => ({
+                            ...prev,
+                            price: discogsPrice.value.toFixed(2),
+                          }))
+                        }
+                        className="shrink-0 px-3 py-1.5 bg-[#10b981]/20 border border-[#10b981] text-[#10b981] rounded-lg text-[11px] font-bold hover:bg-[#10b981] hover:text-gray-950 transition-all"
+                      >
+                        Utiliser
+                      </button>
+                    </>
+                  ) : null}
+                </div>
+              )}
             </div>
             <div id="barcode-scanner-reader" className="w-full bg-black rounded-xl" />
             {discogsResults.length > 0 && (

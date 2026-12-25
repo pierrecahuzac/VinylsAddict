@@ -50,6 +50,7 @@ export const AlbumService = {
           releaseDate: data.parsedYear,
           coverUrl: data.coverUrl,
           barCode: data.barCode || null,
+          discogsId: data.parsedDiscogsId ?? null,
           editionSize: data.parsedEditionSize,
           creator: { connect: { id: userId } },
           diskNumber: data.parsedDiskNumber,
@@ -83,4 +84,21 @@ export const AlbumService = {
   },
   update: async (id, data) => prisma.album.update({ where: { id }, data }),
   delete: async (id) => prisma.album.delete({ where: { id } }),
+
+  // Fiche utilisateur (avec album + état) pour l'estimation de prix.
+  // Retourne aussi null si l'id est celui d'un Album du catalogue.
+  getUserAlbumForPrice: async (id) =>
+    prisma.userAlbum.findUnique({
+      where: { id },
+      include: { album: true, condition: true },
+    }),
+
+  // Mémorise l'id Discogs résolu sur l'album ( évite de re-chercher ).
+  setDiscogsId: async (id, discogsId) => {
+    try {
+      await prisma.album.update({ where: { id }, data: { discogsId } });
+    } catch (error) {
+      console.error("Erreur mise à jour discogsId:", error.message);
+    }
+  },
 };

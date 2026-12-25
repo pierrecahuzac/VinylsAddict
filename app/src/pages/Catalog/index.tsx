@@ -44,6 +44,7 @@ const initialAlbumState: AlbumState = {
   copyNumber: "",
   boughtAt: "",
   notes: "",
+  discogsId: null,
 };
 
 const Catalog = () => {
