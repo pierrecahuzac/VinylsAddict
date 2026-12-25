@@ -1,5 +1,6 @@
 import { DiscogsService } from "../services/discogs.service.js";
 import { AlbumService } from "../services/album.service.js";
+import prisma from "../database/prismaClient.js";
 
 // États (nameEN des conditions) → clés de suggestions Discogs.
 const DISCOGS_CONDITION_KEYS = {
@@ -12,6 +13,31 @@ const DISCOGS_CONDITION_KEYS = {
   fair: "Fair (F)",
   poor: "Poor (P)",
 };
+
+// Sélection de la suggestion de référence : l'état de l'exemplaire, sinon
+// VG+ (état le plus courant des ventes), sinon la première disponible.
+// Partagé entre getPrice et getCollectionValue.
+const pickSuggestionReference = (suggestions, conditionKey) => {
+  const keys = Object.keys(suggestions);
+  if (!keys.length) return null;
+  const preferredKey =
+    (conditionKey && DISCOGS_CONDITION_KEYS[conditionKey]) || "Very Good Plus (VG+)";
+  const key = keys.includes(preferredKey)
+    ? preferredKey
+    : keys.includes("Very Good Plus (VG+)")
+      ? "Very Good Plus (VG+)"
+      : keys[0];
+  return { key, suggestion: suggestions[key] };
+};
+
+// Valeur de marché de la collection : agrégat des suggestions officielles
+// (une par exemplaire, selon son état) — sans navigateur, donc jamais
+// bloqué par Cloudflare. Résumé caché 15 min par utilisateur ; les prix
+// unitaires sont déjà cachés 24 h côté service.
+const COLLECTION_VALUE_TTL = 15 * 60 * 1000;
+const collectionValueCache = new Map();
+
+const round2 = (value) => Math.round(value * 100) / 100;
 
 export const DiscogsController = {
   search: async (req, res) => {
@@ -149,8 +175,8 @@ export const DiscogsController = {
 
       // 2) Repli : suggestions officielles (paramètres vendeur remplis).
       const suggestions = await DiscogsService.getPriceSuggestions(discogsReleaseId);
-      const suggestionKeys = Object.keys(suggestions);
-      if (!suggestionKeys.length) {
+      const reference = pickSuggestionReference(suggestions, conditionKey);
+      if (!reference) {
         return res.status(200).json({
           available: false,
           discogsId: discogsReleaseId,
@@ -160,28 +186,102 @@ export const DiscogsController = {
 
       // Référence : l'état de l'exemplaire, sinon VG+ (état le plus courant
       // des ventes), sinon la première suggestion disponible.
-      const preferredKey =
-        (conditionKey && DISCOGS_CONDITION_KEYS[conditionKey]) || "Very Good Plus (VG+)";
-      const referenceKey = suggestionKeys.includes(preferredKey)
-        ? preferredKey
-        : suggestionKeys.includes("Very Good Plus (VG+)")
-          ? "Very Good Plus (VG+)"
-          : suggestionKeys[0];
-      const reference = suggestions[referenceKey];
-
       return res.status(200).json({
         available: true,
         discogsId: discogsReleaseId,
         source: "price_suggestions",
-        currency: reference?.currency || "EUR",
+        currency: reference.suggestion?.currency || "EUR",
         suggestions,
         reference: {
           condition: conditionKey || "very good plus",
-          label: referenceKey,
-          value: reference?.value ?? null,
+          label: reference.key,
+          value: reference.suggestion?.value ?? null,
         },
       });
     } catch (error) {
+      return res.status(500).json({ error: error.message });
+    }
+  },
+
+  // Estimation de la valeur de marché de la collection : total, moyenne,
+  // vinyle le moins cher et le plus cher — suggestions officielles par
+  // exemplaire (état réel), sans navigateur.
+  getCollectionValue: async (req, res) => {
+    try {
+      const userId = req.userId;
+      const cached = collectionValueCache.get(userId);
+      if (cached && cached.expiresAt > Date.now()) {
+        return res.status(200).json(cached.data);
+      }
+
+      const userAlbums = await prisma.userAlbum.findMany({
+        where: { userId },
+        include: { album: true, condition: true },
+      });
+
+      let total = 0;
+      let priced = 0;
+      let min = null;
+      let max = null;
+
+      for (const userAlbum of userAlbums) {
+        const album = userAlbum.album;
+        if (!album) continue;
+
+        // Résolution de l'id Discogs (code-barres puis titre/artiste),
+        // persistée : le prochain appel de prix part directement.
+        let releaseId = album.discogsId;
+        if (!releaseId && album.barCode) {
+          releaseId = await DiscogsService.findReleaseId({
+            barcode: String(album.barCode),
+          });
+        }
+        if (!releaseId && album.title && album.artist) {
+          releaseId = await DiscogsService.findReleaseId({
+            query: `${album.artist} ${album.title}`,
+          });
+        }
+        if (!releaseId) continue;
+        if (!album.discogsId) {
+          await AlbumService.setDiscogsId(album.id, releaseId);
+        }
+
+        const suggestions = await DiscogsService.getPriceSuggestions(releaseId);
+        const reference = pickSuggestionReference(
+          suggestions,
+          userAlbum.condition?.nameEN,
+        );
+        const value = reference?.suggestion?.value;
+        if (typeof value !== "number") continue;
+
+        total += value;
+        priced += 1;
+        const entry = { value: round2(value), title: album.title, artist: album.artist };
+        if (!min || entry.value < min.value) min = entry;
+        if (!max || entry.value > max.value) max = entry;
+      }
+
+      const data = {
+        count: userAlbums.length,
+        priced,
+        currency: "EUR",
+        total: round2(total),
+        average: priced ? round2(total / priced) : 0,
+        min,
+        max,
+      };
+
+      collectionValueCache.set(userId, {
+        data,
+        expiresAt: Date.now() + COLLECTION_VALUE_TTL,
+      });
+      if (collectionValueCache.size > 50) {
+        collectionValueCache.delete(collectionValueCache.keys().next().value);
+      }
+
+      return res.status(200).json(data);
+    } catch (error) {
+      console.error("Discogs Collection Value Error:", error.message);
       return res.status(500).json({ error: error.message });
     }
   },

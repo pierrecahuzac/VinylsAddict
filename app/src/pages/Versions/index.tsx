@@ -2,8 +2,10 @@ import { useEffect, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import axios from "axios";
 import Album from "../../components/Album/index.tsx";
-import { IoArrowBackOutline } from "react-icons/io5";
+import { IoArrowBackOutline, IoOpenOutline } from "react-icons/io5";
 import { ALBUM_GRID_CLASS } from "../../lib/layout.ts";
+import { translateColorToFr } from "../../lib/color.ts";
+import { discogsReleaseUrl } from "../../lib/discogs.ts";
 
 interface VersionAlbum {
   id: string;
@@ -12,6 +14,7 @@ interface VersionAlbum {
   coverUrl?: string;
   releaseDate?: number | string;
   color?: string;
+  discogsId?: number | string | null;
   vinylVariant?: { name?: string; nameFR?: string } | null;
   format?: { name: string; speed?: string | null } | null;
 }
@@ -92,7 +95,9 @@ const Versions = () => {
           </p>
         ) : (
           <div role="list" className={ALBUM_GRID_CLASS}>
-            {albums.map((item) => (
+            {albums.map((item) => {
+              const discogsUrl = discogsReleaseUrl(item.discogsId);
+              return (
               <div key={item.id} role="listitem" className="relative">
                 <Album
                   id={item.id}
@@ -105,11 +110,23 @@ const Versions = () => {
                   className="w-full"
                   isListItem={false}
                 />
+                {/* Lien Discogs de la pression */}
+                {discogsUrl && (
+                  <a
+                    href={discogsUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    aria-label={`Voir ${item.title} sur Discogs`}
+                    className="absolute top-2 left-2 z-10 flex items-center gap-1 bg-[#0a0a0a]/80 backdrop-blur text-white text-[10px] px-2 py-1 rounded-full border border-white/20 hover:border-[#10b981] hover:text-[#10b981] transition-colors"
+                  >
+                    Discogs <IoOpenOutline size={10} aria-hidden />
+                  </a>
+                )}
                 {/* Variante badge */}
                 <div className="absolute top-2 right-2 flex gap-1">
                   {item.color && (
                     <span className="bg-[#0a0a0a]/80 backdrop-blur text-white text-[10px] px-2 py-1 rounded-full border border-white/20">
-                      {item.color}
+                      {translateColorToFr(item.color)}
                     </span>
                   )}
                   {item.vinylVariant && (
@@ -119,7 +136,8 @@ const Versions = () => {
                   )}
                 </div>
               </div>
-            ))}
+              );
+            })}
           </div>
         )}
       </section>

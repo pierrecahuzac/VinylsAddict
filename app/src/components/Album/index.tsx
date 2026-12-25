@@ -1,5 +1,6 @@
 import { IoHeart, IoLibrary } from "react-icons/io5";
 import type { AlbumProps } from "../../types/album";
+import { translateColorToFr } from "../../lib/color";
 
 const Album = ({
   id,
@@ -71,7 +72,7 @@ const Album = ({
         <p className="text-gray-400 text-xs truncate mt-0.5">{artist}</p>
         {(year || color) && (
           <span className="text-gray-500 text-[10px] font-medium mt-1 block">
-            {year} {color && `• ${color}`}
+            {year} {color && `• ${translateColorToFr(color)}`}
           </span>
         )}
       </div>

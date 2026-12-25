@@ -14,6 +14,8 @@ import {
   IoPricetagOutline,
   IoStatsChartOutline,
   IoStarOutline,
+  IoTrendingDownOutline,
+  IoTrendingUpOutline,
 } from "react-icons/io5";
 
 const countBy = <T,>(items: T[], keyFn: (item: T) => string | undefined) => {
@@ -41,12 +43,14 @@ const StatCard = ({
   suffix,
   icon,
   tone,
+  sub,
 }: {
   label: string;
   value: string;
   suffix?: string;
   icon: React.ReactNode;
   tone: string;
+  sub?: string;
 }) => (
   <div className="flex items-center gap-4 rounded-3xl border border-white/10 bg-white/5 p-5 shadow-lg">
     <div className={`flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl ${tone}`}>
@@ -58,6 +62,7 @@ const StatCard = ({
         {value}
         {suffix && <span className="ml-1 text-sm font-normal text-gray-400">{suffix}</span>}
       </p>
+      {sub && <p className="truncate text-[11px] text-gray-500">{sub}</p>}
     </div>
   </div>
 );
@@ -112,6 +117,15 @@ const MyStats = () => {
   const { albums, getAllUserAlbums, isLoading } =
     useCollection<UserAlbumData>("userAlbums");
   const [wishlistCount, setWishlistCount] = useState<number | null>(null);
+  // Valeur de marché estimée (suggestions Discogs par exemplaire).
+  const [marketValue, setMarketValue] = useState<{
+    count: number;
+    priced: number;
+    total: number;
+    average: number;
+    min: { value: number; title: string; artist: string } | null;
+    max: { value: number; title: string; artist: string } | null;
+  } | null>(null);
 
   const fetchWishlistCount = async () => {
     try {
@@ -126,10 +140,23 @@ const MyStats = () => {
     }
   };
 
+  const fetchMarketValue = async () => {
+    try {
+      const response = await axios.get(
+        `${import.meta.env.VITE_BACKEND_URL_DEV}/discogs/collection-value`,
+        { withCredentials: true },
+      );
+      setMarketValue(response.data);
+    } catch (error) {
+      console.error("Error fetching market value:", error);
+    }
+  };
+
   useEffect(() => {
     getAllUserAlbums();
     // eslint-disable-next-line react-hooks/set-state-in-effect
     fetchWishlistCount();
+    void fetchMarketValue();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -214,8 +241,47 @@ const MyStats = () => {
               tone="bg-amber-500/20 text-amber-400"
             />
           </div>
+          {marketValue && marketValue.priced > 0 && (
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+              <StatCard
+                label="Valeur de marché"
+                value={marketValue.total.toFixed(2)}
+                suffix="€"
+                sub={`estimation sur ${marketValue.priced}/${marketValue.count} vinyle(s)`}
+                icon={<IoTrendingUpOutline size={28} aria-hidden />}
+                tone="bg-emerald-500/20 text-emerald-400"
+              />
+              <StatCard
+                label="Prix moyen (marché)"
+                value={marketValue.average.toFixed(2)}
+                suffix="€"
+                sub="par vinyle estimé"
+                icon={<IoStatsChartOutline size={28} aria-hidden />}
+                tone="bg-teal-500/20 text-teal-400"
+              />
+              <StatCard
+                label="Moins cher"
+                value={marketValue.min ? marketValue.min.value.toFixed(2) : "—"}
+                suffix="€"
+                sub={marketValue.min ? `${marketValue.min.title} — ${marketValue.min.artist}` : undefined}
+                icon={<IoTrendingDownOutline size={28} aria-hidden />}
+                tone="bg-sky-500/20 text-sky-400"
+              />
+              <StatCard
+                label="Le plus cher"
+                value={marketValue.max ? marketValue.max.value.toFixed(2) : "—"}
+                suffix="€"
+                sub={marketValue.max ? `${marketValue.max.title} — ${marketValue.max.artist}` : undefined}
+                icon={<IoTrendingUpOutline size={28} aria-hidden />}
+                tone="bg-fuchsia-500/20 text-fuchsia-400"
+              />
+            </div>
+          )}
           <p className="text-right text-[11px] text-gray-500">
             Valeurs calculées à partir du prix des vinyles, hors frais de port.
+            {marketValue && marketValue.priced > 0 && (
+              <> Estimation marché : suggestions Discogs selon l'état de chaque exemplaire.</>
+            )}
           </p>
         </div>
 

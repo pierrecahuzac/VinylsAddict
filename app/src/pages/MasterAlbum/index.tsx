@@ -8,16 +8,40 @@ import {
   IoCalendarOutline,
   IoDiscOutline,
   IoBarcodeOutline,
-  IoCloseOutline
+  IoCloseOutline,
+  IoOpenOutline
 } from "react-icons/io5";
 import { useUser } from "../../contexts/userContext";
 import BackButton from "../../components/BackButton/index.tsx";
+import { translateColorToFr } from "../../lib/color";
+import { discogsReleaseUrl } from "../../lib/discogs";
+import { IoTrendingUpOutline } from "react-icons/io5";
 
 import useToast from "../../hooks/useToast";
 import type { AlbumData } from "../../types/album";
 
 import { useCollection } from "../../hooks/useCollection";
 import { useModalA11y } from "../../hooks/useModalA11y";
+
+// Prix estimé du vinyle sur la fiche catalogue (marché Discogs).
+type MarketPrice = {
+  albumId: string;
+  value: number;
+  currency: string;
+  label: string;
+  source: string;
+  low?: number | null;
+  high?: number | null;
+  lastSold?: string | null;
+};
+
+const formatMarketPrice = (value: number, currency: string) => {
+  try {
+    return new Intl.NumberFormat("fr-FR", { style: "currency", currency }).format(value);
+  } catch {
+    return `${value.toFixed(2)} ${currency}`;
+  }
+};
 
 const MasterAlbum = () => {
   const { id } = useParams<{ id: string }>();
@@ -31,6 +55,10 @@ const MasterAlbum = () => {
   const [ownedUserAlbumId, setOwnedUserAlbumId] = useState<string | null>(null);
   const [modalAddAlbumToUserCollection, setModalAddAlbumToUserCollection] =
     useState(false);
+  const [marketPriceState, setMarketPriceState] = useState<MarketPrice | null>(
+    null,
+  );
+  const [isFetchingPrice, setIsFetchingPrice] = useState(false);
   const [albumAddedToCollection, setAlbumAddedToCollection] = useState({
     price: "",
     conditionId: "",
@@ -81,8 +109,44 @@ const MasterAlbum = () => {
     }
   };
 
+  // Prix estimé (marché) : appelé une fois par fiche — sert aussi à
+  // résoudre et mémoriser l'id Discogs si l'album n'en a pas encore.
+  const fetchMarketPrice = async (albumId?: string) => {
+    if (!albumId || !userIsLogged) return;
+    setIsFetchingPrice(true);
+    try {
+      const res = await axios.get(
+        `${import.meta.env.VITE_BACKEND_URL_DEV}/discogs/price`,
+        { params: { albumId }, withCredentials: true },
+      );
+      const data = res.data;
+      if (data?.discogsId) {
+        setMasterAlbumDetails((prev) =>
+          prev ? { ...prev, discogsId: data.discogsId } : prev,
+        );
+      }
+      if (data?.available && typeof data.reference?.value === "number") {
+        setMarketPriceState({
+          albumId,
+          value: data.reference.value,
+          currency: data.currency || "EUR",
+          label: data.reference.label || "",
+          source: data.source || "",
+          low: data.low ?? null,
+          high: data.high ?? null,
+          lastSold: data.lastSold || null,
+        });
+      }
+    } catch {
+      // Non connecté / erreur réseau : la fiche reste utilisable sans prix.
+    } finally {
+      setIsFetchingPrice(false);
+    }
+  };
+
   const getCatalog = async () => {
     try {
+      setMarketPriceState(null);
       const response = await axios.get(
         `${import.meta.env.VITE_BACKEND_URL_DEV}/albums/${id}`,
         {
@@ -90,6 +154,8 @@ const MasterAlbum = () => {
         },
       );
       setMasterAlbumDetails(response.data);
+      // Prix estimé de la fiche (résout l'id Discogs au passage).
+      void fetchMarketPrice(id);
       await Promise.all([albumIsInUserWishlist(), albumIsInUserCollection()]);
     } catch (error) {
       console.error("Erreur lors de la récupération des données", error);
@@ -188,6 +254,13 @@ const MasterAlbum = () => {
     }));
   };
 
+  // Fiche Discogs de la pression (masquée si l'id n'est pas encore connu).
+  const discogsUrl = discogsReleaseUrl(masterAlbumDetails?.discogsId);
+  // Prix estimé seulement si celui en mémoire correspond bien à la fiche
+  // affichée (protège des réponses qui arrivent après une navigation).
+  const marketPrice =
+    marketPriceState?.albumId === id ? marketPriceState : null;
+
   return (
     <div className="relative min-h-0 text-white pb-6">
       {/* Blurred backdrop */}
@@ -269,6 +342,57 @@ const MasterAlbum = () => {
           </div>
         )}
 
+        {/* Prix estimé (marché Discogs) */}
+        {(isFetchingPrice || marketPrice) && (
+          <div
+            data-testid="market-price"
+            className="w-full rounded-2xl border border-amber-400/30 bg-amber-400/10 p-4 space-y-1"
+          >
+            {isFetchingPrice ? (
+              <p role="status" className="text-center text-sm text-gray-400">
+                Estimation du prix…
+              </p>
+            ) : marketPrice ? (
+              <>
+                <p className="flex items-center justify-center gap-1 text-[10px] font-black uppercase tracking-widest text-amber-400/80">
+                  <IoTrendingUpOutline size={12} aria-hidden /> Prix estimé (marché)
+                </p>
+                <p className="text-center text-2xl font-bold text-amber-400">
+                  {formatMarketPrice(marketPrice.value, marketPrice.currency)}
+                </p>
+                <p className="text-center text-[11px] text-gray-400">
+                  {marketPrice.source === "release_page"
+                    ? "Prix moyen des ventes"
+                    : `Estimation · ${marketPrice.label}`}
+                </p>
+                {marketPrice.low != null && marketPrice.high != null && (
+                  <p className="text-center text-[11px] text-gray-500">
+                    de {formatMarketPrice(marketPrice.low, marketPrice.currency)} à{" "}
+                    {formatMarketPrice(marketPrice.high, marketPrice.currency)}
+                  </p>
+                )}
+                {marketPrice.lastSold && (
+                  <p className="text-center text-[11px] text-gray-600">
+                    Dernière vente : {marketPrice.lastSold}
+                  </p>
+                )}
+                {discogsUrl && (
+                  <p className="text-center">
+                    <a
+                      href={discogsUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="text-[11px] text-gray-500 underline-offset-2 hover:text-amber-400 hover:underline"
+                    >
+                      Source : Discogs ↗
+                    </a>
+                  </p>
+                )}
+              </>
+            ) : null}
+          </div>
+        )}
+
         {/* Info */}
         <div className="w-full grid grid-cols-1 sm:grid-cols-2 gap-4">
           <div className="bg-white/5 backdrop-blur-md p-5 rounded-2xl border border-white/10 flex items-start gap-4">
@@ -292,7 +416,7 @@ const MasterAlbum = () => {
               <IoDiscOutline className="text-[#10b981] mt-1 shrink-0" size={20} aria-hidden />
               <div>
                 <p className="text-xs text-gray-400 uppercase tracking-wider font-bold">Couleur</p>
-                <p className="text-gray-100">{masterAlbumDetails.color}</p>
+                <p className="text-gray-100">{translateColorToFr(masterAlbumDetails.color)}</p>
               </div>
             </div>
           )}
@@ -312,6 +436,20 @@ const MasterAlbum = () => {
               <p className="text-gray-100 font-mono text-sm">{masterAlbumDetails?.barCode || "Non disponible"}</p>
             </div>
           </div>
+          {discogsUrl && (
+            <a
+              href={discogsUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="group bg-white/5 backdrop-blur-md p-5 rounded-2xl border border-white/10 flex items-start gap-4 hover:border-[#10b981]/50 hover:bg-white/10 transition-all"
+            >
+              <IoOpenOutline className="text-[#10b981] mt-1 shrink-0" size={20} aria-hidden />
+              <div>
+                <p className="text-xs text-gray-400 uppercase tracking-wider font-bold">Discogs</p>
+                <p className="text-[#10b981] font-medium group-hover:underline">Voir la fiche ↗</p>
+              </div>
+            </a>
+          )}
         </div>
 
         {/* Tags */}

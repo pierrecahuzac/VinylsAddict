@@ -1,6 +1,7 @@
 import axios from "axios";
 import { useEffect, useRef, useState, type ChangeEvent, type MouseEvent, type SyntheticEvent } from "react";
 import { useNavigate, useParams } from "react-router-dom";
+import { translateColorToFr } from "../../lib/color";
 import { 
   IoTrashOutline, 
   IoCalendarOutline, 
@@ -18,12 +19,14 @@ import {
   IoChevronBackOutline,
   IoChevronForwardOutline,
   IoTrendingUpOutline,
+  IoOpenOutline,
 } from "react-icons/io5";
 import { useUser } from "../../contexts/userContext";
 import useToast from "../../hooks/useToast";
 import { useCollection } from "../../hooks/useCollection.ts";
 import { useModalA11y } from "../../hooks/useModalA11y";
 import BackButton from "../../components/BackButton/index.tsx";
+import { discogsReleaseUrl } from "../../lib/discogs";
 
 import type { FullAlbumState } from "../../types/album";
 
@@ -76,6 +79,7 @@ const MyAlbumDetails = () => {
   const [data, setData] = useState<FullAlbumState | null>(null);
   const [marketPriceState, setMarketPriceState] = useState<{
     albumId: string;
+    discogsId?: number | null;
     value: number;
     currency: string;
     label: string;
@@ -162,6 +166,7 @@ const MyAlbumDetails = () => {
         if (!cancelled && price?.available && typeof price.reference?.value === "number") {
           setMarketPriceState({
             albumId,
+            discogsId: price.discogsId ?? null,
             value: price.reference.value,
             currency: price.currency || "EUR",
             label: price.reference.label || "",
@@ -352,6 +357,9 @@ const MyAlbumDetails = () => {
   // Prix estimé seulement si celui en mémoire correspond bien à l'album affiché.
   const marketPrice =
     marketPriceState?.albumId === albumId ? marketPriceState : null;
+  // Lien vers la page Discogs de la pression (id stocké en base, ou celui
+  // renvoyé par l'appel de prix qui vient de le résoudre).
+  const discogsUrl = discogsReleaseUrl(album?.discogsId ?? marketPrice?.discogsId);
 
   const refreshDetails = async () => {
     if (!albumId) return;
@@ -666,6 +674,17 @@ const MyAlbumDetails = () => {
             <IoTrashOutline size={18} aria-hidden />
             Supprimer de la collection
           </button>
+          {discogsUrl && (
+            <a
+              href={discogsUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="flex items-center gap-2 px-4 py-2 bg-white/5 text-gray-300 border border-white/10 rounded-lg hover:bg-white/10 hover:text-white transition-all text-sm font-bold"
+            >
+              <IoOpenOutline size={18} aria-hidden />
+              Voir sur Discogs
+            </a>
+          )}
         </div>
 
         {/* Details Grid */}
@@ -702,6 +721,16 @@ const MyAlbumDetails = () => {
                     <p className="text-[10px] text-gray-600">
                       Dernière vente : {marketPrice.lastSold}
                     </p>
+                  )}
+                  {discogsUrl && (
+                    <a
+                      href={discogsUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-1 text-[10px] text-gray-500 hover:text-[#10b981] hover:underline underline-offset-2"
+                    >
+                      Source : Discogs <IoOpenOutline size={10} aria-hidden />
+                    </a>
                   )}
                 </div>
               )}
@@ -809,7 +838,7 @@ const MyAlbumDetails = () => {
               <div className="flex items-center gap-3 text-sm">
                 <IoColorPaletteOutline className="text-[#10b981] shrink-0" size={18} aria-hidden />
                 <span className="text-gray-400 mr-2 shrink-0">Couleur :</span>
-                <span className="text-gray-100 font-medium truncate">{album?.color || "Standard"}</span>
+                <span className="text-gray-100 font-medium truncate">{translateColorToFr(album?.color) || "Standard"}</span>
               </div>
               <div className="flex items-center gap-3 text-sm">
                 <IoAlbumsOutline className="text-[#10b981] shrink-0" size={18} aria-hidden />
