@@ -4,6 +4,7 @@ import axios from "axios";
 import Album from "../../components/Album/index.tsx";
 import { IoArrowBackOutline } from "react-icons/io5";
 import { ALBUM_GRID_CLASS } from "../../lib/layout.ts";
+import { translateColorToFr } from "../../lib/color.ts";
 
 interface VersionAlbum {
   id: string;
@@ -109,7 +110,7 @@ const Versions = () => {
                 <div className="absolute top-2 right-2 flex gap-1">
                   {item.color && (
                     <span className="bg-[#0a0a0a]/80 backdrop-blur text-white text-[10px] px-2 py-1 rounded-full border border-white/20">
-                      {item.color}
+                      {translateColorToFr(item.color)}
                     </span>
                   )}
                   {item.vinylVariant && (

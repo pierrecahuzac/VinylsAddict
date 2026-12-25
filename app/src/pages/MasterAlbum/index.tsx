@@ -12,6 +12,7 @@ import {
 } from "react-icons/io5";
 import { useUser } from "../../contexts/userContext";
 import BackButton from "../../components/BackButton/index.tsx";
+import { translateColorToFr } from "../../lib/color";
 
 import useToast from "../../hooks/useToast";
 import type { AlbumData } from "../../types/album";
@@ -292,7 +293,7 @@ const MasterAlbum = () => {
               <IoDiscOutline className="text-[#10b981] mt-1 shrink-0" size={20} aria-hidden />
               <div>
                 <p className="text-xs text-gray-400 uppercase tracking-wider font-bold">Couleur</p>
-                <p className="text-gray-100">{masterAlbumDetails.color}</p>
+                <p className="text-gray-100">{translateColorToFr(masterAlbumDetails.color)}</p>
               </div>
             </div>
           )}

@@ -347,7 +347,7 @@ const AdminAlbums = () => {
                 type="text"
                 value={editForm.color}
                 onChange={(e) => handleEditChange("color", e.target.value)}
-                placeholder="Ex : Transparent Blue"
+                placeholder="Ex : Bleu translucide"
                 className={fieldClass}
               />
             </label>

@@ -751,7 +751,7 @@ const Modale = ({
             <input
               id="album-color"
               type="text"
-              placeholder="Ex: Transparent Blue"
+              placeholder="Ex : Bleu translucide"
               name="color"
               value={album.color}
               onChange={changeDataAlbum}

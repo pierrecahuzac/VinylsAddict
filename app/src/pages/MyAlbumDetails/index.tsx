@@ -1,6 +1,7 @@
 import axios from "axios";
 import { useEffect, useRef, useState, type ChangeEvent, type MouseEvent, type SyntheticEvent } from "react";
 import { useNavigate, useParams } from "react-router-dom";
+import { translateColorToFr } from "../../lib/color";
 import { 
   IoTrashOutline, 
   IoCalendarOutline, 
@@ -809,7 +810,7 @@ const MyAlbumDetails = () => {
               <div className="flex items-center gap-3 text-sm">
                 <IoColorPaletteOutline className="text-[#10b981] shrink-0" size={18} aria-hidden />
                 <span className="text-gray-400 mr-2 shrink-0">Couleur :</span>
-                <span className="text-gray-100 font-medium truncate">{album?.color || "Standard"}</span>
+                <span className="text-gray-100 font-medium truncate">{translateColorToFr(album?.color) || "Standard"}</span>
               </div>
               <div className="flex items-center gap-3 text-sm">
                 <IoAlbumsOutline className="text-[#10b981] shrink-0" size={18} aria-hidden />
