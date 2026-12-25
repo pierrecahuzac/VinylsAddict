@@ -79,6 +79,9 @@ const MyAlbumDetails = () => {
     value: number;
     currency: string;
     label: string;
+    low?: number | null;
+    high?: number | null;
+    lastSold?: string | null;
   } | null>(null);
   const [loading, setLoading] = useState<boolean>(true);
   const [error, setError] = useState<string | null>(null);
@@ -162,6 +165,9 @@ const MyAlbumDetails = () => {
             value: price.reference.value,
             currency: price.currency || "EUR",
             label: price.reference.label || "",
+            low: price.low ?? null,
+            high: price.high ?? null,
+            lastSold: price.lastSold || null,
           });
         }
       } catch (err) {
@@ -685,6 +691,17 @@ const MyAlbumDetails = () => {
                   </p>
                   {marketPrice.label && (
                     <p className="text-[10px] text-gray-500">{marketPrice.label}</p>
+                  )}
+                  {marketPrice.low != null && marketPrice.high != null && (
+                    <p className="text-[10px] text-gray-500">
+                      de {formatMarketPrice(marketPrice.low, marketPrice.currency)} à{" "}
+                      {formatMarketPrice(marketPrice.high, marketPrice.currency)}
+                    </p>
+                  )}
+                  {marketPrice.lastSold && (
+                    <p className="text-[10px] text-gray-600">
+                      Dernière vente : {marketPrice.lastSold}
+                    </p>
                   )}
                 </div>
               )}

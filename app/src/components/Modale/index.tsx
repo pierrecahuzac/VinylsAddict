@@ -224,6 +224,8 @@ const Modale = ({
     value: number;
     currency: string;
     conditionLabel: string;
+    low?: number | null;
+    high?: number | null;
   } | null>(null);
   const [isFetchingDiscogsPrice, setIsFetchingDiscogsPrice] = useState(false);
   const modalRef = useRef<HTMLDivElement>(null);
@@ -248,6 +250,8 @@ const Modale = ({
           value: data.reference.value,
           currency: data.currency || "EUR",
           conditionLabel: data.reference.label || "",
+          low: data.low ?? null,
+          high: data.high ?? null,
         });
       }
     } catch (err) {
@@ -453,12 +457,19 @@ const Modale = ({
                   ) : discogsPrice ? (
                     <>
                       <p className="text-[11px] text-gray-300 min-w-0">
-                        Prix estimé (ventes Discogs) :{" "}
+                        Prix estimé :{" "}
                         <span className="text-[#10b981] font-bold">
                           {formatDiscogsPrice(discogsPrice.value, discogsPrice.currency)}
                         </span>
                         {discogsPrice.conditionLabel && (
                           <span className="text-gray-500"> · {discogsPrice.conditionLabel}</span>
+                        )}
+                        {discogsPrice.low != null && discogsPrice.high != null && (
+                          <span className="text-gray-500">
+                            {" "}
+                            · {formatDiscogsPrice(discogsPrice.low, discogsPrice.currency)} –{" "}
+                            {formatDiscogsPrice(discogsPrice.high, discogsPrice.currency)}
+                          </span>
                         )}
                       </p>
                       <button

@@ -78,11 +78,13 @@ export const DiscogsController = {
     }
   },
 
-  // Prix estimé d'un vinyle : suggestions Discogs calculées à partir des
-  // ventes finalisées récentes (centralité robuste, ni annonce basse ni
-  // annonce haute). Soit via releaseId direct, soit via albumId
-  // (UserAlbum ou Album) avec résolution automatique de l'id Discogs
-  // (code-barres prioritaire, puis titre + artiste), mémorisée en base.
+  // Prix estimé d'un vinyle, par ordre de priorité :
+  // 1) le « prix moyen » du bloc Statistiques de la page release Discogs
+  //    (moyenne des ventes finalisées affichée publiquement, ex. 39,74 €),
+  // 2) sinon les suggestions officielles (paramètres vendeur remplis).
+  // Soit via releaseId direct, soit via albumId (UserAlbum ou Album) avec
+  // résolution automatique de l'id Discogs (code-barres prioritaire, puis
+  // titre + artiste), mémorisée en base.
   getPrice: async (req, res) => {
     try {
       const { releaseId, albumId } = req.query;
@@ -123,6 +125,29 @@ export const DiscogsController = {
         return res.status(200).json({ available: false, reason: "no_release" });
       }
 
+      // 1) Source principale : le bloc « Statistiques » de la page release
+      //    Discogs — le prix moyen des ventes finalisées affiché publiquement
+      //    (ex. Clayman : 39,74 €), avec la fourchette et la dernière vente.
+      const stats = await DiscogsService.getPageStats(discogsReleaseId);
+      if (stats && typeof stats.average === "number") {
+        return res.status(200).json({
+          available: true,
+          discogsId: discogsReleaseId,
+          source: "release_page",
+          currency: stats.currency || "EUR",
+          average: stats.average,
+          low: stats.low ?? null,
+          high: stats.high ?? null,
+          lastSold: stats.lastSold || null,
+          reference: {
+            condition: conditionKey || null,
+            label: "Prix moyen des ventes",
+            value: stats.average,
+          },
+        });
+      }
+
+      // 2) Repli : suggestions officielles (paramètres vendeur remplis).
       const suggestions = await DiscogsService.getPriceSuggestions(discogsReleaseId);
       const suggestionKeys = Object.keys(suggestions);
       if (!suggestionKeys.length) {
@@ -147,6 +172,7 @@ export const DiscogsController = {
       return res.status(200).json({
         available: true,
         discogsId: discogsReleaseId,
+        source: "price_suggestions",
         currency: reference?.currency || "EUR",
         suggestions,
         reference: {

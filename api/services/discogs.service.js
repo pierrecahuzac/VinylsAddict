@@ -26,6 +26,86 @@ const priceCache = new Map();
 const FIND_ID_CACHE_TTL = 24 * 60 * 60 * 1000;
 const findIdCache = new Map();
 
+// Bloc « Statistiques » de la page release (moyenne / fourchette des ventes
+// finalisées affichées publiquement par Discogs). Rendu dans le HTML de
+// www.discogs.com mais protégé par Cloudflare : seul un vrai navigateur
+// obtient la page. 24h si trouvé, 1h si absent (ventes à venir).
+const PAGE_STATS_CACHE_TTL = 24 * 60 * 60 * 1000;
+const PAGE_STATS_EMPTY_TTL = 60 * 60 * 1000;
+const pageStatsCache = new Map();
+
+// File d'attente : un seul navigateur à la fois (mémoire + politesse
+// vis-à-vis de Discogs — quota partagé, on ne fait jamais 2 pages en parallèle).
+let pageStatsQueue = Promise.resolve();
+
+const parseFrenchPrice = (raw) =>
+  Number(raw.replace(/[\s\u202f\u00a0]/g, "").replace(",", "."));
+
+// Extrait le bloc Statistiques du texte rendu de la page release.
+// Exemple : « Dernière vente: 26 août 2026 Faible: 29,00 € Le prix moyen:
+// 39,74 € Élevée: 84,72 € ». Sans « prix moyen », il n'y a pas de vente.
+const parseReleaseStats = (text) => {
+  if (!text) return null;
+  const value = "(\\d[\\d.,\\s\\u202f\\u00a0]*\\d|\\d)";
+  const currency = "(€|\\$|£)";
+  const average = text.match(
+    new RegExp(`(?:Le )?prix moyen:\\s*${value}\\s*${currency}`, "i"),
+  );
+  if (!average) return null;
+  const low = text.match(new RegExp(`Faible:\\s*${value}\\s*${currency}`, "i"));
+  const high = text.match(new RegExp(`Élev[ée]e?:\\s*${value}\\s*${currency}`, "i"));
+  const lastSold = text.match(
+    /Dernière vente:\s*(.+?)(?=\s*(?:Faible|Le prix|Lowest|Highest)\s*:|\n)/i,
+  );
+  return {
+    average: parseFrenchPrice(average[1]),
+    currency:
+      average[2] === "€" ? "EUR" : average[2] === "$" ? "USD" : "GBP",
+    low: low ? parseFrenchPrice(low[1]) : null,
+    high: high ? parseFrenchPrice(high[1]) : null,
+    lastSold: lastSold ? lastSold[1].trim() : null,
+  };
+};
+
+// Ouvre la page release dans un Chromium headless, laisse Cloudflare
+// résoudre son challenge (~5s) puis lit le texte rendu.
+const fetchReleaseStats = async (releaseId) => {
+  const { chromium } = await import("playwright-core");
+  const browser = await chromium.launch({
+    executablePath: process.env.CHROME_PATH || "/usr/bin/chromium",
+    headless: true,
+    args: ["--no-sandbox", "--disable-dev-shm-usage", "--disable-gpu"],
+  });
+  try {
+    const context = await browser.newContext({
+      locale: "fr-FR",
+      timezoneId: "Europe/Paris",
+      userAgent:
+        "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36",
+    });
+    const page = await context.newPage();
+    const response = await page.goto(
+      `https://www.discogs.com/fr/release/${releaseId}`,
+      { waitUntil: "domcontentloaded", timeout: 30000 },
+    );
+    if (response && response.status() === 404) return null;
+
+    const deadline = Date.now() + 25000;
+    let text = "";
+    for (;;) {
+      text = await page
+        .evaluate(() => document.body?.innerText || "")
+        .catch(() => "");
+      if (text && !/Just a moment|Veuillez patienter/i.test(text)) break;
+      if (Date.now() > deadline) break;
+      await new Promise((resolve) => setTimeout(resolve, 1000));
+    }
+    return parseReleaseStats(text);
+  } finally {
+    await browser.close().catch(() => {});
+  }
+};
+
 const EDITION_COLORS = [
   "black", "white", "red", "blue", "green", "yellow", "orange", "purple",
   "pink", "gold", "silver", "grey", "gray", "brown", "clear", "transparent",
@@ -162,6 +242,15 @@ export const DiscogsService = {
         "Discogs API Price Suggestions Error:",
         error.response?.data || error.message,
       );
+      // 4xx = donnée côté compte (ex. paramètres vendeur non remplis) :
+      // on dégrade en "aucune suggestion" (UI masquée) plutôt qu'une 500.
+      if (error.response && error.response.status >= 400 && error.response.status < 500) {
+        priceCache.set(key, {
+          data: {},
+          expiresAt: Date.now() + PRICE_CACHE_EMPTY_TTL,
+        });
+        return {};
+      }
       throw new Error("Erreur lors de la récupération des prix sur Discogs.");
     }
   },
@@ -190,6 +279,38 @@ export const DiscogsService = {
       console.error("Discogs API Find Release Error:", error.response?.data || error.message);
       return null;
     }
+  },
+
+  // Statistiques de la page release : prix moyen des ventes finalisées
+  // (le chiffre affiché publiquement sur la fiche Discogs), fourchette
+  // basse/haute et dernière vente. Navigateur requis (Cloudflare),
+  // sérialisé, résultat caché 24h — une seule page visitée par vinyle.
+  getPageStats: async (releaseId) => {
+    const key = String(releaseId);
+    const cached = pageStatsCache.get(key);
+    if (cached && cached.expiresAt > Date.now()) {
+      return cached.data;
+    }
+
+    const task = pageStatsQueue.then(async () => {
+      try {
+        return await fetchReleaseStats(releaseId);
+      } catch (error) {
+        console.error("Discogs Page Stats Error:", error.message);
+        return null;
+      }
+    });
+    pageStatsQueue = task.catch(() => {});
+    const data = await task;
+
+    pageStatsCache.set(key, {
+      data,
+      expiresAt: Date.now() + (data ? PAGE_STATS_CACHE_TTL : PAGE_STATS_EMPTY_TTL),
+    });
+    if (pageStatsCache.size > 100) {
+      pageStatsCache.delete(pageStatsCache.keys().next().value);
+    }
+    return data;
   },
 
   getImage: async (url) => {
