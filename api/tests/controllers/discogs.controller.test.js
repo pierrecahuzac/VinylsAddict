@@ -23,6 +23,12 @@ vi.mock('../../services/album.service.js', () => ({
   },
 }));
 
+vi.mock('../../database/prismaClient.js', () => ({
+  default: { userAlbum: { findMany: vi.fn() } },
+}));
+
+import prisma from '../../database/prismaClient.js';
+
 describe('DiscogsController', () => {
   let req, res;
 
@@ -238,5 +244,59 @@ describe('DiscogsController', () => {
     expect(body.available).toBe(true);
     expect(body.source).toBe('price_suggestions');
     expect(body.reference.value).toBe(9.8);
+  });
+
+  // ── valeur de marché de la collection ──
+
+  it('getCollectionValue agrège total, moyenne, min et max', async () => {
+    req.userId = 'cv-1';
+    prisma.userAlbum.findMany.mockResolvedValue([
+      { album: { id: 'a1', discogsId: 111, barCode: null, artist: 'At The Gates', title: 'Slaughter of the Soul' }, condition: { nameEN: 'very good plus' } },
+      { album: { id: 'a2', discogsId: 222, barCode: null, artist: 'Daft Punk', title: 'Discovery' }, condition: { nameEN: 'near mint' } },
+      { album: { id: 'a3', discogsId: 333, barCode: null, artist: 'X', title: 'Sans vente' }, condition: null },
+    ]);
+    DiscogsService.getPriceSuggestions.mockImplementation(async (id) => {
+      if (id === 111) return { 'Very Good Plus (VG+)': { currency: 'EUR', value: 40 } };
+      if (id === 222) return { 'Near Mint (NM or M-)': { currency: 'EUR', value: 100 }, 'Very Good Plus (VG+)': { currency: 'EUR', value: 60 } };
+      return {};
+    });
+
+    await DiscogsController.getCollectionValue(req, res);
+    expect(res.status).toHaveBeenCalledWith(200);
+    const body = res.json.mock.calls[0][0];
+    expect(body).toMatchObject({ count: 3, priced: 2, total: 140, average: 70 });
+    expect(body.min).toEqual({ value: 40, title: 'Slaughter of the Soul', artist: 'At The Gates' });
+    expect(body.max).toEqual({ value: 100, title: 'Discovery', artist: 'Daft Punk' });
+  });
+
+  it('getCollectionValue retourne des zéros sans aucune suggestion', async () => {
+    req.userId = 'cv-2';
+    prisma.userAlbum.findMany.mockResolvedValue([
+      { album: { id: 'b1', discogsId: null, barCode: null, artist: 'Y', title: 'Z' }, condition: null },
+    ]);
+    DiscogsService.findReleaseId.mockResolvedValue(null);
+
+    await DiscogsController.getCollectionValue(req, res);
+    const body = res.json.mock.calls[0][0];
+    expect(body).toMatchObject({ count: 1, priced: 0, total: 0, average: 0, min: null, max: null });
+  });
+
+  it('getCollectionValue résout et mémorise les ids manquants', async () => {
+    req.userId = 'cv-3';
+    prisma.userAlbum.findMany.mockResolvedValue([
+      { album: { id: 'c1', discogsId: null, barCode: '0724384960611', artist: 'Daft Punk', title: 'Discovery' }, condition: null },
+    ]);
+    DiscogsService.findReleaseId.mockResolvedValue(555);
+    DiscogsService.getPriceSuggestions.mockResolvedValue({
+      'Very Good Plus (VG+)': { currency: 'EUR', value: 9.9 },
+    });
+
+    await DiscogsController.getCollectionValue(req, res);
+    expect(DiscogsService.findReleaseId).toHaveBeenCalledWith({ barcode: '0724384960611' });
+    expect(AlbumService.setDiscogsId).toHaveBeenCalledWith('c1', 555);
+    const body = res.json.mock.calls[0][0];
+    expect(body).toMatchObject({ count: 1, priced: 1, total: 9.9, average: 9.9 });
+    expect(body.min?.value).toBe(9.9);
+    expect(body.max?.value).toBe(9.9);
   });
 });

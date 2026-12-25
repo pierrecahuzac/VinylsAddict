@@ -9,5 +9,10 @@ router.get("/releases/:id", DiscogsController.getRelease);
 router.get("/image", DiscogsController.getImage);
 router.get("/editions", DiscogsController.getEditions);
 router.get("/price", AuthMiddleWare.checkToken, DiscogsController.getPrice);
+router.get(
+  "/collection-value",
+  AuthMiddleWare.checkToken,
+  DiscogsController.getCollectionValue,
+);
 
 export default router;
