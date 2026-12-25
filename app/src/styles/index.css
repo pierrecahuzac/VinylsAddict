@@ -1,8 +1,9 @@
-@import url("https://fonts.googleapis.com/css2?family=Montserrat:ital,wght@0,100..900;1,100..900&display=swap");
+@import url("https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400..900&family=Montserrat:ital,wght@0,100..900;1,100..900&display=swap");
 @import "tailwindcss";
 
 @theme {
   --color-primary: #10b981;
+  --font-serif: "Fraunces", ui-serif, serif;
 
 }
 
@@ -49,6 +50,12 @@
     font-family: 'Montserrat', sans-serif;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
+  }
+
+  /* Deux polices : Fraunces sur les titres, Montserrat partout ailleurs. */
+  h1,
+  h2 {
+    font-family: var(--font-serif);
   }
 
   #root {

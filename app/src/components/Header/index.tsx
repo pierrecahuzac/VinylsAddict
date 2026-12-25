@@ -16,6 +16,9 @@ const Header = () => {
           className="text-primary font-black italic text-lg tracking-tighter cursor-pointer select-none"
         >
           V<span className="text-white">A</span>
+          <span className="hidden sm:inline ml-2.5 font-bold tracking-tight text-sm sm:text-base not-italic text-white">
+            Vinyls Addict
+          </span>
         </Link>
 
         <div className="flex items-center gap-4">
