@@ -7,6 +7,7 @@ import type {
   DiscogsSearchResult,
 } from "../../types/discogs";
 import api from "../../lib/axios";
+import { discogsReleaseUrl } from "../../lib/discogs";
 import { useBarcodeScanner } from "../../hooks/useBarcodeScanner";
 import { useModalA11y } from "../../hooks/useModalA11y";
 
@@ -221,6 +222,7 @@ const Modale = ({
   const [discogsTotalPages, setDiscogsTotalPages] = useState(1);
   const [discogsTotalItems, setDiscogsTotalItems] = useState(0);
   const [discogsPrice, setDiscogsPrice] = useState<{
+    discogsId?: number | null;
     value: number;
     currency: string;
     conditionLabel: string;
@@ -228,6 +230,9 @@ const Modale = ({
     high?: number | null;
   } | null>(null);
   const [isFetchingDiscogsPrice, setIsFetchingDiscogsPrice] = useState(false);
+  const discogsPriceUrl = discogsReleaseUrl(
+    discogsPrice?.discogsId ?? album?.discogsId,
+  );
   const modalRef = useRef<HTMLDivElement>(null);
 
   useModalA11y(modalRef, () => setModaleAddNewAlbum(false));
@@ -247,6 +252,7 @@ const Modale = ({
       const data = res.data;
       if (data?.available && typeof data.reference?.value === "number") {
         setDiscogsPrice({
+          discogsId: data.discogsId ?? null,
           value: data.reference.value,
           currency: data.currency || "EUR",
           conditionLabel: data.reference.label || "",
@@ -472,6 +478,16 @@ const Modale = ({
                           </span>
                         )}
                       </p>
+                      {discogsPriceUrl && (
+                        <a
+                          href={discogsPriceUrl}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="shrink-0 text-[11px] text-gray-400 hover:text-[#10b981] hover:underline underline-offset-2"
+                        >
+                          Discogs ↗
+                        </a>
+                      )}
                       <button
                         type="button"
                         onClick={() =>

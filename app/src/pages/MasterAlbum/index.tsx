@@ -8,11 +8,13 @@ import {
   IoCalendarOutline,
   IoDiscOutline,
   IoBarcodeOutline,
-  IoCloseOutline
+  IoCloseOutline,
+  IoOpenOutline
 } from "react-icons/io5";
 import { useUser } from "../../contexts/userContext";
 import BackButton from "../../components/BackButton/index.tsx";
 import { translateColorToFr } from "../../lib/color";
+import { discogsReleaseUrl } from "../../lib/discogs";
 
 import useToast from "../../hooks/useToast";
 import type { AlbumData } from "../../types/album";
@@ -189,6 +191,9 @@ const MasterAlbum = () => {
     }));
   };
 
+  // Fiche Discogs de la pression (masquée si l'id n'est pas encore connu).
+  const discogsUrl = discogsReleaseUrl(masterAlbumDetails?.discogsId);
+
   return (
     <div className="relative min-h-0 text-white pb-6">
       {/* Blurred backdrop */}
@@ -313,6 +318,20 @@ const MasterAlbum = () => {
               <p className="text-gray-100 font-mono text-sm">{masterAlbumDetails?.barCode || "Non disponible"}</p>
             </div>
           </div>
+          {discogsUrl && (
+            <a
+              href={discogsUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="group bg-white/5 backdrop-blur-md p-5 rounded-2xl border border-white/10 flex items-start gap-4 hover:border-[#10b981]/50 hover:bg-white/10 transition-all"
+            >
+              <IoOpenOutline className="text-[#10b981] mt-1 shrink-0" size={20} aria-hidden />
+              <div>
+                <p className="text-xs text-gray-400 uppercase tracking-wider font-bold">Discogs</p>
+                <p className="text-[#10b981] font-medium group-hover:underline">Voir la fiche ↗</p>
+              </div>
+            </a>
+          )}
         </div>
 
         {/* Tags */}
