@@ -67,6 +67,12 @@ const parseReleaseStats = (text) => {
   };
 };
 
+// Pages d'attente Cloudflare : le texte affiché dépend de la locale
+// (« Just a moment... » en anglais, « Vérification de sécurité en cours »
+// en français) — sans détection correcte, on sort de la boucle trop tôt.
+const CHALLENGE_PAGE_RE =
+  /Just a moment|Veuillez patienter|Vérification de sécurité|Ray ID|Performances et sécurité/i;
+
 // Ouvre la page release dans un Chromium headless, laisse Cloudflare
 // résoudre son challenge (~5s) puis lit le texte rendu.
 const fetchReleaseStats = async (releaseId) => {
@@ -74,7 +80,15 @@ const fetchReleaseStats = async (releaseId) => {
   const browser = await chromium.launch({
     executablePath: process.env.CHROME_PATH || "/usr/bin/chromium",
     headless: true,
-    args: ["--no-sandbox", "--disable-dev-shm-usage", "--disable-gpu"],
+    args: [
+      "--no-sandbox",
+      "--disable-dev-shm-usage",
+      "--disable-gpu",
+      // Sans GPU, le challenge Cloudflare exige WebGL : sans ce flag,
+      // Chromium tombe en software WebGL déprécié et Turnstile bloque
+      // indéfiniment (« Vérification de sécurité en cours »).
+      "--enable-unsafe-swiftshader",
+    ],
   });
   try {
     const context = await browser.newContext({
@@ -96,7 +110,7 @@ const fetchReleaseStats = async (releaseId) => {
       text = await page
         .evaluate(() => document.body?.innerText || "")
         .catch(() => "");
-      if (text && !/Just a moment|Veuillez patienter/i.test(text)) break;
+      if (text && !CHALLENGE_PAGE_RE.test(text)) break;
       if (Date.now() > deadline) break;
       await new Promise((resolve) => setTimeout(resolve, 1000));
     }
