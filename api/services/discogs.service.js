@@ -34,6 +34,11 @@ const PAGE_STATS_CACHE_TTL = 24 * 60 * 60 * 1000;
 const PAGE_STATS_EMPTY_TTL = 60 * 60 * 1000;
 const pageStatsCache = new Map();
 
+// Compteur et suspension du navigateur (voir coupe-circuit plus bas) :
+// partagés entre toutes les pages, remis à zéro à chaque succès.
+let pageStatsFailures = 0;
+let pageStatsSuspendedUntil = 0;
+
 // File d'attente : un seul navigateur à la fois (mémoire + politesse
 // vis-à-vis de Discogs — quota partagé, on ne fait jamais 2 pages en parallèle).
 let pageStatsQueue = Promise.resolve();
@@ -73,6 +78,25 @@ const parseReleaseStats = (text) => {
 const CHALLENGE_PAGE_RE =
   /Just a moment|Veuillez patienter|Vérification de sécurité|Ray ID|Performances et sécurité/i;
 
+// Cloudflare : le challenge se résout en ~2-5 s quand il passe — au-delà
+// de 10 s, l'IP est considérée bloquée (inutile d'attendre 25 s).
+// Configurable pour les tests (DISCOGS_CHALLENGE_TIMEOUT_MS).
+const PAGE_STATS_CHALLENGE_TIMEOUT =
+  Number(process.env.DISCOGS_CHALLENGE_TIMEOUT_MS) || 10 * 1000;
+// Coupe-circuit : 2 challenges bloqués de suite (cas des IP de datacenter)
+// suspendent le navigateur — le repli API répond instantanément pendant
+// 30 min au lieu de faire perdre 10 s à chaque nouvel album.
+const PAGE_STATS_FAIL_THRESHOLD = 2;
+const PAGE_STATS_SUSPENSION_MS = 30 * 60 * 1000;
+
+// Signale un IP bloquée par Cloudflare (≠ page sans ventes).
+class ChallengeBlockedError extends Error {
+  constructor() {
+    super("Challenge Cloudflare non résolu (IP bloquée)");
+    this.name = "ChallengeBlockedError";
+  }
+}
+
 // Ouvre la page release dans un Chromium headless, laisse Cloudflare
 // résoudre son challenge (~5s) puis lit le texte rendu.
 const fetchReleaseStats = async (releaseId) => {
@@ -104,14 +128,17 @@ const fetchReleaseStats = async (releaseId) => {
     );
     if (response && response.status() === 404) return null;
 
-    const deadline = Date.now() + 25000;
+    const deadline = Date.now() + PAGE_STATS_CHALLENGE_TIMEOUT;
     let text = "";
     for (;;) {
       text = await page
         .evaluate(() => document.body?.innerText || "")
         .catch(() => "");
       if (text && !CHALLENGE_PAGE_RE.test(text)) break;
-      if (Date.now() > deadline) break;
+      if (Date.now() > deadline) {
+        if (CHALLENGE_PAGE_RE.test(text)) throw new ChallengeBlockedError();
+        break;
+      }
       await new Promise((resolve) => setTimeout(resolve, 1000));
     }
     return parseReleaseStats(text);
@@ -306,10 +333,28 @@ export const DiscogsService = {
       return cached.data;
     }
 
+    // Coupe-circuit actif (IP bloquée) : on ne gaspille pas de temps
+    // navigateur — le repli suggestions prend le relais.
+    if (Date.now() < pageStatsSuspendedUntil) {
+      return null;
+    }
+
     const task = pageStatsQueue.then(async () => {
       try {
-        return await fetchReleaseStats(releaseId);
+        const data = await fetchReleaseStats(releaseId);
+        pageStatsFailures = 0;
+        return data;
       } catch (error) {
+        if (error instanceof ChallengeBlockedError) {
+          pageStatsFailures += 1;
+          if (pageStatsFailures >= PAGE_STATS_FAIL_THRESHOLD) {
+            pageStatsSuspendedUntil =
+              Date.now() + PAGE_STATS_SUSPENSION_MS;
+            console.error(
+              "Discogs Page Stats: challenge bloqué — navigateur suspendu 30 min (repli API actif).",
+            );
+          }
+        }
         console.error("Discogs Page Stats Error:", error.message);
         return null;
       }
