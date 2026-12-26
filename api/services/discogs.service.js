@@ -26,6 +26,38 @@ const priceCache = new Map();
 const FIND_ID_CACHE_TTL = 24 * 60 * 60 * 1000;
 const findIdCache = new Map();
 
+// Comparaison titre/artiste insensible à la casse, aux accents et à la
+// ponctuation (« Kruder & Dorfmeister » = « Kruder Dorfmeister* »).
+const normalizeForMatch = (value) =>
+  String(value ?? "")
+    .toLowerCase()
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/[^a-z0-9]+/g, " ")
+    .trim();
+
+const containsPhrase = (haystack, needle) =>
+  Boolean(needle) &&
+  (haystack === needle ||
+    haystack.startsWith(`${needle} `) ||
+    haystack.endsWith(` ${needle}`) ||
+    haystack.includes(` ${needle} `));
+
+// Un résultat de recherche n'est accepté que si le titre de l'album y
+// figure (mot entier) — et l'artiste aussi. Refuse les homonymes : c'est
+// ce qui faisait afficher le prix de The K&D Sessions™ sur « Inside ».
+const releaseMatchesAlbum = (resultTitle, artist, title) => {
+  const haystack = normalizeForMatch(resultTitle);
+  const needleTitle = normalizeForMatch(title);
+  if (!containsPhrase(haystack, needleTitle)) return false;
+  if (!artist) return true;
+  const needleArtist =
+    normalizeForMatch(artist) === "various artists"
+      ? "various"
+      : normalizeForMatch(artist);
+  return containsPhrase(haystack, needleArtist);
+};
+
 // Bloc « Statistiques » de la page release (moyenne / fourchette des ventes
 // finalisées affichées publiquement par Discogs). Rendu dans le HTML de
 // www.discogs.com mais protégé par Cloudflare : seul un vrai navigateur
@@ -297,8 +329,11 @@ export const DiscogsService = {
   },
 
   // Trouve l'id d'une release Discogs par code-barres (prioritaire, fiable)
-  // ou par requête libre (titre + artiste, moins précis sur les pressions).
-  findReleaseId: async ({ barcode, query }) => {
+  // ou par requête libre (titre + artiste) — auquel cas le résultat doit
+  // réellement correspondre à l'album : sans ça, un homonyme bien classé
+  // (« Inside » résolu sur The K&D Sessions™) volerait le prix d'un autre
+  // album et serait mémorisé en base.
+  findReleaseId: async ({ barcode, query, title, artist }) => {
     const cacheKey = barcode ? `barcode:${barcode}` : `q:${query}`;
     const cached = findIdCache.get(cacheKey);
     if (cached && cached.expiresAt > Date.now()) {
@@ -306,11 +341,16 @@ export const DiscogsService = {
     }
 
     try {
-      const params = { type: "release", per_page: 1 };
-      if (barcode) params.barcode = barcode;
-      else params.q = query;
+      const params = barcode
+        ? { type: "release", per_page: 1, barcode }
+        : { type: "release", per_page: 10, q: query };
       const response = await discogsClient.get("/database/search", { params });
-      const id = response.data?.results?.[0]?.id ?? null;
+      const results = response.data?.results ?? [];
+      const id = barcode
+        ? (results[0]?.id ?? null)
+        : title
+          ? (results.find((r) => releaseMatchesAlbum(r.title, artist, title))?.id ?? null)
+          : (results[0]?.id ?? null);
       findIdCache.set(cacheKey, { data: id, expiresAt: Date.now() + FIND_ID_CACHE_TTL });
       if (findIdCache.size > 200) {
         findIdCache.delete(findIdCache.keys().next().value);

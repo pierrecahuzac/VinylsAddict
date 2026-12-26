@@ -299,4 +299,66 @@ describe('DiscogsController', () => {
     expect(body.min?.value).toBe(9.9);
     expect(body.max?.value).toBe(9.9);
   });
+
+  // ── garde-fou « album pas encore sorti » ──
+
+  it('getPrice ne résout rien pour un album daté dans le futur', async () => {
+    req.query = { albumId: 'future-1' };
+    AlbumService.getUserAlbumForPrice.mockResolvedValue(null);
+    AlbumService.getById.mockResolvedValue({
+      id: 'future-1',
+      title: 'Inside',
+      artist: 'Kruder & Dorfmeister',
+      releaseDate: new Date().getFullYear() + 1,
+      discogsId: null,
+      barCode: null,
+    });
+
+    await DiscogsController.getPrice(req, res);
+    expect(DiscogsService.findReleaseId).not.toHaveBeenCalled();
+    expect(AlbumService.setDiscogsId).not.toHaveBeenCalled();
+    const body = res.json.mock.calls[0][0];
+    expect(body).toEqual({ available: false, reason: 'no_release' });
+  });
+
+  it('getPrice transmet titre et artiste pour valider le match', async () => {
+    req.query = { albumId: 'ok-1' };
+    AlbumService.getUserAlbumForPrice.mockResolvedValue(null);
+    AlbumService.getById.mockResolvedValue({
+      id: 'ok-1',
+      title: 'Discovery',
+      artist: 'Daft Punk',
+      releaseDate: 1997,
+      discogsId: null,
+      barCode: null,
+    });
+    DiscogsService.findReleaseId.mockResolvedValue(249504);
+    DiscogsService.getPageStats.mockResolvedValue(null);
+    DiscogsService.getPriceSuggestions.mockResolvedValue({
+      'Very Good Plus (VG+)': { currency: 'EUR', value: 30 },
+    });
+
+    await DiscogsController.getPrice(req, res);
+    expect(DiscogsService.findReleaseId).toHaveBeenCalledWith({
+      query: 'Daft Punk Discovery',
+      title: 'Discovery',
+      artist: 'Daft Punk',
+    });
+    const body = res.json.mock.calls[0][0];
+    expect(body.available).toBe(true);
+    expect(body.discogsId).toBe(249504);
+  });
+
+  it('getCollectionValue ignore les albums non sortis', async () => {
+    req.userId = 'cv-4';
+    prisma.userAlbum.findMany.mockResolvedValue([
+      { album: { id: 'f1', discogsId: null, barCode: null, artist: 'Kruder & Dorfmeister', title: 'Inside', releaseDate: new Date().getFullYear() + 1 }, condition: null },
+    ]);
+
+    await DiscogsController.getCollectionValue(req, res);
+    expect(DiscogsService.findReleaseId).not.toHaveBeenCalled();
+    expect(AlbumService.setDiscogsId).not.toHaveBeenCalled();
+    const body = res.json.mock.calls[0][0];
+    expect(body).toMatchObject({ count: 1, priced: 0, total: 0, average: 0 });
+  });
 });
