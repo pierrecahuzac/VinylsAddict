@@ -101,3 +101,35 @@ describe('DiscogsService.findReleaseId — validation du match', () => {
     });
   });
 });
+
+describe('DiscogsService.getCollectionReleases', () => {
+  beforeEach(() => {
+    discogsGet.mockReset();
+  });
+
+  it('résout l’identité puis pagine la collection complète (dossier 0)', async () => {
+    discogsGet.mockImplementation(async (url, config) => {
+      if (url === '/oauth/identity') {
+        return { data: { id: 1, username: 'Tupeupastest' } };
+      }
+      if (config?.params?.page === 1) {
+        return {
+          data: { releases: [{ id: 1 }, { id: 2 }], pagination: { page: 1, pages: 2 } },
+        };
+      }
+      return { data: { releases: [{ id: 3 }], pagination: { page: 2, pages: 2 } } };
+    });
+
+    const items = await DiscogsService.getCollectionReleases();
+
+    expect(items.map((i) => i.id)).toEqual([1, 2, 3]);
+    expect(discogsGet).toHaveBeenCalledWith(
+      '/users/Tupeupastest/collection/folders/0/releases',
+      { params: { page: 1, per_page: 100 } },
+    );
+    expect(discogsGet).toHaveBeenCalledWith(
+      '/users/Tupeupastest/collection/folders/0/releases',
+      { params: { page: 2, per_page: 100 } },
+    );
+  });
+});
