@@ -23,4 +23,20 @@ export const AuthMiddleWare = {
       });
     }
   },
+
+  // Lecture silencieuse du token pour une route publique qui a besoin de
+  // savoir qui demande (ex. « suis-je le créateur de cet album ? »).
+  // Sans token ou token invalide : on continue en anonyme, sans 401.
+  optionalToken: (req, res, next) => {
+    const token = req.cookies?.va_token;
+    if (token) {
+      try {
+        const tokenDecoded = jwt.verify(token, process.env.JWT_SECRET);
+        if (tokenDecoded) req.userId = tokenDecoded.userId;
+      } catch {
+        // anonyme
+      }
+    }
+    next();
+  },
 };

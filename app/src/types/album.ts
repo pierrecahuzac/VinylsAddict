@@ -73,6 +73,8 @@ export interface AlbumData {
   editionSize?: number | null;
   barCode?: string;
   discogsId?: number | null;
+  /** Le visiteur est créateur ou admin : droits d'édition/suppression. */
+  isOwner?: boolean;
   format?: {
     speed?: string;
     name: string;
