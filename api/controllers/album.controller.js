@@ -8,11 +8,20 @@ const AlbumController = {
       if (!album) {
         return res.status(404).json({ message: "No album find with this id" });
       }
-      if (album) {
-        delete album.userId;
-        delete album.creator;
+      // Créateur ou admin : seul droit d'édition/suppression affiché sur la
+      // fiche — l'uuid du créateur n'est jamais exposé au public.
+      let isOwner = false;
+      if (req.userId) {
+        if (album.userId === req.userId) {
+          isOwner = true;
+        } else {
+          const requester = await AlbumService.getUser(req.userId);
+          isOwner = requester?.role === "ADMIN";
+        }
       }
-      return res.status(200).json(album);
+      delete album.userId;
+      delete album.creator;
+      return res.status(200).json({ ...album, isOwner });
     } catch (error) {
       console.error(error);
       return res.status(500).json({ error: "Erreur serveur lors de la récupération des données." });

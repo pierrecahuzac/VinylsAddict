@@ -9,10 +9,13 @@ import {
   IoDiscOutline,
   IoBarcodeOutline,
   IoCloseOutline,
-  IoOpenOutline
+  IoCreateOutline,
+  IoOpenOutline,
+  IoTrashOutline
 } from "react-icons/io5";
 import { useUser } from "../../contexts/userContext";
 import BackButton from "../../components/BackButton/index.tsx";
+import { AlbumEditModal, AlbumDeleteModal } from "../../components/AlbumModals";
 import { translateColorToFr } from "../../lib/color";
 import { discogsReleaseUrl } from "../../lib/discogs";
 import { IoTrendingUpOutline } from "react-icons/io5";
@@ -59,6 +62,9 @@ const MasterAlbum = () => {
     null,
   );
   const [isFetchingPrice, setIsFetchingPrice] = useState(false);
+  // Créateur ou admin de la fiche : édition / suppression du catalogue.
+  const [isEditOpen, setIsEditOpen] = useState(false);
+  const [isDeleteOpen, setIsDeleteOpen] = useState(false);
   const [albumAddedToCollection, setAlbumAddedToCollection] = useState({
     price: "",
     conditionId: "",
@@ -342,6 +348,26 @@ const MasterAlbum = () => {
           </div>
         )}
 
+        {/* Créateur / admin : édition et suppression de la fiche */}
+        {masterAlbumDetails?.isOwner && (
+          <div className="flex flex-wrap justify-center gap-3 w-full">
+            <button
+              onClick={() => setIsEditOpen(true)}
+              className="flex items-center justify-center gap-2 px-5 py-2 rounded-full text-sm font-bold border border-white/15 text-gray-300 hover:bg-white/10 hover:text-white transition-all"
+            >
+              <IoCreateOutline size={16} aria-hidden />
+              Modifier la fiche
+            </button>
+            <button
+              onClick={() => setIsDeleteOpen(true)}
+              className="flex items-center justify-center gap-2 px-5 py-2 rounded-full text-sm font-bold border border-red-500/30 text-red-400 hover:bg-red-500/10 transition-all"
+            >
+              <IoTrashOutline size={16} aria-hidden />
+              Supprimer
+            </button>
+          </div>
+        )}
+
         {/* Prix estimé (marché Discogs) */}
         {(isFetchingPrice || marketPrice) && (
           <div
@@ -595,6 +621,22 @@ const MasterAlbum = () => {
             </form>
           </div>
         </div>
+      )}
+
+      {isEditOpen && masterAlbumDetails && (
+        <AlbumEditModal
+          album={masterAlbumDetails}
+          onClose={() => setIsEditOpen(false)}
+          onSaved={getCatalog}
+        />
+      )}
+
+      {isDeleteOpen && masterAlbumDetails && (
+        <AlbumDeleteModal
+          album={masterAlbumDetails}
+          onClose={() => setIsDeleteOpen(false)}
+          onDeleted={() => navigate("/")}
+        />
       )}
     </div>
   );

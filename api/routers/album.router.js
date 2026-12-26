@@ -6,7 +6,7 @@ const AlbumRouter = Router();
 
 AlbumRouter.get('/', AlbumController.getAllAlbums);
 AlbumRouter.post('/', AuthMiddleWare.checkToken, AlbumController.create);
-AlbumRouter.get('/:id', AlbumController.getOneAlbum);
+AlbumRouter.get('/:id', AuthMiddleWare.optionalToken, AlbumController.getOneAlbum);
 AlbumRouter.put('/:id', AuthMiddleWare.checkToken, AlbumController.update);
 AlbumRouter.delete('/:id', AuthMiddleWare.checkToken, AlbumController.delete);
 

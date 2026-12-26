@@ -128,12 +128,17 @@ export const DiscogsController = {
           return res.status(404).json({ message: "Album introuvable." });
         }
         discogsReleaseId = album.discogsId;
-        if (!discogsReleaseId && album.barCode) {
+        // Album pas encore sorti (année future) : aucun marché Discogs —
+        // on ne résout rien pour éviter un faux match sur un homonyme.
+        const unreleased = Number(album.releaseDate) > new Date().getFullYear();
+        if (!discogsReleaseId && !unreleased && album.barCode) {
           discogsReleaseId = await DiscogsService.findReleaseId({ barcode: String(album.barCode) });
         }
-        if (!discogsReleaseId && album.title && album.artist) {
+        if (!discogsReleaseId && !unreleased && album.title && album.artist) {
           discogsReleaseId = await DiscogsService.findReleaseId({
             query: `${album.artist} ${album.title}`,
+            title: album.title,
+            artist: album.artist,
           });
         }
         if (discogsReleaseId && !album.discogsId) {
@@ -229,16 +234,20 @@ export const DiscogsController = {
         if (!album) continue;
 
         // Résolution de l'id Discogs (code-barres puis titre/artiste),
-        // persistée : le prochain appel de prix part directement.
+        // persistée : le prochain appel de prix part directement. Album
+        // pas encore sorti : aucune résolution (pas de faux match).
+        const unreleased = Number(album.releaseDate) > new Date().getFullYear();
         let releaseId = album.discogsId;
-        if (!releaseId && album.barCode) {
+        if (!releaseId && !unreleased && album.barCode) {
           releaseId = await DiscogsService.findReleaseId({
             barcode: String(album.barCode),
           });
         }
-        if (!releaseId && album.title && album.artist) {
+        if (!releaseId && !unreleased && album.title && album.artist) {
           releaseId = await DiscogsService.findReleaseId({
             query: `${album.artist} ${album.title}`,
+            title: album.title,
+            artist: album.artist,
           });
         }
         if (!releaseId) continue;

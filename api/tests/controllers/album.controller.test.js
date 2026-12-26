@@ -91,4 +91,66 @@ describe('AlbumController', () => {
     await AlbumController.create(req, res);
     expect(res.status).toHaveBeenCalledWith(400);
   });
+
+  // ── getOneAlbum : isOwner (créateur ou admin) ──
+
+  it('getOneAlbum : créateur → isOwner true, uuid jamais exposé', async () => {
+    req.params = { id: 'a1' };
+    req.userId = 'user-1';
+    prisma.album.findUnique.mockResolvedValue({ id: 'a1', title: 'T', userId: 'user-1' });
+
+    await AlbumController.getOneAlbum(req, res);
+
+    expect(res.status).toHaveBeenCalledWith(200);
+    const body = res.json.mock.calls[0][0];
+    expect(body.isOwner).toBe(true);
+    expect(body.userId).toBeUndefined();
+    expect(prisma.user.findUnique).not.toHaveBeenCalled();
+  });
+
+  it('getOneAlbum : admin → isOwner true même sans être créateur', async () => {
+    req.params = { id: 'a2' };
+    req.userId = 'admin-1';
+    prisma.album.findUnique.mockResolvedValue({ id: 'a2', title: 'T', userId: 'autre' });
+    prisma.user.findUnique.mockResolvedValue({ id: 'admin-1', role: 'ADMIN' });
+
+    await AlbumController.getOneAlbum(req, res);
+
+    const body = res.json.mock.calls[0][0];
+    expect(body.isOwner).toBe(true);
+    expect(body.userId).toBeUndefined();
+  });
+
+  it('getOneAlbum : simple utilisateur → isOwner false', async () => {
+    req.params = { id: 'a3' };
+    req.userId = 'user-2';
+    prisma.album.findUnique.mockResolvedValue({ id: 'a3', title: 'T', userId: 'autre' });
+    prisma.user.findUnique.mockResolvedValue({ id: 'user-2', role: 'USER' });
+
+    await AlbumController.getOneAlbum(req, res);
+
+    const body = res.json.mock.calls[0][0];
+    expect(body.isOwner).toBe(false);
+    expect(body.userId).toBeUndefined();
+  });
+
+  it('getOneAlbum : anonyme → isOwner false sans requête utilisateur', async () => {
+    req.params = { id: 'a4' };
+    prisma.album.findUnique.mockResolvedValue({ id: 'a4', title: 'T', userId: 'createur' });
+
+    await AlbumController.getOneAlbum(req, res);
+
+    const body = res.json.mock.calls[0][0];
+    expect(body.isOwner).toBe(false);
+    expect(prisma.user.findUnique).not.toHaveBeenCalled();
+  });
+
+  it('getOneAlbum : 404 si album introuvable', async () => {
+    req.params = { id: 'inconnu' };
+    prisma.album.findUnique.mockResolvedValue(null);
+
+    await AlbumController.getOneAlbum(req, res);
+
+    expect(res.status).toHaveBeenCalledWith(404);
+  });
 });
