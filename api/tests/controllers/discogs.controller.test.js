@@ -12,6 +12,8 @@ vi.mock('../../services/discogs.service.js', () => ({
     getPriceSuggestions: vi.fn(),
     findReleaseId: vi.fn(),
     getPageStats: vi.fn(),
+    getCollectionReleases: vi.fn(),
+    getIdentity: vi.fn(),
   },
 }));
 
@@ -24,7 +26,11 @@ vi.mock('../../services/album.service.js', () => ({
 }));
 
 vi.mock('../../database/prismaClient.js', () => ({
-  default: { userAlbum: { findMany: vi.fn() } },
+  default: {
+    userAlbum: { findMany: vi.fn(), findFirst: vi.fn(), create: vi.fn() },
+    album: { findFirst: vi.fn(), create: vi.fn(), update: vi.fn() },
+    format: { findMany: vi.fn() },
+  },
 }));
 
 import prisma from '../../database/prismaClient.js';
@@ -360,5 +366,88 @@ describe('DiscogsController', () => {
     expect(AlbumService.setDiscogsId).not.toHaveBeenCalled();
     const body = res.json.mock.calls[0][0];
     expect(body).toMatchObject({ count: 1, priced: 0, total: 0, average: 0 });
+  });
+
+  // ── import de la collection ──
+
+  const vinylItem = (id, title, artist, extra = {}) => ({
+    id,
+    basic_information: {
+      title,
+      artists: [{ name: artist }],
+      year: 2023,
+      formats: [{ name: 'Vinyl', descriptions: ['LP', 'Album'] }],
+      cover_image: 'https://img.example/cover.jpg',
+      ...extra,
+    },
+  });
+
+  it('importCollection garde les vinyles et écarte les CD', async () => {
+    req.userId = 'imp-1';
+    DiscogsService.getCollectionReleases.mockResolvedValue([
+      vinylItem(111, 'Discovery', 'Daft Punk'),
+      { id: 222, basic_information: { title: 'Random Access Memories', artists: [{ name: 'Daft Punk' }], formats: [{ name: 'CD', descriptions: ['Album'] }] } },
+    ]);
+    prisma.format.findMany.mockResolvedValue([{ id: 'f-lp', name: 'LP' }]);
+    prisma.album.findFirst.mockResolvedValue(null);
+    prisma.album.create.mockResolvedValue({ id: 'al-1' });
+    prisma.userAlbum.findFirst.mockResolvedValue(null);
+    prisma.userAlbum.create.mockResolvedValue({});
+
+    await DiscogsController.importCollection(req, res);
+
+    expect(res.status).toHaveBeenCalledWith(200);
+    const body = res.json.mock.calls[0][0];
+    expect(body).toMatchObject({ total: 2, vinyls: 1, skipped: 1, created: 1, imported: 1, alreadyIn: 0 });
+    expect(prisma.album.create).toHaveBeenCalledWith({
+      data: expect.objectContaining({
+        userId: 'imp-1',
+        title: 'Discovery',
+        artist: 'Daft Punk',
+        discogsId: 111,
+        formatId: 'f-lp',
+      }),
+    });
+  });
+
+  it('importCollection déduplique un exemplaire déjà en collection', async () => {
+    req.userId = 'imp-2';
+    DiscogsService.getCollectionReleases.mockResolvedValue([
+      vinylItem(333, 'Urn', 'Ne Obliviscaris'),
+    ]);
+    prisma.format.findMany.mockResolvedValue([{ id: 'f-lp', name: 'LP' }]);
+    prisma.album.findFirst.mockResolvedValue({ id: 'al-existing', discogsId: 333 });
+    prisma.userAlbum.findFirst.mockResolvedValue({ id: 'ua-1' });
+
+    await DiscogsController.importCollection(req, res);
+
+    const body = res.json.mock.calls[0][0];
+    expect(body).toMatchObject({ vinyls: 1, created: 0, imported: 0, alreadyIn: 1 });
+    expect(prisma.album.create).not.toHaveBeenCalled();
+    expect(prisma.userAlbum.create).not.toHaveBeenCalled();
+  });
+
+  it('importCollection branche l’id sur un album saisi à la main', async () => {
+    req.userId = 'imp-3';
+    DiscogsService.getCollectionReleases.mockResolvedValue([
+      vinylItem(444, 'The Jester Race', 'In Flames'),
+    ]);
+    prisma.format.findMany.mockResolvedValue([{ id: 'f-lp', name: 'LP' }]);
+    prisma.album.findFirst
+      .mockResolvedValueOnce(null) // pas par discogsId
+      .mockResolvedValueOnce({ id: 'al-manual', discogsId: null }); // titre+artiste
+    prisma.album.update.mockResolvedValue({});
+    prisma.userAlbum.findFirst.mockResolvedValue(null);
+    prisma.userAlbum.create.mockResolvedValue({});
+
+    await DiscogsController.importCollection(req, res);
+
+    expect(prisma.album.update).toHaveBeenCalledWith({
+      where: { id: 'al-manual' },
+      data: { discogsId: 444 },
+    });
+    const body = res.json.mock.calls[0][0];
+    expect(body).toMatchObject({ linked: 1, created: 0, imported: 1 });
+    expect(prisma.album.create).not.toHaveBeenCalled();
   });
 });

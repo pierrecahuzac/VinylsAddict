@@ -58,6 +58,10 @@ const releaseMatchesAlbum = (resultTitle, artist, title) => {
   return containsPhrase(haystack, needleArtist);
 };
 
+// Identité du token serveur : le compte dont on peut lire la collection.
+const IDENTITY_CACHE_TTL = 10 * 60 * 1000;
+let identityCache = null;
+
 // Bloc « Statistiques » de la page release (moyenne / fourchette des ventes
 // finalisées affichées publiquement par Discogs). Rendu dans le HTML de
 // www.discogs.com mais protégé par Cloudflare : seul un vrai navigateur
@@ -360,6 +364,40 @@ export const DiscogsService = {
       console.error("Discogs API Find Release Error:", error.response?.data || error.message);
       return null;
     }
+  },
+
+  // Identité du token (utilisateur propriétaire de la collection) —
+  // cache 10 min : une seule requête supplémentaire au pire.
+  getIdentity: async () => {
+    if (identityCache && identityCache.expiresAt > Date.now()) {
+      return identityCache.data;
+    }
+    const response = await discogsClient.get("/oauth/identity");
+    identityCache = {
+      data: response.data,
+      expiresAt: Date.now() + IDENTITY_CACHE_TTL,
+    };
+    return response.data;
+  },
+
+  // Collection complète du compte (dossier « All » = 0, paginée 100 par
+  // page). Chaque item porte le release id → aucun résolution nécessaire
+  // à l'import. Garde-fou : 20 pages (2000 items) au maximum.
+  getCollectionReleases: async () => {
+    const { username } = await DiscogsService.getIdentity();
+    const releases = [];
+    let page = 1;
+    let pages = 1;
+    do {
+      const response = await discogsClient.get(
+        `/users/${username}/collection/folders/0/releases`,
+        { params: { page, per_page: 100 } },
+      );
+      releases.push(...(response.data?.releases ?? []));
+      pages = response.data?.pagination?.pages ?? 1;
+      page += 1;
+    } while (page <= pages && page <= 20);
+    return releases;
   },
 
   // Statistiques de la page release : prix moyen des ventes finalisées

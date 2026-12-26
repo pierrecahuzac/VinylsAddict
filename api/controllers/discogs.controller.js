@@ -39,6 +39,88 @@ const collectionValueCache = new Map();
 
 const round2 = (value) => Math.round(value * 100) / 100;
 
+// ── Import de la collection Discogs ──
+
+// Normalisation partagée (casse, accents, ponctuation).
+const normalizeText = (value) =>
+  String(value ?? "")
+    .toLowerCase()
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/[^a-z0-9]+/g, " ")
+    .trim();
+
+// Un item de collection est un vinyle si un de ses formats l'est —
+// les coffrets « Box Set » / « All Media » (CD, DVD…) sont écartés.
+const isVinylItem = (item) =>
+  (item?.basic_information?.formats ?? []).some((format) =>
+    /^(vinyl|lp|12"|10"|7")/i.test(String(format?.name ?? "")),
+  );
+
+// Mots de couleur (anglais — canonical en base, traduits à l'affichage),
+// repris de la modale d'ajout pour rester cohérent.
+const COLOR_WORDS = [
+  "black", "white", "red", "blue", "green", "yellow", "orange", "purple",
+  "pink", "gold", "silver", "grey", "gray", "brown", "clear", "transparent",
+  "translucent", "opaque", "turquoise", "violet", "maroon", "beige", "cream",
+];
+
+const findVinylColor = (vinylFormat) => {
+  const candidates = [vinylFormat?.text, ...(vinylFormat?.descriptions ?? [])]
+    .filter((value) => Boolean(value))
+    .map((value) => value.trim())
+    .filter(Boolean);
+  const hasColorWord = (value) => {
+    const normalized = normalizeText(value);
+    return COLOR_WORDS.some((word) =>
+      new RegExp(`\\b${word}\\b`).test(normalized),
+    );
+  };
+  const first = candidates[0];
+  if (first && hasColorWord(first)) return first;
+  return [...new Set(candidates.filter(hasColorWord))].join(", ");
+};
+
+// Format de l'app à partir du format Discogs (taille 12/10/7 + type
+// lp/ep/single/maxi, pondéré — logique reprise de la modale).
+const matchFormatId = (appFormats, vinylFormat) => {
+  if (!appFormats.length) return null;
+  const descriptions = vinylFormat?.descriptions ?? [];
+  const haystack = normalizeText(
+    [vinylFormat?.name, ...descriptions].filter(Boolean).join(" "),
+  );
+  const type = /\bmaxi\b/.test(haystack)
+    ? "maxi"
+    : /\bep\b/.test(haystack)
+      ? "ep"
+      : /\bsingle\b/.test(haystack)
+        ? "single"
+        : "lp";
+  const sizeMatch = haystack.match(/\b(12|10|7)\b/);
+  const size = sizeMatch
+    ? sizeMatch[1]
+    : type === "single"
+      ? "7"
+      : type === "ep"
+        ? "10"
+        : "12";
+  const scored = appFormats
+    .map((format) => {
+      const name = normalizeText(format.name);
+      let score = 0;
+      if (name.split(" ").includes(size)) score += 4;
+      if (name.includes(type)) score += 3;
+      if (type === "lp" && !/(single|ep|maxi)/.test(name)) score += 1;
+      return { id: format.id, score };
+    })
+    .sort((a, b) => b.score - a.score);
+  if (scored[0]?.score > 0) return scored[0].id;
+  return (
+    appFormats.find((format) => normalizeText(format.name).includes("lp"))
+      ?.id ?? appFormats[0].id
+  );
+};
+
 export const DiscogsController = {
   search: async (req, res) => {
     try {
@@ -291,6 +373,110 @@ export const DiscogsController = {
       return res.status(200).json(data);
     } catch (error) {
       console.error("Discogs Collection Value Error:", error.message);
+      return res.status(500).json({ error: error.message });
+    }
+  },
+
+  // Import de la collection Discogs du compte lié au token : vinyles
+  // uniquement (CD / DVD / box sets écartés), dédup par discogsId puis
+  // par titre+artiste (catalogue saisi à la main), crée Album + UserAlbum.
+  // L'exemplaire arrive sans état ni prix — à compléter ensuite.
+  importCollection: async (req, res) => {
+    try {
+      const userId = req.userId;
+      const releases = await DiscogsService.getCollectionReleases();
+      const vinyls = releases.filter(isVinylItem);
+      const appFormats = await prisma.format.findMany({
+        select: { id: true, name: true },
+      });
+
+      let created = 0;
+      let linked = 0;
+      let imported = 0;
+      let alreadyIn = 0;
+
+      for (const item of vinyls) {
+        const info = item.basic_information ?? {};
+        const discogsId = item.id ?? null;
+        const title = String(info.title ?? "").trim();
+        const artist = (info.artists ?? [])
+          .map((entry) => entry?.name)
+          .filter(Boolean)
+          .join(", ");
+        if (!title || !artist) continue;
+
+        // 1) album déjà connu par son id Discogs
+        let album = discogsId
+          ? await prisma.album.findFirst({ where: { discogsId } })
+          : null;
+
+        // 2) sinon, même titre + artiste saisi à la main : on branche l'id
+        if (!album) {
+          album = await prisma.album.findFirst({
+            where: {
+              title: { equals: title, mode: "insensitive" },
+              artist: { equals: artist, mode: "insensitive" },
+            },
+          });
+          if (album) {
+            if (!album.discogsId && discogsId) {
+              await prisma.album.update({
+                where: { id: album.id },
+                data: { discogsId },
+              });
+            }
+            linked += 1;
+          }
+        }
+
+        // 3) sinon : nouvel album du catalogue
+        if (!album) {
+          const vinylFormat =
+            (info.formats ?? []).find((format) =>
+              isVinylItem({ basic_information: { formats: [format] } }),
+            ) ?? info.formats?.[0];
+          const formatId = matchFormatId(appFormats, vinylFormat);
+          if (!formatId) continue;
+          album = await prisma.album.create({
+            data: {
+              userId,
+              title,
+              artist,
+              releaseDate: info.year ? Number(info.year) : null,
+              coverUrl: info.cover_image || info.thumb || null,
+              discogsId,
+              color: findVinylColor(vinylFormat) || null,
+              formatId,
+            },
+          });
+          created += 1;
+        }
+
+        // 4) dédup de l'exemplaire dans la collection
+        const existingUserAlbum = await prisma.userAlbum.findFirst({
+          where: { userId, albumId: album.id },
+        });
+        if (existingUserAlbum) {
+          alreadyIn += 1;
+          continue;
+        }
+        await prisma.userAlbum.create({
+          data: { userId, albumId: album.id },
+        });
+        imported += 1;
+      }
+
+      return res.status(200).json({
+        total: releases.length,
+        vinyls: vinyls.length,
+        skipped: releases.length - vinyls.length,
+        created,
+        linked,
+        imported,
+        alreadyIn,
+      });
+    } catch (error) {
+      console.error("Discogs Collection Import Error:", error.message);
       return res.status(500).json({ error: error.message });
     }
   },
