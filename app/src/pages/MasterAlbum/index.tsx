@@ -381,7 +381,10 @@ const MasterAlbum = () => {
             ) : marketPrice ? (
               <>
                 <p className="flex items-center justify-center gap-1 text-[10px] font-black uppercase tracking-widest text-amber-400/80">
-                  <IoTrendingUpOutline size={12} aria-hidden /> Prix estimé (marché)
+                  <IoTrendingUpOutline size={12} aria-hidden />
+                  {marketPrice.source === "marketplace"
+                    ? "Prix demandé (marketplace)"
+                    : "Prix estimé (marché)"}
                 </p>
                 <p className="text-center text-2xl font-bold text-amber-400">
                   {formatMarketPrice(marketPrice.value, marketPrice.currency)}
@@ -389,7 +392,9 @@ const MasterAlbum = () => {
                 <p className="text-center text-[11px] text-gray-400">
                   {marketPrice.source === "release_page"
                     ? "Prix moyen des ventes"
-                    : `Estimation · ${marketPrice.label}`}
+                    : marketPrice.source === "marketplace"
+                      ? `${marketPrice.label} · prix demandés, pas des ventes`
+                      : `Estimation · ${marketPrice.label}`}
                 </p>
                 {marketPrice.low != null && marketPrice.high != null && (
                   <p className="text-center text-[11px] text-gray-500">

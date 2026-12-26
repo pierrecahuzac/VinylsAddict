@@ -4,12 +4,37 @@ const DISCOGS_BASE_URL = "https://api.discogs.com";
 const USER_AGENT = process.env.DISCOGS_USER_AGENT || "VinylsAddictApp/1.0";
 const TOKEN = process.env.DISCOGS_TOKEN;
 
+// ── Limite de débit Discogs ──
+// x-discogs-ratelimit = 60 requêtes/minute, quota partagé par TOUS les
+// appels (recherche, fiche, suggestions…). On reserve un créneau toutes
+// les 2 s (30/min) : 50 % de marge, pour que deux appels simultanés ne
+// fassent pas déborder la fenêtre. Sans ça, « valeur de la collection »
+// (82 requêtes d'affilée) déclenche un 429.
+const MIN_API_INTERVAL_MS = 2000;
+let nextApiSlotAt = 0;
+
+const waitForApiSlot = async () => {
+  const now = Date.now();
+  const slotAt = Math.max(now, nextApiSlotAt);
+  nextApiSlotAt = slotAt + MIN_API_INTERVAL_MS;
+  if (slotAt > now) {
+    await new Promise((resolve) => setTimeout(resolve, slotAt - now));
+  }
+};
+
 const discogsClient = axios.create({
   baseURL: DISCOGS_BASE_URL,
   headers: {
     "User-Agent": USER_AGENT,
     ...(TOKEN ? { Authorization: `Discogs token=${TOKEN}` } : {}),
   },
+});
+
+// Chaque requête sortante passe par le créneau (les réponses en cache,
+// elles, ne passent pas par axios et restent instantanées).
+discogsClient.interceptors.request.use(async (config) => {
+  await waitForApiSlot();
+  return config;
 });
 
 const RELEASE_CACHE_TTL = 60 * 60 * 1000;
@@ -21,6 +46,19 @@ const releaseCache = new Map();
 const PRICE_CACHE_TTL = 24 * 60 * 60 * 1000;
 const PRICE_CACHE_EMPTY_TTL = 60 * 60 * 1000;
 const priceCache = new Map();
+
+// Statistiques marketplace (nb en vente + prix le plus bas) : mêmes TTL.
+const marketStatsCache = new Map();
+
+// 429 Discogs : distinct d'une erreur serveur — les contrôleurs dégradent
+// en « indisponible pour l'instant » au lieu d'une 500, et repartent à
+// zéro au prochain appel (rien n'est mis en cache).
+export class RateLimitedError extends Error {
+  constructor() {
+    super("Limite de débit Discogs atteinte (429)");
+    this.name = "RateLimitedError";
+  }
+}
 
 // Résolution d'un id Discogs via code-barres / requête : 24h.
 const FIND_ID_CACHE_TTL = 24 * 60 * 60 * 1000;
@@ -73,6 +111,7 @@ const pageStatsCache = new Map();
 // Compteur et suspension du navigateur (voir coupe-circuit plus bas) :
 // partagés entre toutes les pages, remis à zéro à chaque succès.
 let pageStatsFailures = 0;
+let pageStatsSuspensionStep = 0;
 let pageStatsSuspendedUntil = 0;
 
 // File d'attente : un seul navigateur à la fois (mémoire + politesse
@@ -120,10 +159,18 @@ const CHALLENGE_PAGE_RE =
 const PAGE_STATS_CHALLENGE_TIMEOUT =
   Number(process.env.DISCOGS_CHALLENGE_TIMEOUT_MS) || 10 * 1000;
 // Coupe-circuit : 2 challenges bloqués de suite (cas des IP de datacenter)
-// suspendent le navigateur — le repli API répond instantanément pendant
-// 30 min au lieu de faire perdre 10 s à chaque nouvel album.
+// suspendent le navigateur — le repli API répond instantanément au lieu de
+// faire perdre 10 s à chaque nouvel album.
 const PAGE_STATS_FAIL_THRESHOLD = 2;
-const PAGE_STATS_SUSPENSION_MS = 30 * 60 * 1000;
+// Suspension croissante : Cloudflare bloque durablement certaines IP
+// (datacenter, VPS). Recommencer toutes les 30 min coûte 2 × 10 s de
+// latence pour rien — on étire à 2 h puis 6 h, et le premier succès
+// remet tout à 30 min.
+const PAGE_STATS_SUSPENSIONS_MS = [
+  30 * 60 * 1000,
+  2 * 60 * 60 * 1000,
+  6 * 60 * 60 * 1000,
+];
 
 // Signale un IP bloquée par Cloudflare (≠ page sans ventes).
 class ChallengeBlockedError extends Error {
@@ -315,13 +362,21 @@ export const DiscogsService = {
       });
       return data;
     } catch (error) {
+      const status = error.response?.status;
       console.error(
         "Discogs API Price Suggestions Error:",
         error.response?.data || error.message,
       );
+      // 429 = limite de débit : transitoire. On renvoie null (≠ {} qui
+      // signifie « vraiment aucune suggestion ») et surtout on ne met PAS
+      // en cache — sinon l'album affiche « aucun prix » pendant 1 h alors
+      // que le prix existe. C'est le bug de « One (Always Hardcore) ».
+      if (status === 429) {
+        throw new RateLimitedError();
+      }
       // 4xx = donnée côté compte (ex. paramètres vendeur non remplis) :
       // on dégrade en "aucune suggestion" (UI masquée) plutôt qu'une 500.
-      if (error.response && error.response.status >= 400 && error.response.status < 500) {
+      if (status >= 400 && status < 500) {
         priceCache.set(key, {
           data: {},
           expiresAt: Date.now() + PRICE_CACHE_EMPTY_TTL,
@@ -329,6 +384,41 @@ export const DiscogsService = {
         return {};
       }
       throw new Error("Erreur lors de la récupération des prix sur Discogs.");
+    }
+  },
+
+  // Statistiques marketplace d'une release : nombre d'exemplaires en
+  // vente et prix le plus bas (« à partir de X € »). Source gratuite et
+  // non bloquée — sert de dernier repli quand il n'y a ni vente
+  // finalisée ni suggestion.
+  getMarketplaceStats: async (releaseId) => {
+    const key = String(releaseId);
+    const cached = marketStatsCache.get(key);
+    if (cached && cached.expiresAt > Date.now()) {
+      return cached.data;
+    }
+    try {
+      const response = await discogsClient.get(`/marketplace/stats/${key}`, {
+        params: { curr_abbr: "EUR" },
+      });
+      const data = response.data || {};
+      marketStatsCache.set(key, {
+        data,
+        expiresAt: Date.now() + PRICE_CACHE_TTL,
+      });
+      return data;
+    } catch (error) {
+      const status = error.response?.status;
+      // 429 : jamais mis en cache (transitoire).
+      if (status === 429) throw new RateLimitedError();
+      if (status >= 400 && status < 500) {
+        marketStatsCache.set(key, {
+          data: {},
+          expiresAt: Date.now() + PRICE_CACHE_EMPTY_TTL,
+        });
+        return {};
+      }
+      throw new Error("Erreur lors de la récupération des statistiques marketplace.");
     }
   },
 
@@ -421,15 +511,23 @@ export const DiscogsService = {
       try {
         const data = await fetchReleaseStats(releaseId);
         pageStatsFailures = 0;
+        pageStatsSuspensionStep = 0;
         return data;
       } catch (error) {
         if (error instanceof ChallengeBlockedError) {
           pageStatsFailures += 1;
           if (pageStatsFailures >= PAGE_STATS_FAIL_THRESHOLD) {
-            pageStatsSuspendedUntil =
-              Date.now() + PAGE_STATS_SUSPENSION_MS;
+            const duration =
+              PAGE_STATS_SUSPENSIONS_MS[
+                Math.min(
+                  pageStatsSuspensionStep,
+                  PAGE_STATS_SUSPENSIONS_MS.length - 1,
+                )
+              ];
+            pageStatsSuspensionStep += 1;
+            pageStatsSuspendedUntil = Date.now() + duration;
             console.error(
-              "Discogs Page Stats: challenge bloqué — navigateur suspendu 30 min (repli API actif).",
+              `Discogs Page Stats: challenge bloqué — navigateur suspendu ${Math.round(duration / 60000)} min (repli API actif).`,
             );
           }
         }

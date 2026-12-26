@@ -261,9 +261,45 @@ export const DiscogsController = {
       }
 
       // 2) Repli : suggestions officielles (paramètres vendeur remplis).
-      const suggestions = await DiscogsService.getPriceSuggestions(discogsReleaseId);
+      let suggestions;
+      try {
+        suggestions = await DiscogsService.getPriceSuggestions(discogsReleaseId);
+      } catch (error) {
+        // 429 : rien n'est mis en cache, on redemandera plus tard plutôt
+        // que d'afficher « aucun prix » pendant 1 h.
+        if (error?.name === "RateLimitedError") {
+          return res.status(200).json({
+            available: false,
+            discogsId: discogsReleaseId,
+            reason: "rate_limited",
+          });
+        }
+        throw error;
+      }
       const reference = pickSuggestionReference(suggestions, conditionKey);
+
+      // 3) Dernier repli : prix le plus bas du marketplace. Ce sont des
+      //    prix DEMANDÉS par les vendeurs (pas des ventes finalisées) —
+      //    affichés comme tels. Couvre les releases sans suggestions.
       if (!reference) {
+        const market = await DiscogsService.getMarketplaceStats(discogsReleaseId);
+        const lowest = market?.lowest_price?.value;
+        if (typeof lowest === "number" && lowest > 0) {
+          const forSale = market.num_for_sale ?? 0;
+          return res.status(200).json({
+            available: true,
+            discogsId: discogsReleaseId,
+            source: "marketplace",
+            currency: market.lowest_price.currency || "EUR",
+            forSale,
+            lowest: round2(lowest),
+            reference: {
+              condition: null,
+              label: `${forSale} en vente`,
+              value: round2(lowest),
+            },
+          });
+        }
         return res.status(200).json({
           available: false,
           discogsId: discogsReleaseId,
@@ -310,6 +346,9 @@ export const DiscogsController = {
       let priced = 0;
       let min = null;
       let max = null;
+      // Positionné si un 429 coupe la boucle : le résultat est alors
+      // partiel et ne doit PAS être mis en cache (on refera le calcul).
+      let rateLimited = false;
 
       for (const userAlbum of userAlbums) {
         const album = userAlbum.album;
@@ -337,7 +376,19 @@ export const DiscogsController = {
           await AlbumService.setDiscogsId(album.id, releaseId);
         }
 
-        const suggestions = await DiscogsService.getPriceSuggestions(releaseId);
+        // Suggestions officielles. Sur 429 on arrête net : continuer ne
+        // ferait que cumuler des rate-limits (chaque appel coûte 2 s de
+        // créneau) — on renvoie ce qu'on a pu chiffrer.
+        let suggestions;
+        try {
+          suggestions = await DiscogsService.getPriceSuggestions(releaseId);
+        } catch (error) {
+          if (error?.name === "RateLimitedError") {
+            rateLimited = true;
+            break;
+          }
+          throw error;
+        }
         const reference = pickSuggestionReference(
           suggestions,
           userAlbum.condition?.nameEN,
@@ -360,14 +411,21 @@ export const DiscogsController = {
         average: priced ? round2(total / priced) : 0,
         min,
         max,
+        // true = calcul interrompu par la limite de débit Discogs : le
+        // front peut relancer pour compléter.
+        rateLimited,
       };
 
-      collectionValueCache.set(userId, {
-        data,
-        expiresAt: Date.now() + COLLECTION_VALUE_TTL,
-      });
-      if (collectionValueCache.size > 50) {
-        collectionValueCache.delete(collectionValueCache.keys().next().value);
+      // Partiel (rate-limited) : on ne mémorise pas, sinon le chiffre
+      // faux resterait affiché 15 min.
+      if (!rateLimited) {
+        collectionValueCache.set(userId, {
+          data,
+          expiresAt: Date.now() + COLLECTION_VALUE_TTL,
+        });
+        if (collectionValueCache.size > 50) {
+          collectionValueCache.delete(collectionValueCache.keys().next().value);
+        }
       }
 
       return res.status(200).json(data);
