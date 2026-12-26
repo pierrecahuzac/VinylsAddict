@@ -14,6 +14,7 @@ vi.mock('../../services/discogs.service.js', () => ({
     getPageStats: vi.fn(),
     getCollectionReleases: vi.fn(),
     getIdentity: vi.fn(),
+    getMarketplaceStats: vi.fn(),
   },
 }));
 
@@ -151,10 +152,52 @@ describe('DiscogsController', () => {
   it('getPrice retourne available:false si aucune suggestion', async () => {
     req.query = { releaseId: '456' };
     DiscogsService.getPriceSuggestions.mockResolvedValue({});
+    DiscogsService.getMarketplaceStats.mockResolvedValue({});
 
     await DiscogsController.getPrice(req, res);
     expect(res.status).toHaveBeenCalledWith(200);
     expect(res.json).toHaveBeenCalledWith({ available: false, discogsId: 456, reason: 'no_suggestions' });
+  });
+
+  it('getPrice signale rate_limited sur un 429 (sans toucher au marketplace)', async () => {
+    req.query = { releaseId: '456' };
+    const err = new Error('limite de débit');
+    err.name = 'RateLimitedError';
+    DiscogsService.getPriceSuggestions.mockRejectedValue(err);
+
+    await DiscogsController.getPrice(req, res);
+
+    // 200 et non 500 : l'UI affiche « indisponible » au lieu d'une erreur.
+    expect(res.status).toHaveBeenCalledWith(200);
+    expect(res.json).toHaveBeenCalledWith({
+      available: false,
+      discogsId: 456,
+      reason: 'rate_limited',
+    });
+    // On ne martèle pas Discogs pendant la limite.
+    expect(DiscogsService.getMarketplaceStats).not.toHaveBeenCalled();
+  });
+
+  it('getPrice retombe sur le prix marketplace sans suggestion', async () => {
+    req.query = { releaseId: '456' };
+    DiscogsService.getPriceSuggestions.mockResolvedValue({});
+    DiscogsService.getMarketplaceStats.mockResolvedValue({
+      num_for_sale: 10,
+      lowest_price: { value: 27.35, currency: 'EUR' },
+    });
+
+    await DiscogsController.getPrice(req, res);
+
+    expect(res.status).toHaveBeenCalledWith(200);
+    const body = res.json.mock.calls[0][0];
+    expect(body).toMatchObject({
+      available: true,
+      source: 'marketplace',
+      currency: 'EUR',
+      forSale: 10,
+      lowest: 27.35,
+      reference: { condition: null, label: '10 en vente', value: 27.35 },
+    });
   });
 
   it('getPrice résout l\'id via UserAlbum (code-barres) et mémorise en base', async () => {
@@ -366,6 +409,36 @@ describe('DiscogsController', () => {
     expect(AlbumService.setDiscogsId).not.toHaveBeenCalled();
     const body = res.json.mock.calls[0][0];
     expect(body).toMatchObject({ count: 1, priced: 0, total: 0, average: 0 });
+  });
+
+  it('getCollectionValue s’arrête sur un 429 et ne met rien en cache', async () => {
+    req.userId = 'cv-rl';
+    prisma.userAlbum.findMany.mockResolvedValue([
+      { album: { id: 'f1', discogsId: 111, barCode: null, artist: 'A', title: 'T1', releaseDate: 2020 }, condition: null },
+      { album: { id: 'f2', discogsId: 222, barCode: null, artist: 'B', title: 'T2', releaseDate: 2021 }, condition: null },
+      { album: { id: 'f3', discogsId: 333, barCode: null, artist: 'C', title: 'T3', releaseDate: 2022 }, condition: null },
+    ]);
+    const err = new Error('limite de débit');
+    err.name = 'RateLimitedError';
+    DiscogsService.getPriceSuggestions.mockRejectedValue(err);
+
+    await DiscogsController.getCollectionValue(req, res);
+
+    // Arrêt net : un seul appel, pas 3× de suite.
+    expect(DiscogsService.getPriceSuggestions).toHaveBeenCalledTimes(1);
+    const body = res.json.mock.calls[0][0];
+    expect(body).toMatchObject({ count: 3, priced: 0, total: 0, rateLimited: true });
+
+    // Rien n'est mémorisé : le 2e appel retente le calcul.
+    res.status.mockClear();
+    res.json.mockClear();
+    DiscogsService.getPriceSuggestions.mockClear();
+    DiscogsService.getPriceSuggestions.mockRejectedValue(err);
+
+    await DiscogsController.getCollectionValue(req, res);
+
+    expect(DiscogsService.getPriceSuggestions).toHaveBeenCalledTimes(1);
+    expect(res.json.mock.calls[0][0].rateLimited).toBe(true);
   });
 
   // ── import de la collection ──

@@ -1,9 +1,15 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 
-// Client Discogs (axios.create) remplacé par un mock contrôlé.
+// Client Discogs (axios.create) remplacé par un mock contrôlé —
+// interceptors.request.accepte le throttle de débit du service.
 const { discogsGet } = vi.hoisted(() => ({ discogsGet: vi.fn() }));
 vi.mock('axios', () => ({
-  default: { create: () => ({ get: discogsGet }) },
+  default: {
+    create: () => ({
+      get: discogsGet,
+      interceptors: { request: { use: vi.fn() } },
+    }),
+  },
 }));
 
 import { DiscogsService } from '../../services/discogs.service.js';
