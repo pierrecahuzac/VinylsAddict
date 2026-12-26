@@ -17,12 +17,12 @@ import Modale from "../../components/Modale/index.tsx";
 import AddAlbumFab from "../../components/AddAlbumFab/index.tsx";
 import Album from "../../components/Album/index.tsx";
 import { ALBUM_GRID_CLASS } from "../../lib/layout.ts";
-import { groupAlbumsByInitial } from "../../lib/alphabet.ts";
 import AlphabetIndex from "../../components/AlphabetIndex/index.tsx";
 import SortBar from "../../components/SortBar/index.tsx";
 import {
   nextSort,
   sortAlbumsBy,
+  groupAlbumsForSort,
   type SortKey,
   type SortState,
 } from "../../lib/sort.ts";
@@ -161,11 +161,14 @@ const MyCollection = () => {
   );
   const groups = useMemo(
     () =>
-      sort
-        ? []
-        : groupAlbumsByInitial(displayAlbums, (item) => item.album?.title || ""),
+      groupAlbumsForSort(displayAlbums, sort, {
+        title: (item) => item.album?.title || "",
+        artist: (item) => item.album?.artist || "",
+      }),
     [displayAlbums, sort],
   );
+  // L'index par lettre ne s'affiche que s'il y a des groupes (pas sur « Année »)
+  const showGroups = groups.length > 0;
   const handleSort = (key: SortKey) => setSort((current) => nextSort(current, key));
   const scrollToLetter = (letter: string) => {
     document
@@ -214,7 +217,38 @@ const MyCollection = () => {
           </div>
         )}
 
-        {sort ? (
+        {showGroups ? (
+          <div className="flex flex-col-reverse gap-4 sm:flex-row sm:items-start">
+            <div className="min-w-0 flex-1 space-y-8">
+              {groups.map((group) => (
+                <section
+                  key={group.letter}
+                  id={`letter-${group.letter}`}
+                  className="scroll-mt-20"
+                >
+                  <h2 className="mb-3 border-b border-white/10 pb-1 text-lg font-black text-[#10b981]">
+                    {group.letter}
+                  </h2>
+                  <div role="list" className={ALBUM_GRID_CLASS}>
+                    {group.items.map((item: UserAlbumData) => (
+                      <Album
+                        id={item.id}
+                        key={item.id}
+                        title={item?.album?.title}
+                        artist={item?.album?.artist}
+                        cover={item?.album?.coverUrl}
+                        year={String(item?.album?.releaseDate)}
+                        onClick={() => openAlbumDetails(item.id)}
+                        className="w-full"
+                      />
+                    ))}
+                  </div>
+                </section>
+              ))}
+            </div>
+            <AlphabetIndex groups={groups} onSelect={scrollToLetter} />
+          </div>
+        ) : (
           <div role="list" className={ALBUM_GRID_CLASS}>
             {displayAlbums.map((item: UserAlbumData) => (
               <Album
@@ -229,39 +263,6 @@ const MyCollection = () => {
               />
             ))}
           </div>
-        ) : (
-          albums.length > 0 && (
-            <div className="flex flex-col-reverse gap-4 sm:flex-row sm:items-start">
-              <div className="min-w-0 flex-1 space-y-8">
-                {groups.map((group) => (
-                  <section
-                    key={group.letter}
-                    id={`letter-${group.letter}`}
-                    className="scroll-mt-20"
-                  >
-                    <h2 className="mb-3 border-b border-white/10 pb-1 text-lg font-black text-[#10b981]">
-                      {group.letter}
-                    </h2>
-                    <div role="list" className={ALBUM_GRID_CLASS}>
-                      {group.items.map((item: UserAlbumData) => (
-                        <Album
-                          id={item.id}
-                          key={item.id}
-                          title={item?.album?.title}
-                          artist={item?.album?.artist}
-                          cover={item?.album?.coverUrl}
-                          year={String(item?.album?.releaseDate)}
-                          onClick={() => openAlbumDetails(item.id)}
-                          className="w-full"
-                        />
-                      ))}
-                    </div>
-                  </section>
-                ))}
-              </div>
-              <AlphabetIndex groups={groups} onSelect={scrollToLetter} />
-            </div>
-          )
         )}
       </section>
 

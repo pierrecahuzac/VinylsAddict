@@ -5,13 +5,13 @@ import { useNavigate } from "react-router";
 import type { AlbumData } from "../../types/album";
 import { IoTrashOutline, IoCloseOutline } from "react-icons/io5";
 import { ALBUM_GRID_CLASS } from "../../lib/layout.ts";
-import { groupAlbumsByInitial } from "../../lib/alphabet.ts";
 import AlphabetIndex from "../../components/AlphabetIndex/index.tsx";
 import SortBar from "../../components/SortBar/index.tsx";
 import { useModalA11y } from "../../hooks/useModalA11y";
 import {
   nextSort,
   sortAlbumsBy,
+  groupAlbumsForSort,
   type SortKey,
   type SortState,
 } from "../../lib/sort.ts";
@@ -78,9 +78,14 @@ const MyWishlist = () => {
     [userWishlist, sort],
   );
   const groups = useMemo(
-    () => (sort ? [] : groupAlbumsByInitial(displayAlbums, (item) => item.title)),
+    () =>
+      groupAlbumsForSort(displayAlbums, sort, {
+        title: (item) => item.title,
+        artist: (item) => item.artist,
+      }),
     [displayAlbums, sort],
   );
+  const showGroups = groups.length > 0;
   const handleSort = (key: SortKey) => setSort((current) => nextSort(current, key));
 
   const renderAlbumCard = (album: WishlistEntry) => (
@@ -159,11 +164,7 @@ const MyWishlist = () => {
               Parcourir le catalogue →
             </button>
           </div>
-        ) : sort ? (
-          <div role="list" className={ALBUM_GRID_CLASS}>
-            {displayAlbums.map(renderAlbumCard)}
-          </div>
-        ) : (
+        ) : showGroups ? (
           <div className="flex flex-col-reverse gap-4 sm:flex-row sm:items-start">
             <div className="min-w-0 flex-1 space-y-8">
               {groups.map((group) => (
@@ -182,6 +183,10 @@ const MyWishlist = () => {
               ))}
             </div>
             <AlphabetIndex groups={groups} onSelect={scrollToLetter} />
+          </div>
+        ) : (
+          <div role="list" className={ALBUM_GRID_CLASS}>
+            {displayAlbums.map(renderAlbumCard)}
           </div>
         )}
       </section>

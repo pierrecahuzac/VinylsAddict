@@ -17,10 +17,15 @@ import Modale from "../../components/Modale/index.tsx";
 import { IoAddOutline, IoChevronBack, IoChevronForward, IoTimeOutline } from "react-icons/io5";
 import AddAlbumFab from "../../components/AddAlbumFab/index.tsx";
 import { ALBUM_GRID_CLASS } from "../../lib/layout.ts";
-import { groupAlbumsByInitial } from "../../lib/alphabet.ts";
 import AlphabetIndex from "../../components/AlphabetIndex/index.tsx";
 import SortBar from "../../components/SortBar/index.tsx";
-import { nextSort, type SortKey, type SortState } from "../../lib/sort.ts";
+import {
+  nextSort,
+  groupAlbumsForSort,
+  isLetterGroupable,
+  type SortKey,
+  type SortState,
+} from "../../lib/sort.ts";
 import Pagination from "../../components/Pagination/index.tsx";
 
 import type { AlbumState, AlbumData, UserAlbumData } from "../../types/album.ts";
@@ -83,10 +88,12 @@ const Catalog = () => {
 
   const ALL_ALBUMS_TAKE = 200;
 
+  // Index par lettre ⇒ on charge toute la liste (comme en A–Z par défaut) :
+  // sinon les groupes ne couvriraient qu'une page et l'index mentirait.
   const loadAlbums = (targetPage?: number) =>
     getAllAlbums({
-      take: sort ? pageSize : ALL_ALBUMS_TAKE,
-      skip: sort ? (targetPage ?? page) * pageSize : 0,
+      take: isLetterGroupable(sort) ? ALL_ALBUMS_TAKE : pageSize,
+      skip: isLetterGroupable(sort) ? 0 : (targetPage ?? page) * pageSize,
       sort: sort?.key,
       order: sort?.direction,
     });
@@ -224,9 +231,14 @@ const Catalog = () => {
 
   const displayAlbums = albums;
   const groups = useMemo(
-    () => (sort ? [] : groupAlbumsByInitial(displayAlbums, (item) => item.title)),
+    () =>
+      groupAlbumsForSort(displayAlbums, sort, {
+        title: (item) => item.title,
+        artist: (item) => item.artist,
+      }),
     [displayAlbums, sort],
   );
+  const showGroups = groups.length > 0;
   const handleSort = (key: SortKey) => {
     setSort((current) => nextSort(current, key));
     setPage(0);
@@ -363,7 +375,42 @@ const Catalog = () => {
         )}
 
         <h2 className="mt-6 text-lg font-bold text-white tracking-tight">Tous les albums</h2>
-        {sort ? (
+        {showGroups ? (
+          <div className="flex flex-col-reverse gap-4 sm:flex-row sm:items-start">
+            <div className="min-w-0 flex-1 space-y-8">
+              {groups.map((group) => (
+                <section
+                  key={group.letter}
+                  id={`letter-${group.letter}`}
+                  className="scroll-mt-20"
+                >
+                  <h3 className="mb-3 border-b border-white/10 pb-1 text-lg font-black text-[#10b981]">
+                    {group.letter}
+                  </h3>
+                  <div role="list" className={ALBUM_GRID_CLASS}>
+                    {group.items.map((item: AlbumData) => (
+                      <Album
+                        id={item.id}
+                        key={item.id}
+                        title={item.title}
+                        artist={item.artist}
+                        cover={item.coverUrl}
+                        year={String(item.releaseDate)}
+                        color={item.color}
+                        isWishlisted={userIsLogged && wishlistAlbumIds.has(item.id)}
+                        onToggleWishlist={toggleWishlistAlbum}
+                        isOwned={userIsLogged && ownedAlbumIds.has(item.id)}
+                        onClick={() => openAlbumDetails(item.id)}
+                        className="w-full"
+                      />
+                    ))}
+                  </div>
+                </section>
+              ))}
+            </div>
+            <AlphabetIndex groups={groups} onSelect={scrollToLetter} />
+          </div>
+        ) : (
           <>
             <div role="list" className={ALBUM_GRID_CLASS}>
               {displayAlbums.map((item: AlbumData) => (
@@ -394,43 +441,6 @@ const Catalog = () => {
               }}
             />
           </>
-        ) : (
-          albums.length > 0 && (
-            <div className="flex flex-col-reverse gap-4 sm:flex-row sm:items-start">
-              <div className="min-w-0 flex-1 space-y-8">
-                {groups.map((group) => (
-                  <section
-                    key={group.letter}
-                    id={`letter-${group.letter}`}
-                    className="scroll-mt-20"
-                  >
-                    <h3 className="mb-3 border-b border-white/10 pb-1 text-lg font-black text-[#10b981]">
-                      {group.letter}
-                    </h3>
-                    <div role="list" className={ALBUM_GRID_CLASS}>
-                      {group.items.map((item: AlbumData) => (
-                        <Album
-                          id={item.id}
-                          key={item.id}
-                          title={item.title}
-                          artist={item.artist}
-                          cover={item.coverUrl}
-                          year={String(item.releaseDate)}
-                          color={item.color}
-                          isWishlisted={userIsLogged && wishlistAlbumIds.has(item.id)}
-                          onToggleWishlist={toggleWishlistAlbum}
-                          isOwned={userIsLogged && ownedAlbumIds.has(item.id)}
-                          onClick={() => openAlbumDetails(item.id)}
-                          className="w-full"
-                        />
-                      ))}
-                    </div>
-                  </section>
-                ))}
-              </div>
-              <AlphabetIndex groups={groups} onSelect={scrollToLetter} />
-            </div>
-          )
         )}
       </section>
 
