@@ -36,6 +36,8 @@ type MarketPrice = {
   low?: number | null;
   high?: number | null;
   lastSold?: string | null;
+  // Date de récupération du prix mémorisé en base (source "stored").
+  at?: string | null;
 };
 
 const formatMarketPrice = (value: number, currency: string) => {
@@ -141,6 +143,7 @@ const MasterAlbum = () => {
           low: data.low ?? null,
           high: data.high ?? null,
           lastSold: data.lastSold || null,
+          at: data.at ?? null,
         });
       }
     } catch {
@@ -394,7 +397,13 @@ const MasterAlbum = () => {
                     ? "Prix moyen des ventes"
                     : marketPrice.source === "marketplace"
                       ? `${marketPrice.label} · prix demandés, pas des ventes`
-                      : `Estimation · ${marketPrice.label}`}
+                      : marketPrice.source === "stored"
+                        ? `Dernier prix connu${
+                            marketPrice.at
+                              ? ` · ${new Date(marketPrice.at).toLocaleDateString("fr-FR")}`
+                              : ""
+                          } · Discogs indisponible`
+                        : `Estimation · ${marketPrice.label}`}
                 </p>
                 {marketPrice.low != null && marketPrice.high != null && (
                   <p className="text-center text-[11px] text-gray-500">

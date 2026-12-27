@@ -30,13 +30,6 @@ const pickSuggestionReference = (suggestions, conditionKey) => {
   return { key, suggestion: suggestions[key] };
 };
 
-// Valeur de marché de la collection : agrégat des suggestions officielles
-// (une par exemplaire, selon son état) — sans navigateur, donc jamais
-// bloqué par Cloudflare. Résumé caché 15 min par utilisateur ; les prix
-// unitaires sont déjà cachés 24 h côté service.
-const COLLECTION_VALUE_TTL = 15 * 60 * 1000;
-const collectionValueCache = new Map();
-
 const round2 = (value) => Math.round(value * 100) / 100;
 
 // ── Import de la collection Discogs ──
@@ -194,6 +187,10 @@ export const DiscogsController = {
   // résolution automatique de l'id Discogs (code-barres prioritaire, puis
   // titre + artiste), mémorisée en base.
   getPrice: async (req, res) => {
+    // Repli sur le dernier prix mémorisé en base (migration
+    // add_market_price) : si Discogs répond 429 / 5xx, on affiche quand
+    // même le prix déjà récupéré plutôt que de casser la fiche.
+    let storedFallback = () => null;
     try {
       const { releaseId, albumId } = req.query;
       if (!releaseId && !albumId) {
@@ -202,10 +199,13 @@ export const DiscogsController = {
 
       let discogsReleaseId = null;
       let conditionKey = null;
+      // Conservés pour mémoriser le prix récupéré (voir rememberMarketPrice).
+      let userAlbum = null;
+      let album = null;
 
       if (albumId) {
-        const userAlbum = await AlbumService.getUserAlbumForPrice(String(albumId));
-        const album = userAlbum?.album || (await AlbumService.getById(String(albumId)));
+        userAlbum = await AlbumService.getUserAlbumForPrice(String(albumId));
+        album = userAlbum?.album || (await AlbumService.getById(String(albumId)));
         if (!album) {
           return res.status(404).json({ message: "Album introuvable." });
         }
@@ -234,6 +234,73 @@ export const DiscogsController = {
         }
       }
 
+      // ── Mémoire locale du prix ──
+      // Chaque prix obtenu est écrit en base : la valeur de la collection
+      // se calcule ensuite en SQL (0 requête Discogs) et la fiche continue
+      // d'afficher le dernier prix connu si l'API est en 429 / hors service.
+      const rememberMarketPrice = async (value, label) => {
+        if (typeof value !== "number" || !Number.isFinite(value)) return;
+        const at = new Date();
+        const rounded = round2(value);
+        // Écriture best-effort : une panne de base ne doit jamais faire
+        // échouer l'affichage du prix.
+        const tryWrite = (fn) => Promise.resolve().then(fn).catch(() => {});
+        await Promise.all([
+          album
+            ? tryWrite(() =>
+                prisma.album.updateMany({
+                  where: { id: album.id },
+                  data: { marketPrice: rounded, marketPriceAt: at },
+                }),
+              )
+            : Promise.resolve(),
+          userAlbum
+            ? tryWrite(() =>
+                prisma.userAlbum.updateMany({
+                  where: { id: userAlbum.id },
+                  data: {
+                    marketPrice: rounded,
+                    marketPriceAt: at,
+                    marketPriceLabel: label || null,
+                  },
+                }),
+              )
+            : Promise.resolve(),
+        ]);
+      };
+
+      const storedPrice = userAlbum?.marketPrice ?? album?.marketPrice ?? null;
+      const storedAt = userAlbum?.marketPriceAt ?? album?.marketPriceAt ?? null;
+      const storedLabel = userAlbum?.marketPriceLabel ?? null;
+
+      storedFallback = (reason) => {
+        if (typeof storedPrice !== "number" || storedPrice <= 0) return null;
+        return {
+          available: true,
+          discogsId: discogsReleaseId,
+          source: "stored",
+          stale: true,
+          reason,
+          currency: "EUR",
+          value: round2(storedPrice),
+          at: storedAt ? new Date(storedAt).toISOString() : null,
+          reference: {
+            condition: conditionKey || null,
+            label: storedLabel || "Dernier prix connu",
+            value: round2(storedPrice),
+          },
+        };
+      };
+
+      // Enregistre puis répond : un périphe Discogs ne doit jamais faire
+      // disparaître un prix qu'on a déjà récupéré.
+      const respond = async (data) => {
+        if (data.available && typeof data.reference?.value === "number") {
+          await rememberMarketPrice(data.reference.value, data.reference.label);
+        }
+        return res.status(200).json({ ...data, discogsId: discogsReleaseId });
+      };
+
       if (!discogsReleaseId) {
         return res.status(200).json({ available: false, reason: "no_release" });
       }
@@ -243,9 +310,8 @@ export const DiscogsController = {
       //    (ex. Clayman : 39,74 €), avec la fourchette et la dernière vente.
       const stats = await DiscogsService.getPageStats(discogsReleaseId);
       if (stats && typeof stats.average === "number") {
-        return res.status(200).json({
+        return respond({
           available: true,
-          discogsId: discogsReleaseId,
           source: "release_page",
           currency: stats.currency || "EUR",
           average: stats.average,
@@ -268,6 +334,8 @@ export const DiscogsController = {
         // 429 : rien n'est mis en cache, on redemandera plus tard plutôt
         // que d'afficher « aucun prix » pendant 1 h.
         if (error?.name === "RateLimitedError") {
+          const fallback = storedFallback("rate_limited");
+          if (fallback) return res.status(200).json(fallback);
           return res.status(200).json({
             available: false,
             discogsId: discogsReleaseId,
@@ -282,13 +350,18 @@ export const DiscogsController = {
       //    prix DEMANDÉS par les vendeurs (pas des ventes finalisées) —
       //    affichés comme tels. Couvre les releases sans suggestions.
       if (!reference) {
-        const market = await DiscogsService.getMarketplaceStats(discogsReleaseId);
+        let market = null;
+        try {
+          market = await DiscogsService.getMarketplaceStats(discogsReleaseId);
+        } catch {
+          // 429 / erreur : on tente le prix mémorisé ci-dessous.
+          market = null;
+        }
         const lowest = market?.lowest_price?.value;
         if (typeof lowest === "number" && lowest > 0) {
           const forSale = market.num_for_sale ?? 0;
-          return res.status(200).json({
+          return respond({
             available: true,
-            discogsId: discogsReleaseId,
             source: "marketplace",
             currency: market.lowest_price.currency || "EUR",
             forSale,
@@ -300,6 +373,8 @@ export const DiscogsController = {
             },
           });
         }
+        const fallback = storedFallback("no_suggestions");
+        if (fallback) return res.status(200).json(fallback);
         return res.status(200).json({
           available: false,
           discogsId: discogsReleaseId,
@@ -309,9 +384,8 @@ export const DiscogsController = {
 
       // Référence : l'état de l'exemplaire, sinon VG+ (état le plus courant
       // des ventes), sinon la première suggestion disponible.
-      return res.status(200).json({
+      return respond({
         available: true,
-        discogsId: discogsReleaseId,
         source: "price_suggestions",
         currency: reference.suggestion?.currency || "EUR",
         suggestions,
@@ -322,115 +396,79 @@ export const DiscogsController = {
         },
       });
     } catch (error) {
+      // Discogs injoignable (429, 5xx, réseau…) : le dernier prix connu
+      // reste affichable — on ne casse pas la fiche pour autant.
+      const fallback = storedFallback("unavailable");
+      if (fallback) return res.status(200).json(fallback);
+      console.error("Discogs Price Error:", error.message);
       return res.status(500).json({ error: error.message });
     }
   },
 
-  // Estimation de la valeur de marché de la collection : total, moyenne,
-  // vinyle le moins cher et le plus cher — suggestions officielles par
-  // exemplaire (état réel), sans navigateur.
+  // Estimation de la valeur de marché de la collection : 100 % LOCALE,
+  // 0 requête Discogs. On additionne les prix de marché mémorisés en base
+  // (écrits à l'ouverture de chaque fiche) — les exemplaires dont le prix
+  // n'a jamais été consulté sont comptés « prix inconnu » et se remplissent
+  // tout seuls au fil des fiches ouvertes.
   getCollectionValue: async (req, res) => {
     try {
       const userId = req.userId;
-      const cached = collectionValueCache.get(userId);
-      if (cached && cached.expiresAt > Date.now()) {
-        return res.status(200).json(cached.data);
-      }
 
       const userAlbums = await prisma.userAlbum.findMany({
         where: { userId },
-        include: { album: true, condition: true },
+        include: { album: true },
       });
 
       let total = 0;
       let priced = 0;
       let min = null;
       let max = null;
-      // Positionné si un 429 coupe la boucle : le résultat est alors
-      // partiel et ne doit PAS être mis en cache (on refera le calcul).
-      let rateLimited = false;
+      let oldest = null;
 
       for (const userAlbum of userAlbums) {
-        const album = userAlbum.album;
-        if (!album) continue;
-
-        // Résolution de l'id Discogs (code-barres puis titre/artiste),
-        // persistée : le prochain appel de prix part directement. Album
-        // pas encore sorti : aucune résolution (pas de faux match).
-        const unreleased = Number(album.releaseDate) > new Date().getFullYear();
-        let releaseId = album.discogsId;
-        if (!releaseId && !unreleased && album.barCode) {
-          releaseId = await DiscogsService.findReleaseId({
-            barcode: String(album.barCode),
-          });
-        }
-        if (!releaseId && !unreleased && album.title && album.artist) {
-          releaseId = await DiscogsService.findReleaseId({
-            query: `${album.artist} ${album.title}`,
-            title: album.title,
-            artist: album.artist,
-          });
-        }
-        if (!releaseId) continue;
-        if (!album.discogsId) {
-          await AlbumService.setDiscogsId(album.id, releaseId);
+        // Prix de l'exemplaire (qui tient compte de son état), sinon
+        // celui de l'album partagé.
+        const value =
+          typeof userAlbum.marketPrice === "number"
+            ? userAlbum.marketPrice
+            : userAlbum.album?.marketPrice;
+        if (typeof value !== "number" || !Number.isFinite(value) || value <= 0) {
+          continue;
         }
 
-        // Suggestions officielles. Sur 429 on arrête net : continuer ne
-        // ferait que cumuler des rate-limits (chaque appel coûte 2 s de
-        // créneau) — on renvoie ce qu'on a pu chiffrer.
-        let suggestions;
-        try {
-          suggestions = await DiscogsService.getPriceSuggestions(releaseId);
-        } catch (error) {
-          if (error?.name === "RateLimitedError") {
-            rateLimited = true;
-            break;
-          }
-          throw error;
-        }
-        const reference = pickSuggestionReference(
-          suggestions,
-          userAlbum.condition?.nameEN,
-        );
-        const value = reference?.suggestion?.value;
-        if (typeof value !== "number") continue;
-
-        total += value;
         priced += 1;
-        const entry = { value: round2(value), title: album.title, artist: album.artist };
+        total += value;
+        const at = userAlbum.marketPriceAt || userAlbum.album?.marketPriceAt || null;
+        if (at && (!oldest || new Date(at) < new Date(oldest))) oldest = at;
+
+        const entry = {
+          value: round2(value),
+          title: userAlbum.album?.title || "",
+          artist: userAlbum.album?.artist || "",
+          at: at ? new Date(at).toISOString() : null,
+        };
         if (!min || entry.value < min.value) min = entry;
         if (!max || entry.value > max.value) max = entry;
       }
 
-      const data = {
+      return res.status(200).json({
         count: userAlbums.length,
         priced,
+        unknown: userAlbums.length - priced,
         currency: "EUR",
         total: round2(total),
         average: priced ? round2(total / priced) : 0,
         min,
         max,
-        // true = calcul interrompu par la limite de débit Discogs : le
-        // front peut relancer pour compléter.
-        rateLimited,
-      };
-
-      // Partiel (rate-limited) : on ne mémorise pas, sinon le chiffre
-      // faux resterait affiché 15 min.
-      if (!rateLimited) {
-        collectionValueCache.set(userId, {
-          data,
-          expiresAt: Date.now() + COLLECTION_VALUE_TTL,
-        });
-        if (collectionValueCache.size > 50) {
-          collectionValueCache.delete(collectionValueCache.keys().next().value);
-        }
-      }
-
-      return res.status(200).json(data);
+        // Plus jamais true : aucun appel Discogs dans ce endpoint. Champ
+        // conservé pour compatibilité avec l'affichage existant.
+        rateLimited: false,
+        source: "local",
+        // Date du prix le plus ancien intégré au total.
+        pricedAt: oldest ? new Date(oldest).toISOString() : null,
+      });
     } catch (error) {
-      console.error("Discogs Collection Value Error:", error.message);
+      console.error("Collection Value Error:", error.message);
       return res.status(500).json({ error: error.message });
     }
   },
@@ -538,4 +576,5 @@ export const DiscogsController = {
       return res.status(500).json({ error: error.message });
     }
   },
-};
+
+}

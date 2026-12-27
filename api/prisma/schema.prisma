@@ -43,6 +43,11 @@ model Album {
   creator        User?         @relation("UserCreatedAlbums", fields: [userId], references: [id], onDelete: SetNull)
   diskNumber     Int?
   trackCount     Int?
+  // Dernier prix de marché Discogs connu (mémorisé à l'ouverture d'une
+  // fiche) : réutilisable sans rappeler l'API, et affiché même si
+  // Discogs est en429 / hors service.
+  marketPrice    Float?
+  marketPriceAt  DateTime?
   genres         Genre[]       @relation("AlbumGenres")
   styles         Style[]       @relation("AlbumStyles")
   vinylVariantId String?
@@ -68,6 +73,12 @@ model UserAlbum {
   editionSize Int?
   signed      Boolean   @default(false)
   gifted      Boolean   @default(false)
+  // Prix de marché DISCOGS de CET exemplaire (dépend de son état) —
+  // mémorisé à l'ouverture de la fiche, sommé en SQL pour la valeur de la
+  // collection : 0 requête Discogs. "label" = état utilisé (ex. « VG+ »).
+  marketPrice      Float?
+  marketPriceAt    DateTime?
+  marketPriceLabel String?
   conditionId String?
   condition   Condition?        @relation(fields: [conditionId], references: [id])
   images      CollectionImage[]
