@@ -18,7 +18,9 @@ import AddAlbumFab from "../../components/AddAlbumFab/index.tsx";
 import Album from "../../components/Album/index.tsx";
 import { ALBUM_GRID_CLASS } from "../../lib/layout.ts";
 import AlphabetIndex from "../../components/AlphabetIndex/index.tsx";
+import SearchFilter from "../../components/SearchFilter/index.tsx";
 import SortBar from "../../components/SortBar/index.tsx";
+import { matchesSearch } from "../../lib/search.ts";
 import {
   nextSort,
   sortAlbumsBy,
@@ -57,6 +59,8 @@ const MyCollection = () => {
   const [album, setAlbum] = useState<AlbumState>(initialAlbumState);
   const [addAlbumToCollection, setAddAlbumToCollection] = useState(true);
   const [sort, setSort] = useState<SortState | null>(null);
+  const [query, setQuery] = useState("");
+
   const [isImporting, setIsImporting] = useState(false);
   const { onError, onSuccess } = useToast();
 
@@ -83,6 +87,15 @@ const MyCollection = () => {
       setIsImporting(false);
     }
   };
+
+  // Filtre de recherche : local, instantané, sur le titre et l'artiste.
+  const filteredAlbums = useMemo(
+    () =>
+      albums.filter((item) =>
+        matchesSearch(query, item.album?.title, item.album?.artist),
+      ),
+    [albums, query],
+  );
 
   const changeDataAlbum = (
     e: ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>,
@@ -151,13 +164,13 @@ const MyCollection = () => {
   const displayAlbums = useMemo(
     () =>
       sort
-        ? sortAlbumsBy(albums, sort, {
+        ? sortAlbumsBy(filteredAlbums, sort, {
             title: (item) => item.album?.title || "",
             artist: (item) => item.album?.artist || "",
             year: (item) => item.album?.releaseDate,
           })
-        : albums,
-    [albums, sort],
+        : filteredAlbums,
+    [filteredAlbums, sort],
   );
   const groups = useMemo(
     () =>
@@ -196,6 +209,14 @@ const MyCollection = () => {
         </button>
       </header>
 
+      {albums.length > 0 && (
+        <SearchFilter
+          value={query}
+          onChange={setQuery}
+          count={{ found: filteredAlbums.length, total: albums.length }}
+        />
+      )}
+
       <SortBar sort={sort} onSort={handleSort} onReset={() => setSort(null)} />
 
       <section className="w-full">
@@ -213,6 +234,21 @@ const MyCollection = () => {
               className="text-[#10b981] hover:underline font-medium"
             >
               Ajouter mon premier disque →
+            </button>
+          </div>
+        )}
+
+        {!isLoading && albums.length > 0 && filteredAlbums.length === 0 && (
+          <div className="flex flex-col items-center justify-center py-20 text-gray-500 space-y-4">
+            <p className="italic text-center">
+              Aucun résultat pour « <span className="text-white not-italic">{query}</span> ».
+            </p>
+            <button
+              type="button"
+              onClick={() => setQuery("")}
+              className="text-[#10b981] hover:underline font-medium"
+            >
+              Effacer la recherche →
             </button>
           </div>
         )}
