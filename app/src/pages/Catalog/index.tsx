@@ -18,7 +18,9 @@ import { IoAddOutline, IoChevronBack, IoChevronForward, IoTimeOutline } from "re
 import AddAlbumFab from "../../components/AddAlbumFab/index.tsx";
 import { ALBUM_GRID_CLASS } from "../../lib/layout.ts";
 import AlphabetIndex from "../../components/AlphabetIndex/index.tsx";
+import SearchFilter from "../../components/SearchFilter/index.tsx";
 import SortBar from "../../components/SortBar/index.tsx";
+import { matchesSearch } from "../../lib/search.ts";
 import {
   nextSort,
   groupAlbumsForSort,
@@ -64,6 +66,7 @@ const Catalog = () => {
   const [sort, setSort] = useState<SortState | null>(null);
   const [page, setPage] = useState(0);
   const [pageSize, setPageSize] = useState(24);
+  const [query, setQuery] = useState("");
   const carouselRef = useRef<HTMLDivElement>(null);
   const [wishlistAlbumIds, setWishlistAlbumIds] = useState<Set<string>>(new Set());
   const [ownedAlbumIds, setOwnedAlbumIds] = useState<Set<string>>(new Set());
@@ -88,12 +91,15 @@ const Catalog = () => {
 
   const ALL_ALBUMS_TAKE = 200;
 
-  // Index par lettre ⇒ on charge toute la liste (comme en A–Z par défaut) :
-  // sinon les groupes ne couvriraient qu'une page et l'index mentirait.
+  // Index par lettre OU recherche active ⇒ on charge toute la liste
+  // (comme en A–Z par défaut) : sinon les groupes et le filtre ne
+  // couvriraient qu'une page.
+  const fullList = isLetterGroupable(sort) || query.trim().length > 0;
+
   const loadAlbums = (targetPage?: number) =>
     getAllAlbums({
-      take: isLetterGroupable(sort) ? ALL_ALBUMS_TAKE : pageSize,
-      skip: isLetterGroupable(sort) ? 0 : (targetPage ?? page) * pageSize,
+      take: fullList ? ALL_ALBUMS_TAKE : pageSize,
+      skip: fullList ? 0 : (targetPage ?? page) * pageSize,
       sort: sort?.key,
       order: sort?.direction,
     });
@@ -101,7 +107,7 @@ const Catalog = () => {
   useEffect(() => {
     loadAlbums();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [page, pageSize, sort]);
+  }, [page, pageSize, sort, query]);
 
   const fetchUserWishlist = async () => {
     if (!userIsLogged) return;
@@ -229,7 +235,11 @@ const Catalog = () => {
     setModaleAddNewAlbum(true);
   };
 
-  const displayAlbums = albums;
+  const displayAlbums = useMemo(
+    () =>
+      albums.filter((item) => matchesSearch(query, item.title, item.artist)),
+    [albums, query],
+  );
   const groups = useMemo(
     () =>
       groupAlbumsForSort(displayAlbums, sort, {
@@ -280,6 +290,12 @@ const Catalog = () => {
         </div>
       </header>
 
+      <SearchFilter
+        value={query}
+        onChange={setQuery}
+        count={{ found: displayAlbums.length, total: albums.length }}
+      />
+
       <SortBar
         sort={sort}
         onSort={handleSort}
@@ -295,6 +311,21 @@ const Catalog = () => {
             <p role="status" className="text-[#10b981] animate-pulse font-medium">
               Ouverture des bacs...
             </p>
+          </div>
+        )}
+        {!isLoading && albums.length > 0 && displayAlbums.length === 0 && (
+          <div className="text-center text-gray-500 py-10 italic space-y-3">
+            <p>
+              Aucun résultat pour «{" "}
+              <span className="text-white not-italic">{query}</span> ».
+            </p>
+            <button
+              type="button"
+              onClick={() => setQuery("")}
+              className="mx-auto text-[#10b981] not-italic hover:underline font-medium"
+            >
+              Effacer la recherche →
+            </button>
           </div>
         )}
         {!isLoading && albums.length === 0 && (
