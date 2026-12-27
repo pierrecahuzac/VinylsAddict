@@ -14,10 +14,5 @@ router.get(
   AuthMiddleWare.checkToken,
   DiscogsController.getCollectionValue,
 );
-router.post(
-  "/collection/import",
-  AuthMiddleWare.checkToken,
-  DiscogsController.importCollection,
-);
 
 export default router;

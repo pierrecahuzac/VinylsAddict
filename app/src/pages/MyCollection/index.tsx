@@ -7,10 +7,8 @@ import {
 } from "react";
 import { useNavigate } from "react-router";
 import axios from "axios";
-import { IoCloudDownloadOutline } from "react-icons/io5";
 
 import { useCollection } from "../../hooks/useCollection.ts";
-import useToast from "../../hooks/useToast.ts";
 import type { AlbumState, UserAlbumData } from "../../types/album.ts";
 
 import Modale from "../../components/Modale/index.tsx";
@@ -60,33 +58,6 @@ const MyCollection = () => {
   const [addAlbumToCollection, setAddAlbumToCollection] = useState(true);
   const [sort, setSort] = useState<SortState | null>(null);
   const [query, setQuery] = useState("");
-
-  const [isImporting, setIsImporting] = useState(false);
-  const { onError, onSuccess } = useToast();
-
-  // Import de la collection Discogs (compte lié au token du serveur) :
-  // vinyles uniquement, dédup par id / titre+artiste.
-  const handleImportDiscogs = async () => {
-    if (isImporting) return;
-    setIsImporting(true);
-    try {
-      const response = await axios.post(
-        `${import.meta.env.VITE_BACKEND_URL_DEV}/discogs/collection/import`,
-        {},
-        { withCredentials: true },
-      );
-      const data = response.data;
-      onSuccess(
-        `Import terminé : ${data.imported} vinyle(s) importé(s), ${data.alreadyIn} déjà présent(s), ${data.skipped} disque(s) non-vinyle écarté(s).`,
-      );
-      await getAllUserAlbums();
-    } catch (error) {
-      console.error(error);
-      onError("Erreur lors de l'import de la collection Discogs");
-    } finally {
-      setIsImporting(false);
-    }
-  };
 
   // Filtre de recherche : local, instantané, sur le titre et l'artiste.
   const filteredAlbums = useMemo(
@@ -198,15 +169,6 @@ const MyCollection = () => {
             Tu possèdes <span className="text-[#10b981] font-bold">{albums.length}</span> album{albums.length > 1 ? "s" : ""} au total.
           </div>
         )}
-        <button
-          type="button"
-          onClick={handleImportDiscogs}
-          disabled={isImporting}
-          className="inline-flex items-center gap-2 rounded-full border border-[#10b981]/40 px-4 py-2 text-sm font-bold text-[#10b981] transition-all hover:bg-[#10b981]/10 disabled:cursor-not-allowed disabled:opacity-50"
-        >
-          <IoCloudDownloadOutline size={16} aria-hidden />
-          {isImporting ? "Import en cours…" : "Importer ma collection Discogs"}
-        </button>
       </header>
 
       {albums.length > 0 && (
