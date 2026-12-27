@@ -353,7 +353,8 @@ const Modale = ({
           genreId: genreId || prev.genreId,
           styleId: styleId || "",
         }));
-        void fetchDiscogsPrice(releaseId);
+        // Aucun appel prix ici : l'estimation se demande à la main
+        // (1 appel Discogs), jamais automatiquement au choix d'une release.
       }
     } catch (err) {
       console.error("Erreur chargement release Discogs:", err);
@@ -450,8 +451,10 @@ const Modale = ({
                 </button>
               </div>
 
-              {/* Prix estimé (ventes finalisées Discogs) */}
-              {(isFetchingDiscogsPrice || discogsPrice) && (
+              {/* Prix estimé : DEMANDÉ à la main. Un appel Discogs par
+                  estimat — jamais déclenché automatiquement au choix d'une
+                  release, pour que le quota ne soit jamais entamé. */}
+              {(isFetchingDiscogsPrice || discogsPrice || album.discogsId) && (
                 <div
                   data-testid="discogs-price"
                   className="flex items-center justify-between gap-2 px-3 py-2 bg-[#10b981]/10 border border-[#10b981]/30 rounded-xl"
@@ -501,6 +504,14 @@ const Modale = ({
                         Utiliser
                       </button>
                     </>
+                  ) : album.discogsId ? (
+                    <button
+                      type="button"
+                      onClick={() => fetchDiscogsPrice(Number(album.discogsId))}
+                      className="text-[11px] font-bold text-[#10b981] hover:underline"
+                    >
+                      Estimer le prix Discogs
+                    </button>
                   ) : null}
                 </div>
               )}

@@ -125,7 +125,10 @@ const MyStats = () => {
     average: number;
     min: { value: number; title: string; artist: string } | null;
     max: { value: number; title: string; artist: string } | null;
+    // Nombre d'exemplaires dont le prix n'est pas encore mémorisé.
+    unknown?: number;
   } | null>(null);
+  const [isValuating, setIsValuating] = useState(false);
 
   const fetchWishlistCount = async () => {
     try {
@@ -140,7 +143,12 @@ const MyStats = () => {
     }
   };
 
+  // Valeur de marché : calcul 100 % LOCAL côté API (somme des prix déjà
+  // mémorisés en base) — cet appel ne touche jamais à Discogs, il est donc
+  // lancé automatiquement à l'ouverture de la page, sans risque de quota.
   const fetchMarketValue = async () => {
+    if (isValuating) return;
+    setIsValuating(true);
     try {
       const response = await axios.get(
         `${import.meta.env.VITE_BACKEND_URL_DEV}/discogs/collection-value`,
@@ -149,6 +157,8 @@ const MyStats = () => {
       setMarketValue(response.data);
     } catch (error) {
       console.error("Error fetching market value:", error);
+    } finally {
+      setIsValuating(false);
     }
   };
 
@@ -277,10 +287,29 @@ const MyStats = () => {
               />
             </div>
           )}
+          {!marketValue && isValuating && (
+            <p
+              role="status"
+              className="text-right text-[11px] text-gray-500 animate-pulse"
+            >
+              Calcul de la valeur de marché…
+            </p>
+          )}
+          {marketValue && marketValue.priced === 0 && (
+            <p role="status" className="text-right text-[11px] text-gray-500">
+              Aucun prix mémorisé pour l'instant — ouvre les fiches de tes
+              albums : le prix s'y récupère et reste enregistré en base.
+            </p>
+          )}
           <p className="text-right text-[11px] text-gray-500">
             Valeurs calculées à partir du prix des vinyles, hors frais de port.
             {marketValue && marketValue.priced > 0 && (
-              <> Estimation marché : suggestions Discogs selon l'état de chaque exemplaire.</>
+              <>
+                {" "}
+                Prix mémorisé en base : calculé localement à partir des fiches
+                ouvertes, sans requête Discogs. Estimation sur{" "}
+                {marketValue.priced}/{marketValue.count} vinyle(s).
+              </>
             )}
           </p>
         </div>

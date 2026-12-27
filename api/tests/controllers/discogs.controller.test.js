@@ -12,9 +12,8 @@ vi.mock('../../services/discogs.service.js', () => ({
     getPriceSuggestions: vi.fn(),
     findReleaseId: vi.fn(),
     getPageStats: vi.fn(),
-    getCollectionReleases: vi.fn(),
-    getIdentity: vi.fn(),
     getMarketplaceStats: vi.fn(),
+    getCollectionReleases: vi.fn(),
   },
 }));
 
@@ -28,8 +27,8 @@ vi.mock('../../services/album.service.js', () => ({
 
 vi.mock('../../database/prismaClient.js', () => ({
   default: {
-    userAlbum: { findMany: vi.fn(), findFirst: vi.fn(), create: vi.fn() },
-    album: { findFirst: vi.fn(), create: vi.fn(), update: vi.fn() },
+    userAlbum: { findMany: vi.fn(), findFirst: vi.fn(), create: vi.fn(), updateMany: vi.fn() },
+    album: { findFirst: vi.fn(), create: vi.fn(), update: vi.fn(), updateMany: vi.fn() },
     format: { findMany: vi.fn() },
   },
 }));
@@ -40,7 +39,7 @@ describe('DiscogsController', () => {
   let req, res;
 
   beforeEach(() => {
-    req = { query: {}, params: {} };
+    req = { query: {}, params: {}, body: {} };
     res = { status: vi.fn().mockReturnThis(), json: vi.fn() };
     vi.clearAllMocks();
   });
@@ -295,61 +294,147 @@ describe('DiscogsController', () => {
     expect(body.reference.value).toBe(9.8);
   });
 
-  // ── valeur de marché de la collection ──
+  // ── valeur de marché de la collection : 100 % locale ──
 
-  it('getCollectionValue agrège total, moyenne, min et max', async () => {
+  it('getCollectionValue additionne les prix MÉMORISÉS (0 requête Discogs)', async () => {
     req.userId = 'cv-1';
     prisma.userAlbum.findMany.mockResolvedValue([
-      { album: { id: 'a1', discogsId: 111, barCode: null, artist: 'At The Gates', title: 'Slaughter of the Soul' }, condition: { nameEN: 'very good plus' } },
-      { album: { id: 'a2', discogsId: 222, barCode: null, artist: 'Daft Punk', title: 'Discovery' }, condition: { nameEN: 'near mint' } },
-      { album: { id: 'a3', discogsId: 333, barCode: null, artist: 'X', title: 'Sans vente' }, condition: null },
+      { marketPrice: 40, marketPriceAt: new Date('2026-12-01'), marketPriceLabel: 'VG+', album: { id: 'a1', artist: 'At The Gates', title: 'Slaughter of the Soul' } },
+      { marketPrice: 100, marketPriceAt: new Date('2026-12-02'), marketPriceLabel: 'NM', album: { id: 'a2', artist: 'Daft Punk', title: 'Discovery' } },
+      { marketPrice: null, marketPriceAt: null, album: { id: 'a3', artist: 'X', title: 'Sans prix' } },
     ]);
-    DiscogsService.getPriceSuggestions.mockImplementation(async (id) => {
-      if (id === 111) return { 'Very Good Plus (VG+)': { currency: 'EUR', value: 40 } };
-      if (id === 222) return { 'Near Mint (NM or M-)': { currency: 'EUR', value: 100 }, 'Very Good Plus (VG+)': { currency: 'EUR', value: 60 } };
-      return {};
-    });
 
     await DiscogsController.getCollectionValue(req, res);
+
+    // Zéro appel Discogs : ni suggestions, ni résolution d'id.
+    expect(DiscogsService.getPriceSuggestions).not.toHaveBeenCalled();
+    expect(DiscogsService.findReleaseId).not.toHaveBeenCalled();
+    expect(DiscogsService.getPageStats).not.toHaveBeenCalled();
     expect(res.status).toHaveBeenCalledWith(200);
+
     const body = res.json.mock.calls[0][0];
-    expect(body).toMatchObject({ count: 3, priced: 2, total: 140, average: 70 });
-    expect(body.min).toEqual({ value: 40, title: 'Slaughter of the Soul', artist: 'At The Gates' });
-    expect(body.max).toEqual({ value: 100, title: 'Discovery', artist: 'Daft Punk' });
+    expect(body).toMatchObject({
+      count: 3, priced: 2, unknown: 1, total: 140, average: 70,
+      source: 'local', rateLimited: false,
+    });
+    expect(body.min).toMatchObject({ value: 40, title: 'Slaughter of the Soul', artist: 'At The Gates' });
+    expect(body.max).toMatchObject({ value: 100, title: 'Discovery', artist: 'Daft Punk' });
+    expect(body.pricedAt).toBe('2026-12-01T00:00:00.000Z');
   });
 
-  it('getCollectionValue retourne des zéros sans aucune suggestion', async () => {
+  it('getCollectionValue retombe sur le prix de l’album si l’exemplaire n’en a pas', async () => {
     req.userId = 'cv-2';
     prisma.userAlbum.findMany.mockResolvedValue([
-      { album: { id: 'b1', discogsId: null, barCode: null, artist: 'Y', title: 'Z' }, condition: null },
+      { marketPrice: null, marketPriceAt: null, album: { id: 'b1', artist: 'Y', title: 'Z', marketPrice: 12.5, marketPriceAt: new Date('2026-11-30') } },
     ]);
-    DiscogsService.findReleaseId.mockResolvedValue(null);
 
     await DiscogsController.getCollectionValue(req, res);
+
     const body = res.json.mock.calls[0][0];
-    expect(body).toMatchObject({ count: 1, priced: 0, total: 0, average: 0, min: null, max: null });
+    expect(body).toMatchObject({ count: 1, priced: 1, unknown: 0, total: 12.5, average: 12.5 });
+    expect(DiscogsService.getPriceSuggestions).not.toHaveBeenCalled();
   });
 
-  it('getCollectionValue résout et mémorise les ids manquants', async () => {
+  it('getCollectionValue signale les prix inconnus sans rien demander', async () => {
     req.userId = 'cv-3';
     prisma.userAlbum.findMany.mockResolvedValue([
-      { album: { id: 'c1', discogsId: null, barCode: '0724384960611', artist: 'Daft Punk', title: 'Discovery' }, condition: null },
+      { marketPrice: null, marketPriceAt: null, album: { id: 'c1', artist: 'A', title: 'T' } },
     ]);
-    DiscogsService.findReleaseId.mockResolvedValue(555);
-    DiscogsService.getPriceSuggestions.mockResolvedValue({
-      'Very Good Plus (VG+)': { currency: 'EUR', value: 9.9 },
-    });
 
     await DiscogsController.getCollectionValue(req, res);
-    expect(DiscogsService.findReleaseId).toHaveBeenCalledWith({ barcode: '0724384960611' });
-    expect(AlbumService.setDiscogsId).toHaveBeenCalledWith('c1', 555);
+
     const body = res.json.mock.calls[0][0];
-    expect(body).toMatchObject({ count: 1, priced: 1, total: 9.9, average: 9.9 });
-    expect(body.min?.value).toBe(9.9);
-    expect(body.max?.value).toBe(9.9);
+    expect(body).toMatchObject({ count: 1, priced: 0, unknown: 1, total: 0, average: 0, min: null, max: null });
+    expect(DiscogsService.getPriceSuggestions).not.toHaveBeenCalled();
+    expect(DiscogsService.findReleaseId).not.toHaveBeenCalled();
   });
 
-  // ── garde-fou « album pas encore sorti » ──
+  it('getCollectionValue ne déclenche AUCUN appel même sur 169 exemplaires', async () => {
+    req.userId = 'cv-4';
+    prisma.userAlbum.findMany.mockResolvedValue(
+      Array.from({ length: 169 }, (_, i) => ({
+        marketPrice: i % 3 === 0 ? 10 : null,
+        marketPriceAt: new Date('2026-12-01'),
+        album: { id: 'al' + i, artist: 'A' + i, title: 'T' + i },
+      })),
+    );
+
+    await DiscogsController.getCollectionValue(req, res);
+
+    expect(DiscogsService.getPriceSuggestions).not.toHaveBeenCalled();
+    expect(DiscogsService.findReleaseId).not.toHaveBeenCalled();
+    expect(DiscogsService.getPageStats).not.toHaveBeenCalled();
+    const body = res.json.mock.calls[0][0];
+    expect(body).toMatchObject({ count: 169, priced: 57, unknown: 112, total: 570 });
+  });
+
+  // ── prix mémorisé en base : le fiche ne dépend plus de Discogs ──
+
+  it('getPrice enregistre le prix obtenu sur l’album et l’exemplaire', async () => {
+    req.query = { albumId: 'ua-persist' };
+    AlbumService.getUserAlbumForPrice.mockResolvedValue({
+      id: 'ua-persist',
+      album: { id: 'al-1', discogsId: 456, barCode: null, artist: 'Daft Punk', title: 'Discovery' },
+      condition: { nameEN: 'very good plus' },
+    });
+    DiscogsService.getPageStats.mockResolvedValue(null);
+    DiscogsService.getPriceSuggestions.mockResolvedValue({
+      'Very Good Plus (VG+)': { currency: 'EUR', value: 42.93 },
+    });
+
+    await DiscogsController.getPrice(req, res);
+
+    expect(prisma.album.updateMany).toHaveBeenCalledWith({
+      where: { id: 'al-1' },
+      data: { marketPrice: 42.93, marketPriceAt: expect.any(Date) },
+    });
+    expect(prisma.userAlbum.updateMany).toHaveBeenCalledWith({
+      where: { id: 'ua-persist' },
+      data: { marketPrice: 42.93, marketPriceAt: expect.any(Date), marketPriceLabel: 'Very Good Plus (VG+)' },
+    });
+    expect(res.status).toHaveBeenCalledWith(200);
+  });
+
+  it('getPrice renvoie le dernier prix CONNU si Discogs est en 429', async () => {
+    req.query = { albumId: 'ua-stored' };
+    AlbumService.getUserAlbumForPrice.mockResolvedValue({
+      id: 'ua-stored',
+      album: { id: 'al-2', discogsId: 456, barCode: null, artist: 'Daft Punk', title: 'Discovery', marketPrice: 38.5, marketPriceAt: new Date('2026-12-20T10:00:00Z') },
+      condition: { nameEN: 'near mint' },
+    });
+    DiscogsService.getPageStats.mockResolvedValue(null);
+    const err = new Error('limite de débit');
+    err.name = 'RateLimitedError';
+    DiscogsService.getPriceSuggestions.mockRejectedValue(err);
+
+    await DiscogsController.getPrice(req, res);
+
+    expect(res.status).toHaveBeenCalledWith(200);
+    const body = res.json.mock.calls[0][0];
+    expect(body).toMatchObject({
+      available: true,
+      source: 'stored',
+      stale: true,
+      reason: 'rate_limited',
+      value: 38.5,
+      at: '2026-12-20T10:00:00.000Z',
+    });
+    expect(body.reference.value).toBe(38.5);
+  });
+
+  it('getPrice en 429 sans aucun prix connu garde reason rate_limited', async () => {
+    req.query = { releaseId: '456' };
+    DiscogsService.getPageStats.mockResolvedValue(null);
+    const err = new Error('limite de débit');
+    err.name = 'RateLimitedError';
+    DiscogsService.getPriceSuggestions.mockRejectedValue(err);
+
+    await DiscogsController.getPrice(req, res);
+
+    expect(res.status).toHaveBeenCalledWith(200);
+    expect(res.json.mock.calls[0][0]).toMatchObject({ available: false, reason: 'rate_limited' });
+  });
+
 
   it('getPrice ne résout rien pour un album daté dans le futur', async () => {
     req.query = { albumId: 'future-1' };
@@ -396,49 +481,6 @@ describe('DiscogsController', () => {
     const body = res.json.mock.calls[0][0];
     expect(body.available).toBe(true);
     expect(body.discogsId).toBe(249504);
-  });
-
-  it('getCollectionValue ignore les albums non sortis', async () => {
-    req.userId = 'cv-4';
-    prisma.userAlbum.findMany.mockResolvedValue([
-      { album: { id: 'f1', discogsId: null, barCode: null, artist: 'Kruder & Dorfmeister', title: 'Inside', releaseDate: new Date().getFullYear() + 1 }, condition: null },
-    ]);
-
-    await DiscogsController.getCollectionValue(req, res);
-    expect(DiscogsService.findReleaseId).not.toHaveBeenCalled();
-    expect(AlbumService.setDiscogsId).not.toHaveBeenCalled();
-    const body = res.json.mock.calls[0][0];
-    expect(body).toMatchObject({ count: 1, priced: 0, total: 0, average: 0 });
-  });
-
-  it('getCollectionValue s’arrête sur un 429 et ne met rien en cache', async () => {
-    req.userId = 'cv-rl';
-    prisma.userAlbum.findMany.mockResolvedValue([
-      { album: { id: 'f1', discogsId: 111, barCode: null, artist: 'A', title: 'T1', releaseDate: 2020 }, condition: null },
-      { album: { id: 'f2', discogsId: 222, barCode: null, artist: 'B', title: 'T2', releaseDate: 2021 }, condition: null },
-      { album: { id: 'f3', discogsId: 333, barCode: null, artist: 'C', title: 'T3', releaseDate: 2022 }, condition: null },
-    ]);
-    const err = new Error('limite de débit');
-    err.name = 'RateLimitedError';
-    DiscogsService.getPriceSuggestions.mockRejectedValue(err);
-
-    await DiscogsController.getCollectionValue(req, res);
-
-    // Arrêt net : un seul appel, pas 3× de suite.
-    expect(DiscogsService.getPriceSuggestions).toHaveBeenCalledTimes(1);
-    const body = res.json.mock.calls[0][0];
-    expect(body).toMatchObject({ count: 3, priced: 0, total: 0, rateLimited: true });
-
-    // Rien n'est mémorisé : le 2e appel retente le calcul.
-    res.status.mockClear();
-    res.json.mockClear();
-    DiscogsService.getPriceSuggestions.mockClear();
-    DiscogsService.getPriceSuggestions.mockRejectedValue(err);
-
-    await DiscogsController.getCollectionValue(req, res);
-
-    expect(DiscogsService.getPriceSuggestions).toHaveBeenCalledTimes(1);
-    expect(res.json.mock.calls[0][0].rateLimited).toBe(true);
   });
 
   // ── import de la collection ──
@@ -523,4 +565,5 @@ describe('DiscogsController', () => {
     expect(body).toMatchObject({ linked: 1, created: 0, imported: 1 });
     expect(prisma.album.create).not.toHaveBeenCalled();
   });
+
 });
