@@ -5,13 +5,15 @@ import { useNavigate } from "react-router";
 import type { AlbumData } from "../../types/album";
 import { IoTrashOutline, IoCloseOutline } from "react-icons/io5";
 import { ALBUM_GRID_CLASS } from "../../lib/layout.ts";
-import { groupAlbumsByInitial } from "../../lib/alphabet.ts";
 import AlphabetIndex from "../../components/AlphabetIndex/index.tsx";
+import SearchFilter from "../../components/SearchFilter/index.tsx";
 import SortBar from "../../components/SortBar/index.tsx";
+import { matchesSearch } from "../../lib/search.ts";
 import { useModalA11y } from "../../hooks/useModalA11y";
 import {
   nextSort,
   sortAlbumsBy,
+  groupAlbumsForSort,
   type SortKey,
   type SortState,
 } from "../../lib/sort.ts";
@@ -66,21 +68,37 @@ const MyWishlist = () => {
     navigate(`/album/${albumId}`);
   };
 
+  const [query, setQuery] = useState("");
+
+  // Filtre de recherche : local, instantané, titre + artiste.
+  const filteredWishlist = useMemo(
+    () =>
+      userWishlist.filter((item) =>
+        matchesSearch(query, item.title, item.artist),
+      ),
+    [userWishlist, query],
+  );
+
   const displayAlbums = useMemo(
     () =>
       sort
-        ? sortAlbumsBy(userWishlist, sort, {
+        ? sortAlbumsBy(filteredWishlist, sort, {
             title: (item) => item.title,
             artist: (item) => item.artist,
             year: (item) => item.releaseDate,
           })
-        : userWishlist,
-    [userWishlist, sort],
+        : filteredWishlist,
+    [filteredWishlist, sort],
   );
   const groups = useMemo(
-    () => (sort ? [] : groupAlbumsByInitial(displayAlbums, (item) => item.title)),
+    () =>
+      groupAlbumsForSort(displayAlbums, sort, {
+        title: (item) => item.title,
+        artist: (item) => item.artist,
+      }),
     [displayAlbums, sort],
   );
+  const showGroups = groups.length > 0;
   const handleSort = (key: SortKey) => setSort((current) => nextSort(current, key));
 
   const renderAlbumCard = (album: WishlistEntry) => (
@@ -146,6 +164,14 @@ const MyWishlist = () => {
         </div>
       </header>
 
+      {userWishlist.length > 0 && (
+        <SearchFilter
+          value={query}
+          onChange={setQuery}
+          count={{ found: filteredWishlist.length, total: userWishlist.length }}
+        />
+      )}
+
       <SortBar sort={sort} onSort={handleSort} onReset={() => setSort(null)} />
 
       <section className="w-full">
@@ -159,11 +185,21 @@ const MyWishlist = () => {
               Parcourir le catalogue →
             </button>
           </div>
-        ) : sort ? (
-          <div role="list" className={ALBUM_GRID_CLASS}>
-            {displayAlbums.map(renderAlbumCard)}
+        ) : filteredWishlist.length === 0 ? (
+          <div className="flex flex-col items-center justify-center py-20 text-gray-500 space-y-4">
+            <p className="italic text-center">
+              Aucun résultat pour «{" "}
+              <span className="text-white not-italic">{query}</span> ».
+            </p>
+            <button
+              type="button"
+              onClick={() => setQuery("")}
+              className="text-[#10b981] hover:underline font-medium"
+            >
+              Effacer la recherche →
+            </button>
           </div>
-        ) : (
+        ) : showGroups ? (
           <div className="flex flex-col-reverse gap-4 sm:flex-row sm:items-start">
             <div className="min-w-0 flex-1 space-y-8">
               {groups.map((group) => (
@@ -182,6 +218,10 @@ const MyWishlist = () => {
               ))}
             </div>
             <AlphabetIndex groups={groups} onSelect={scrollToLetter} />
+          </div>
+        ) : (
+          <div role="list" className={ALBUM_GRID_CLASS}>
+            {displayAlbums.map(renderAlbumCard)}
           </div>
         )}
       </section>

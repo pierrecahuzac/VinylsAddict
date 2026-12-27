@@ -30,96 +30,7 @@ const pickSuggestionReference = (suggestions, conditionKey) => {
   return { key, suggestion: suggestions[key] };
 };
 
-// Valeur de marché de la collection : agrégat des suggestions officielles
-// (une par exemplaire, selon son état) — sans navigateur, donc jamais
-// bloqué par Cloudflare. Résumé caché 15 min par utilisateur ; les prix
-// unitaires sont déjà cachés 24 h côté service.
-const COLLECTION_VALUE_TTL = 15 * 60 * 1000;
-const collectionValueCache = new Map();
-
 const round2 = (value) => Math.round(value * 100) / 100;
-
-// ── Import de la collection Discogs ──
-
-// Normalisation partagée (casse, accents, ponctuation).
-const normalizeText = (value) =>
-  String(value ?? "")
-    .toLowerCase()
-    .normalize("NFD")
-    .replace(/[\u0300-\u036f]/g, "")
-    .replace(/[^a-z0-9]+/g, " ")
-    .trim();
-
-// Un item de collection est un vinyle si un de ses formats l'est —
-// les coffrets « Box Set » / « All Media » (CD, DVD…) sont écartés.
-const isVinylItem = (item) =>
-  (item?.basic_information?.formats ?? []).some((format) =>
-    /^(vinyl|lp|12"|10"|7")/i.test(String(format?.name ?? "")),
-  );
-
-// Mots de couleur (anglais — canonical en base, traduits à l'affichage),
-// repris de la modale d'ajout pour rester cohérent.
-const COLOR_WORDS = [
-  "black", "white", "red", "blue", "green", "yellow", "orange", "purple",
-  "pink", "gold", "silver", "grey", "gray", "brown", "clear", "transparent",
-  "translucent", "opaque", "turquoise", "violet", "maroon", "beige", "cream",
-];
-
-const findVinylColor = (vinylFormat) => {
-  const candidates = [vinylFormat?.text, ...(vinylFormat?.descriptions ?? [])]
-    .filter((value) => Boolean(value))
-    .map((value) => value.trim())
-    .filter(Boolean);
-  const hasColorWord = (value) => {
-    const normalized = normalizeText(value);
-    return COLOR_WORDS.some((word) =>
-      new RegExp(`\\b${word}\\b`).test(normalized),
-    );
-  };
-  const first = candidates[0];
-  if (first && hasColorWord(first)) return first;
-  return [...new Set(candidates.filter(hasColorWord))].join(", ");
-};
-
-// Format de l'app à partir du format Discogs (taille 12/10/7 + type
-// lp/ep/single/maxi, pondéré — logique reprise de la modale).
-const matchFormatId = (appFormats, vinylFormat) => {
-  if (!appFormats.length) return null;
-  const descriptions = vinylFormat?.descriptions ?? [];
-  const haystack = normalizeText(
-    [vinylFormat?.name, ...descriptions].filter(Boolean).join(" "),
-  );
-  const type = /\bmaxi\b/.test(haystack)
-    ? "maxi"
-    : /\bep\b/.test(haystack)
-      ? "ep"
-      : /\bsingle\b/.test(haystack)
-        ? "single"
-        : "lp";
-  const sizeMatch = haystack.match(/\b(12|10|7)\b/);
-  const size = sizeMatch
-    ? sizeMatch[1]
-    : type === "single"
-      ? "7"
-      : type === "ep"
-        ? "10"
-        : "12";
-  const scored = appFormats
-    .map((format) => {
-      const name = normalizeText(format.name);
-      let score = 0;
-      if (name.split(" ").includes(size)) score += 4;
-      if (name.includes(type)) score += 3;
-      if (type === "lp" && !/(single|ep|maxi)/.test(name)) score += 1;
-      return { id: format.id, score };
-    })
-    .sort((a, b) => b.score - a.score);
-  if (scored[0]?.score > 0) return scored[0].id;
-  return (
-    appFormats.find((format) => normalizeText(format.name).includes("lp"))
-      ?.id ?? appFormats[0].id
-  );
-};
 
 export const DiscogsController = {
   search: async (req, res) => {
@@ -194,6 +105,10 @@ export const DiscogsController = {
   // résolution automatique de l'id Discogs (code-barres prioritaire, puis
   // titre + artiste), mémorisée en base.
   getPrice: async (req, res) => {
+    // Repli sur le dernier prix mémorisé en base (migration
+    // add_market_price) : si Discogs répond 429 / 5xx, on affiche quand
+    // même le prix déjà récupéré plutôt que de casser la fiche.
+    let storedFallback = () => null;
     try {
       const { releaseId, albumId } = req.query;
       if (!releaseId && !albumId) {
@@ -202,10 +117,13 @@ export const DiscogsController = {
 
       let discogsReleaseId = null;
       let conditionKey = null;
+      // Conservés pour mémoriser le prix récupéré (voir rememberMarketPrice).
+      let userAlbum = null;
+      let album = null;
 
       if (albumId) {
-        const userAlbum = await AlbumService.getUserAlbumForPrice(String(albumId));
-        const album = userAlbum?.album || (await AlbumService.getById(String(albumId)));
+        userAlbum = await AlbumService.getUserAlbumForPrice(String(albumId));
+        album = userAlbum?.album || (await AlbumService.getById(String(albumId)));
         if (!album) {
           return res.status(404).json({ message: "Album introuvable." });
         }
@@ -234,6 +152,73 @@ export const DiscogsController = {
         }
       }
 
+      // ── Mémoire locale du prix ──
+      // Chaque prix obtenu est écrit en base : la valeur de la collection
+      // se calcule ensuite en SQL (0 requête Discogs) et la fiche continue
+      // d'afficher le dernier prix connu si l'API est en 429 / hors service.
+      const rememberMarketPrice = async (value, label) => {
+        if (typeof value !== "number" || !Number.isFinite(value)) return;
+        const at = new Date();
+        const rounded = round2(value);
+        // Écriture best-effort : une panne de base ne doit jamais faire
+        // échouer l'affichage du prix.
+        const tryWrite = (fn) => Promise.resolve().then(fn).catch(() => {});
+        await Promise.all([
+          album
+            ? tryWrite(() =>
+                prisma.album.updateMany({
+                  where: { id: album.id },
+                  data: { marketPrice: rounded, marketPriceAt: at },
+                }),
+              )
+            : Promise.resolve(),
+          userAlbum
+            ? tryWrite(() =>
+                prisma.userAlbum.updateMany({
+                  where: { id: userAlbum.id },
+                  data: {
+                    marketPrice: rounded,
+                    marketPriceAt: at,
+                    marketPriceLabel: label || null,
+                  },
+                }),
+              )
+            : Promise.resolve(),
+        ]);
+      };
+
+      const storedPrice = userAlbum?.marketPrice ?? album?.marketPrice ?? null;
+      const storedAt = userAlbum?.marketPriceAt ?? album?.marketPriceAt ?? null;
+      const storedLabel = userAlbum?.marketPriceLabel ?? null;
+
+      storedFallback = (reason) => {
+        if (typeof storedPrice !== "number" || storedPrice <= 0) return null;
+        return {
+          available: true,
+          discogsId: discogsReleaseId,
+          source: "stored",
+          stale: true,
+          reason,
+          currency: "EUR",
+          value: round2(storedPrice),
+          at: storedAt ? new Date(storedAt).toISOString() : null,
+          reference: {
+            condition: conditionKey || null,
+            label: storedLabel || "Dernier prix connu",
+            value: round2(storedPrice),
+          },
+        };
+      };
+
+      // Enregistre puis répond : un périphe Discogs ne doit jamais faire
+      // disparaître un prix qu'on a déjà récupéré.
+      const respond = async (data) => {
+        if (data.available && typeof data.reference?.value === "number") {
+          await rememberMarketPrice(data.reference.value, data.reference.label);
+        }
+        return res.status(200).json({ ...data, discogsId: discogsReleaseId });
+      };
+
       if (!discogsReleaseId) {
         return res.status(200).json({ available: false, reason: "no_release" });
       }
@@ -243,9 +228,8 @@ export const DiscogsController = {
       //    (ex. Clayman : 39,74 €), avec la fourchette et la dernière vente.
       const stats = await DiscogsService.getPageStats(discogsReleaseId);
       if (stats && typeof stats.average === "number") {
-        return res.status(200).json({
+        return respond({
           available: true,
-          discogsId: discogsReleaseId,
           source: "release_page",
           currency: stats.currency || "EUR",
           average: stats.average,
@@ -261,9 +245,54 @@ export const DiscogsController = {
       }
 
       // 2) Repli : suggestions officielles (paramètres vendeur remplis).
-      const suggestions = await DiscogsService.getPriceSuggestions(discogsReleaseId);
+      let suggestions;
+      try {
+        suggestions = await DiscogsService.getPriceSuggestions(discogsReleaseId);
+      } catch (error) {
+        // 429 : rien n'est mis en cache, on redemandera plus tard plutôt
+        // que d'afficher « aucun prix » pendant 1 h.
+        if (error?.name === "RateLimitedError") {
+          const fallback = storedFallback("rate_limited");
+          if (fallback) return res.status(200).json(fallback);
+          return res.status(200).json({
+            available: false,
+            discogsId: discogsReleaseId,
+            reason: "rate_limited",
+          });
+        }
+        throw error;
+      }
       const reference = pickSuggestionReference(suggestions, conditionKey);
+
+      // 3) Dernier repli : prix le plus bas du marketplace. Ce sont des
+      //    prix DEMANDÉS par les vendeurs (pas des ventes finalisées) —
+      //    affichés comme tels. Couvre les releases sans suggestions.
       if (!reference) {
+        let market = null;
+        try {
+          market = await DiscogsService.getMarketplaceStats(discogsReleaseId);
+        } catch {
+          // 429 / erreur : on tente le prix mémorisé ci-dessous.
+          market = null;
+        }
+        const lowest = market?.lowest_price?.value;
+        if (typeof lowest === "number" && lowest > 0) {
+          const forSale = market.num_for_sale ?? 0;
+          return respond({
+            available: true,
+            source: "marketplace",
+            currency: market.lowest_price.currency || "EUR",
+            forSale,
+            lowest: round2(lowest),
+            reference: {
+              condition: null,
+              label: `${forSale} en vente`,
+              value: round2(lowest),
+            },
+          });
+        }
+        const fallback = storedFallback("no_suggestions");
+        if (fallback) return res.status(200).json(fallback);
         return res.status(200).json({
           available: false,
           discogsId: discogsReleaseId,
@@ -273,9 +302,8 @@ export const DiscogsController = {
 
       // Référence : l'état de l'exemplaire, sinon VG+ (état le plus courant
       // des ventes), sinon la première suggestion disponible.
-      return res.status(200).json({
+      return respond({
         available: true,
-        discogsId: discogsReleaseId,
         source: "price_suggestions",
         currency: reference.suggestion?.currency || "EUR",
         suggestions,
@@ -286,198 +314,81 @@ export const DiscogsController = {
         },
       });
     } catch (error) {
+      // Discogs injoignable (429, 5xx, réseau…) : le dernier prix connu
+      // reste affichable — on ne casse pas la fiche pour autant.
+      const fallback = storedFallback("unavailable");
+      if (fallback) return res.status(200).json(fallback);
+      console.error("Discogs Price Error:", error.message);
       return res.status(500).json({ error: error.message });
     }
   },
 
-  // Estimation de la valeur de marché de la collection : total, moyenne,
-  // vinyle le moins cher et le plus cher — suggestions officielles par
-  // exemplaire (état réel), sans navigateur.
+  // Estimation de la valeur de marché de la collection : 100 % LOCALE,
+  // 0 requête Discogs. On additionne les prix de marché mémorisés en base
+  // (écrits à l'ouverture de chaque fiche) — les exemplaires dont le prix
+  // n'a jamais été consulté sont comptés « prix inconnu » et se remplissent
+  // tout seuls au fil des fiches ouvertes.
   getCollectionValue: async (req, res) => {
     try {
       const userId = req.userId;
-      const cached = collectionValueCache.get(userId);
-      if (cached && cached.expiresAt > Date.now()) {
-        return res.status(200).json(cached.data);
-      }
 
       const userAlbums = await prisma.userAlbum.findMany({
         where: { userId },
-        include: { album: true, condition: true },
+        include: { album: true },
       });
 
       let total = 0;
       let priced = 0;
       let min = null;
       let max = null;
+      let oldest = null;
 
       for (const userAlbum of userAlbums) {
-        const album = userAlbum.album;
-        if (!album) continue;
-
-        // Résolution de l'id Discogs (code-barres puis titre/artiste),
-        // persistée : le prochain appel de prix part directement. Album
-        // pas encore sorti : aucune résolution (pas de faux match).
-        const unreleased = Number(album.releaseDate) > new Date().getFullYear();
-        let releaseId = album.discogsId;
-        if (!releaseId && !unreleased && album.barCode) {
-          releaseId = await DiscogsService.findReleaseId({
-            barcode: String(album.barCode),
-          });
-        }
-        if (!releaseId && !unreleased && album.title && album.artist) {
-          releaseId = await DiscogsService.findReleaseId({
-            query: `${album.artist} ${album.title}`,
-            title: album.title,
-            artist: album.artist,
-          });
-        }
-        if (!releaseId) continue;
-        if (!album.discogsId) {
-          await AlbumService.setDiscogsId(album.id, releaseId);
+        // Prix de l'exemplaire (qui tient compte de son état), sinon
+        // celui de l'album partagé.
+        const value =
+          typeof userAlbum.marketPrice === "number"
+            ? userAlbum.marketPrice
+            : userAlbum.album?.marketPrice;
+        if (typeof value !== "number" || !Number.isFinite(value) || value <= 0) {
+          continue;
         }
 
-        const suggestions = await DiscogsService.getPriceSuggestions(releaseId);
-        const reference = pickSuggestionReference(
-          suggestions,
-          userAlbum.condition?.nameEN,
-        );
-        const value = reference?.suggestion?.value;
-        if (typeof value !== "number") continue;
-
-        total += value;
         priced += 1;
-        const entry = { value: round2(value), title: album.title, artist: album.artist };
+        total += value;
+        const at = userAlbum.marketPriceAt || userAlbum.album?.marketPriceAt || null;
+        if (at && (!oldest || new Date(at) < new Date(oldest))) oldest = at;
+
+        const entry = {
+          value: round2(value),
+          title: userAlbum.album?.title || "",
+          artist: userAlbum.album?.artist || "",
+          at: at ? new Date(at).toISOString() : null,
+        };
         if (!min || entry.value < min.value) min = entry;
         if (!max || entry.value > max.value) max = entry;
       }
 
-      const data = {
+      return res.status(200).json({
         count: userAlbums.length,
         priced,
+        unknown: userAlbums.length - priced,
         currency: "EUR",
         total: round2(total),
         average: priced ? round2(total / priced) : 0,
         min,
         max,
-      };
-
-      collectionValueCache.set(userId, {
-        data,
-        expiresAt: Date.now() + COLLECTION_VALUE_TTL,
+        // Plus jamais true : aucun appel Discogs dans ce endpoint. Champ
+        // conservé pour compatibilité avec l'affichage existant.
+        rateLimited: false,
+        source: "local",
+        // Date du prix le plus ancien intégré au total.
+        pricedAt: oldest ? new Date(oldest).toISOString() : null,
       });
-      if (collectionValueCache.size > 50) {
-        collectionValueCache.delete(collectionValueCache.keys().next().value);
-      }
-
-      return res.status(200).json(data);
     } catch (error) {
-      console.error("Discogs Collection Value Error:", error.message);
+      console.error("Collection Value Error:", error.message);
       return res.status(500).json({ error: error.message });
     }
   },
 
-  // Import de la collection Discogs du compte lié au token : vinyles
-  // uniquement (CD / DVD / box sets écartés), dédup par discogsId puis
-  // par titre+artiste (catalogue saisi à la main), crée Album + UserAlbum.
-  // L'exemplaire arrive sans état ni prix — à compléter ensuite.
-  importCollection: async (req, res) => {
-    try {
-      const userId = req.userId;
-      const releases = await DiscogsService.getCollectionReleases();
-      const vinyls = releases.filter(isVinylItem);
-      const appFormats = await prisma.format.findMany({
-        select: { id: true, name: true },
-      });
-
-      let created = 0;
-      let linked = 0;
-      let imported = 0;
-      let alreadyIn = 0;
-
-      for (const item of vinyls) {
-        const info = item.basic_information ?? {};
-        const discogsId = item.id ?? null;
-        const title = String(info.title ?? "").trim();
-        const artist = (info.artists ?? [])
-          .map((entry) => entry?.name)
-          .filter(Boolean)
-          .join(", ");
-        if (!title || !artist) continue;
-
-        // 1) album déjà connu par son id Discogs
-        let album = discogsId
-          ? await prisma.album.findFirst({ where: { discogsId } })
-          : null;
-
-        // 2) sinon, même titre + artiste saisi à la main : on branche l'id
-        if (!album) {
-          album = await prisma.album.findFirst({
-            where: {
-              title: { equals: title, mode: "insensitive" },
-              artist: { equals: artist, mode: "insensitive" },
-            },
-          });
-          if (album) {
-            if (!album.discogsId && discogsId) {
-              await prisma.album.update({
-                where: { id: album.id },
-                data: { discogsId },
-              });
-            }
-            linked += 1;
-          }
-        }
-
-        // 3) sinon : nouvel album du catalogue
-        if (!album) {
-          const vinylFormat =
-            (info.formats ?? []).find((format) =>
-              isVinylItem({ basic_information: { formats: [format] } }),
-            ) ?? info.formats?.[0];
-          const formatId = matchFormatId(appFormats, vinylFormat);
-          if (!formatId) continue;
-          album = await prisma.album.create({
-            data: {
-              userId,
-              title,
-              artist,
-              releaseDate: info.year ? Number(info.year) : null,
-              coverUrl: info.cover_image || info.thumb || null,
-              discogsId,
-              color: findVinylColor(vinylFormat) || null,
-              formatId,
-            },
-          });
-          created += 1;
-        }
-
-        // 4) dédup de l'exemplaire dans la collection
-        const existingUserAlbum = await prisma.userAlbum.findFirst({
-          where: { userId, albumId: album.id },
-        });
-        if (existingUserAlbum) {
-          alreadyIn += 1;
-          continue;
-        }
-        await prisma.userAlbum.create({
-          data: { userId, albumId: album.id },
-        });
-        imported += 1;
-      }
-
-      return res.status(200).json({
-        total: releases.length,
-        vinyls: vinyls.length,
-        skipped: releases.length - vinyls.length,
-        created,
-        linked,
-        imported,
-        alreadyIn,
-      });
-    } catch (error) {
-      console.error("Discogs Collection Import Error:", error.message);
-      return res.status(500).json({ error: error.message });
-    }
-  },
 };

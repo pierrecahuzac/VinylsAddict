@@ -83,9 +83,12 @@ const MyAlbumDetails = () => {
     value: number;
     currency: string;
     label: string;
+    // "stored" = prix mémorisé en base, affiché quand Discogs ne répond pas.
+    source?: string;
     low?: number | null;
     high?: number | null;
     lastSold?: string | null;
+    at?: string | null;
   } | null>(null);
   const [loading, setLoading] = useState<boolean>(true);
   const [error, setError] = useState<string | null>(null);
@@ -170,9 +173,11 @@ const MyAlbumDetails = () => {
             value: price.reference.value,
             currency: price.currency || "EUR",
             label: price.reference.label || "",
+            source: price.source || "",
             low: price.low ?? null,
             high: price.high ?? null,
             lastSold: price.lastSold || null,
+            at: price.at ?? null,
           });
         }
       } catch (err) {
@@ -703,13 +708,21 @@ const MyAlbumDetails = () => {
               {marketPrice && (
                 <div className="space-y-1" data-testid="market-price">
                   <p className="text-[10px] text-gray-400 font-bold uppercase flex items-center gap-1">
-                    <IoTrendingUpOutline size={12} aria-hidden /> Prix estimé (marché)
+                    <IoTrendingUpOutline size={12} aria-hidden />
+                    {marketPrice.source === "stored"
+                      ? "Dernier prix connu"
+                      : "Prix estimé (marché)"}
                   </p>
                   <p className="text-lg font-bold text-amber-400">
                     {formatMarketPrice(marketPrice.value, marketPrice.currency)}
                   </p>
-                  {marketPrice.label && (
-                    <p className="text-[10px] text-gray-500">{marketPrice.label}</p>
+                  {(marketPrice.label || marketPrice.at) && (
+                    <p className="text-[10px] text-gray-500">
+                      {marketPrice.label}
+                      {marketPrice.source === "stored" && marketPrice.at
+                        ? ` · prix du ${new Date(marketPrice.at).toLocaleDateString("fr-FR")}`
+                        : ""}
+                    </p>
                   )}
                   {marketPrice.low != null && marketPrice.high != null && (
                     <p className="text-[10px] text-gray-500">
