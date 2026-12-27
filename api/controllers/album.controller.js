@@ -159,7 +159,23 @@ const AlbumController = {
   update: async (req, res) => {
     try {
       const { id } = req.params;
-      const { title, artist, year, color, coverUrl, editionSize } = req.body;
+      const {
+        title,
+        artist,
+        year,
+        color,
+        coverUrl,
+        editionSize,
+        // Fiche catalogue : champs techniques éditables depuis la modale
+        // « Modifier la fiche » (et le dashboard admin).
+        barCode,
+        trackCount,
+        diskNumber,
+        formatId,
+        vinylVariantId,
+        genreId,
+        styleId,
+      } = req.body;
 
       const existing = await AlbumService.getById(id);
       if (!existing) return res.status(404).json({ message: "Album introuvable." });
@@ -174,17 +190,70 @@ const AlbumController = {
         return res.status(400).json({ message: "editionSize doit être un entier positif." });
       }
 
-      const album = await AlbumService.update(id, {
+      // Compteurs : absent = inchangé, vide/NULL = effacé, sinon entier ≥ 0.
+      const parseCount = (value, field) => {
+        if (value === undefined) return undefined;
+        if (value === null || value === "") return null;
+        const parsed = Number(value);
+        if (!Number.isInteger(parsed) || parsed < 0) {
+          return { invalid: `${field} doit être un entier positif.` };
+        }
+        return parsed;
+      };
+
+      const trackCountValue = parseCount(trackCount, "trackCount");
+      if (trackCountValue && typeof trackCountValue === "object") {
+        return res.status(400).json({ message: trackCountValue.invalid });
+      }
+      const diskNumberValue = parseCount(diskNumber, "diskNumber");
+      if (diskNumberValue && typeof diskNumberValue === "object") {
+        return res.status(400).json({ message: diskNumberValue.invalid });
+      }
+
+      // Le format est obligatoire en base : on accepte le changement, mais
+      // pas la suppression.
+      if (formatId !== undefined && !formatId) {
+        return res.status(400).json({ message: "formatId est requis." });
+      }
+
+      const data = {
         title,
         artist,
-        releaseDate: year ? parseInt(year) : null,
+        // Année absente du corps = inchangée (permet une mise à jour ciblée).
+        releaseDate: year === undefined ? undefined : year ? parseInt(year) : null,
         color,
         coverUrl,
         editionSize: editionSize === undefined ? undefined : parsedEditionSize,
-      });
+        ...(barCode !== undefined
+          ? { barCode: barCode == null ? null : String(barCode).trim() || null }
+          : {}),
+        ...(trackCountValue !== undefined ? { trackCount: trackCountValue } : {}),
+        ...(diskNumberValue !== undefined ? { diskNumber: diskNumberValue } : {}),
+        ...(formatId !== undefined ? { format: { connect: { id: formatId } } } : {}),
+        ...(vinylVariantId !== undefined
+          ? vinylVariantId
+            ? { vinylVariant: { connect: { id: vinylVariantId } } }
+            : { vinylVariant: { disconnect: true } }
+          : {}),
+        // Relations many-to-many : on remplace la valeur courante.
+        ...(genreId !== undefined
+          ? { genres: { set: genreId ? [{ id: genreId }] : [] } }
+          : {}),
+        ...(styleId !== undefined
+          ? { styles: { set: styleId ? [{ id: styleId }] : [] } }
+          : {}),
+      };
+
+      const album = await AlbumService.update(id, data);
 
       return res.status(200).json({ message: "Album mis à jour.", album });
     } catch (error) {
+      // Id de format / variante / genre / style inexistant.
+      if (error?.code === "P2003" || error?.code === "P2025") {
+        return res
+          .status(400)
+          .json({ message: "Référence introuvable (format, variante, genre ou style)." });
+      }
       console.error(error);
       return res.status(500).json({ error: "Erreur lors de la mise à jour." });
     }
