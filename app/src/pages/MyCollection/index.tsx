@@ -31,6 +31,8 @@ const initialAlbumState: AlbumState = {
   artist: "",
   title: "",
   year: "",
+  releaseMonth: "",
+  releaseDay: "",
   genreId: "",
   conditionId: "",
   variantId: "",
@@ -102,6 +104,8 @@ const MyCollection = () => {
     const payload = {
       ...album,
       year: album.year ? Number(album.year) : null,
+      releaseMonth: album.releaseMonth ? Number(album.releaseMonth) : null,
+      releaseDay: album.releaseDay ? Number(album.releaseDay) : null,
       price: album.price !== "" ? Number(album.price) : null,
       trackCount: album.trackCount ? Number(album.trackCount) : null,
       diskCount: album.diskCount ? Number(album.diskCount) : null,

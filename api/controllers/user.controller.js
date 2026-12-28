@@ -2,6 +2,7 @@ import prisma from "../database/prismaClient.js";
 import bcryptjs from "bcryptjs";
 import jwt from "jsonwebtoken";
 import { deleteUserAndAnonymize } from "../services/user.service.js";
+import { AlbumService } from "../services/album.service.js";
 
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
@@ -219,6 +220,11 @@ const Usercontroller = {
         return res
           .status(404)
           .json({ message: `Détails de l'album introuvables` });
+      }
+      // Ouverture de la fiche collection : complète la date de sortie
+      // précise depuis Discogs si elle manque encore (voir album.service).
+      if (userAlbum.album) {
+        userAlbum.album = await AlbumService.enrichReleaseDate(userAlbum.album);
       }
       return res
         .status(200)
