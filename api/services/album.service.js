@@ -28,7 +28,7 @@ export const AlbumService = {
   getAll: async ({ artist, title, q, take, skip, sort, order }) =>
     prisma.album.findMany({
       where: buildWhere({ artist, title, q }),
-      include: { format: true, genres: true, vinylVariant: true },
+      include: { format: true, genres: true, styles: true, vinylVariant: true },
       orderBy: buildOrderBy(sort, order),
       take,
       skip,
