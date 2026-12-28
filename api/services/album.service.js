@@ -1,4 +1,5 @@
 import prisma from "../database/prismaClient.js";
+import { DiscogsService, parseReleasedDate } from "./discogs.service.js";
 
 const buildWhere = ({ artist, title, q }) => {
   const where = {};
@@ -22,7 +23,39 @@ const buildOrderBy = (sort, order) => {
   return { createdAt: "desc" };
 };
 
+// Date de sortie précise : récupération paresseuse, comme le prix
+// mémorisé. À l'ouverture d'une fiche, si l'album a un id Discogs mais
+// pas encore de mois (les données antérieures à cette colonne), on va
+// chercher la date Discogs (`released`) et on complète les champs
+// manquants en base. Best-effort : tout échec (429, réseau…) laisse la
+// fiche inchangée. Une précision déjà connue — saisie manuelle comprise —
+// n'est jamais écrasée (garde-fou `releaseMonth: null` sur l'écriture).
+const enrichReleaseDate = async (album) => {
+  if (!album?.discogsId || album.releaseMonth !== null) return album;
+  if (Number(album.releaseDate) > new Date().getFullYear()) return album;
+  try {
+    const release = await DiscogsService.getRelease(album.discogsId);
+    const parsed = parseReleasedDate(release?.released);
+    const data = {};
+    const year = album.releaseDate == null ? Number(release?.year) || parsed.year : null;
+    if (album.releaseDate == null && Number.isInteger(year)) data.releaseDate = year;
+    if (parsed.month != null) {
+      data.releaseMonth = parsed.month;
+      if (album.releaseDay == null && parsed.day != null) data.releaseDay = parsed.day;
+    }
+    if (!Object.keys(data).length) return album;
+    await prisma.album.updateMany({
+      where: { id: album.id, releaseMonth: null },
+      data,
+    });
+    return { ...album, ...data };
+  } catch {
+    return album;
+  }
+};
+
 export const AlbumService = {
+  enrichReleaseDate,
   getById: async (id) => prisma.album.findUnique({ where: { id } }),
   getUser: async (id) => prisma.user.findUnique({ where: { id } }),
   getAll: async ({ artist, title, q, take, skip, sort, order }) =>
@@ -35,11 +68,15 @@ export const AlbumService = {
     }),
   count: async ({ artist, title, q }) =>
     prisma.album.count({ where: buildWhere({ artist, title, q }) }),
-  getOne: async (id) =>
-    prisma.album.findUnique({
+  getOne: async (id) => {
+    const album = await prisma.album.findUnique({
       where: { id },
       include: { format: true, genres: true, styles: true, vinylVariant: true },
-    }),
+    });
+    // Ouverture d'une fiche catalogue : complète la date précise si
+    // Discogs la connaît (voir enrichReleaseDate).
+    return album ? enrichReleaseDate(album) : album;
+  },
   create: async (userId, data) => {
     return prisma.$transaction(async (tx) => {
       const album = await tx.album.create({
@@ -48,6 +85,8 @@ export const AlbumService = {
           color: data.color,
           artist: data.artist,
           releaseDate: data.parsedYear,
+          releaseMonth: data.parsedReleaseMonth ?? null,
+          releaseDay: data.parsedReleaseDay ?? null,
           coverUrl: data.coverUrl,
           barCode: data.barCode || null,
           discogsId: data.parsedDiscogsId ?? null,

@@ -17,6 +17,7 @@ import { useUser } from "../../contexts/userContext";
 import BackButton from "../../components/BackButton/index.tsx";
 import { AlbumEditModal, AlbumDeleteModal } from "../../components/AlbumModals";
 import { translateColorToFr } from "../../lib/color";
+import { formatReleaseDate } from "../../lib/releaseDate";
 import { discogsReleaseUrl } from "../../lib/discogs";
 import { IoTrendingUpOutline } from "react-icons/io5";
 
@@ -438,8 +439,10 @@ const MasterAlbum = () => {
           <div className="bg-white/5 backdrop-blur-md p-5 rounded-2xl border border-white/10 flex items-start gap-4">
             <IoCalendarOutline className="text-[#10b981] mt-1 shrink-0" size={20} aria-hidden />
             <div>
-              <p className="text-xs text-gray-400 uppercase tracking-wider font-bold">Année</p>
-              <p className="text-gray-100">{masterAlbumDetails?.releaseDate || "Non précisée"}</p>
+              <p className="text-xs text-gray-400 uppercase tracking-wider font-bold">Date de sortie</p>
+              <p className="text-gray-100">
+                {(masterAlbumDetails && formatReleaseDate(masterAlbumDetails)) || "Non précisée"}
+              </p>
             </div>
           </div>
           <div className="bg-white/5 backdrop-blur-md p-5 rounded-2xl border border-white/10 flex items-start gap-4">

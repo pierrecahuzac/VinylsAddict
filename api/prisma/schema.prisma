@@ -32,6 +32,11 @@ model Album {
   title          String
   artist         String
   releaseDate    Int?
+  // Précision optionnelle de la sortie : année seule, ou année + mois,
+  // ou année + mois + jour (source Discogs `released`, complétés à la
+  // création/édition puis en paresseux à l'ouverture d'une fiche).
+  releaseMonth   Int?
+  releaseDay     Int?
   coverUrl       String?
   barCode        String?
   discogsId      Int?

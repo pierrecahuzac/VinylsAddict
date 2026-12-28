@@ -4,11 +4,14 @@ import api from "../../lib/axios";
 import useToast from "../../hooks/useToast";
 import { useModalA11y } from "../../hooks/useModalA11y";
 import type { AlbumData, AllMetadata, MetadataItem } from "../../types/album";
+import { RELEASE_MONTHS_FR } from "../../lib/releaseDate";
 
 interface EditFormState {
   title: string;
   artist: string;
   year: string;
+  releaseMonth: string;
+  releaseDay: string;
   coverUrl: string;
   color: string;
   editionSize: string;
@@ -77,6 +80,8 @@ export const AlbumEditModal = ({
     title: album.title || "",
     artist: album.artist || "",
     year: album.releaseDate != null ? String(album.releaseDate) : "",
+    releaseMonth: album.releaseMonth != null ? String(album.releaseMonth) : "",
+    releaseDay: album.releaseDay != null ? String(album.releaseDay) : "",
     coverUrl: album.coverUrl || "",
     color: album.color || "",
     editionSize: album.editionSize != null ? String(album.editionSize) : "",
@@ -160,12 +165,20 @@ export const AlbumEditModal = ({
       return;
     }
 
+    if (form.releaseDay.trim() !== "" && form.releaseMonth.trim() === "") {
+      onError("Le jour de sortie nécessite un mois.");
+      return;
+    }
+
     setIsSaving(true);
     try {
       const payload: Record<string, unknown> = {
         title: form.title.trim(),
         artist: form.artist.trim(),
         year: form.year ? Number(form.year) : null,
+        // Sans année, pas de précision (l'API efface mois/jour avec l'année).
+        releaseMonth: form.year && form.releaseMonth ? Number(form.releaseMonth) : null,
+        releaseDay: form.year && form.releaseDay ? Number(form.releaseDay) : null,
         coverUrl: form.coverUrl.trim() || null,
         color: form.color.trim() || null,
         editionSize,
@@ -190,7 +203,10 @@ export const AlbumEditModal = ({
       await onSaved();
     } catch (error) {
       console.error(error);
-      onError("Erreur lors de la mise à jour de l'album");
+      const apiMessage = (
+        error as { response?: { data?: { message?: string } } }
+      )?.response?.data?.message;
+      onError(apiMessage || "Erreur lors de la mise à jour de l'album");
     } finally {
       setIsSaving(false);
     }
@@ -253,6 +269,33 @@ export const AlbumEditModal = ({
               type="number"
               value={form.year}
               onChange={(e) => handleChange("year", e.target.value)}
+              className={fieldClass}
+            />
+          </label>
+          <SelectField
+            id="edit-release-month"
+            label="Mois de sortie"
+            value={form.releaseMonth}
+            onChange={(value) => handleChange("releaseMonth", value)}
+          >
+            <option value="">Non précisé</option>
+            {RELEASE_MONTHS_FR.map((monthName, index) => (
+              <option key={monthName} value={index + 1}>
+                {monthName}
+              </option>
+            ))}
+          </SelectField>
+          <label className="space-y-1">
+            <span className="ml-1 text-[10px] font-black uppercase tracking-widest text-gray-500">
+              Jour de sortie
+            </span>
+            <input
+              type="number"
+              min="1"
+              max="31"
+              placeholder="Non précisé"
+              value={form.releaseDay}
+              onChange={(e) => handleChange("releaseDay", e.target.value)}
               className={fieldClass}
             />
           </label>

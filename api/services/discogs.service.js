@@ -241,6 +241,26 @@ const GENERIC_FORMAT_WORDS = new Set([
   "mono", "12\"", "10\"", "7\"", "33 ⅓ rpm", "45 rpm", "78 rpm",
 ]);
 
+// Discogs `released` : "1995-06-13", "1995-06", "1995" ou "".
+// Parsing tolérant : un composant invalide (mois 13, 31 février…)
+// est abandonné plutôt que de polluer la fiche.
+export const parseReleasedDate = (released) => {
+  const match = /^(\d{4})(?:-(\d{2}))?(?:-(\d{2}))?/.exec(String(released || "").trim());
+  if (!match) return { year: null, month: null, day: null };
+  const year = Number(match[1]);
+  let month = match[2] ? Number(match[2]) : null;
+  let day = match[3] ? Number(match[3]) : null;
+  if (month !== null && (month < 1 || month > 12)) {
+    month = null;
+    day = null;
+  }
+  if (day !== null && month !== null) {
+    const daysInMonth = new Date(Date.UTC(year, month, 0)).getUTCDate();
+    if (day < 1 || day > daysInMonth) day = null;
+  }
+  return { year, month, day };
+};
+
 const buildEdition = (release) => {
   const vinylFormat =
     (release.formats || []).find((format) => /vinyl/i.test(format.name || "")) ||
@@ -265,12 +285,16 @@ const buildEdition = (release) => {
     );
 
   const label = release.labels?.[0];
+  const parsedDate = parseReleasedDate(release.released);
 
   return {
     id: release.id,
     color: color ? color.charAt(0).toUpperCase() + color.slice(1) : "",
     edition: editionDetails.join(" • "),
     year: release.year || "",
+    released: release.released || "",
+    releaseMonth: parsedDate.month,
+    releaseDay: parsedDate.day,
     country: release.country || "",
     label: label?.name || "",
     catno: label?.catno || "",

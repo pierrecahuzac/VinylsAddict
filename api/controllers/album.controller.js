@@ -1,5 +1,33 @@
 import { AlbumService } from "../services/album.service.js";
 
+// Date de sortie précise (releaseMonth / releaseDay, en plus de l'année) :
+// mêmes règles que les autres champs éditables — absent = inchangé,
+// vide/null = effacé — plus une cohérence vérifiée sur le résultat final.
+const DAYS_IN_MONTH = [31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
+const isLeapYear = (year) => year % 4 === 0 && (year % 100 !== 0 || year % 400 === 0);
+
+// undefined = champ absent du corps, null = à effacer, sinon entier validé.
+const parseReleasePart = (value, field, min, max) => {
+  if (value === undefined) return { value: undefined };
+  if (value === null || value === "") return { value: null };
+  const parsed = Number(value);
+  if (!Number.isInteger(parsed) || parsed < min || parsed > max) {
+    return { invalid: `${field} doit être un entier entre ${min} et ${max}.` };
+  }
+  return { value: parsed };
+};
+
+// Cohérence d'une date complète (année / mois / jour, null = inconnu).
+const releaseDateError = ({ year, month, day }) => {
+  if (month != null && year == null) return "Le mois de sortie nécessite une année.";
+  if (day != null && month == null) return "Le jour de sortie nécessite un mois.";
+  if (month != null && day != null) {
+    const maxDay = month === 2 && isLeapYear(year) ? 29 : DAYS_IN_MONTH[month - 1];
+    if (day > maxDay) return "Jour invalide pour ce mois.";
+  }
+  return null;
+};
+
 const AlbumController = {
   getOneAlbum: async (req, res) => {
     try {
@@ -65,6 +93,8 @@ const AlbumController = {
         title,
         artist,
         year,
+        releaseMonth,
+        releaseDay,
         genreId,
         styleId,
         conditionId,
@@ -96,6 +126,23 @@ const AlbumController = {
       if ([parsedYear, parsedDiskNumber, parsedTrackCount].some((v) => v !== null && Number.isNaN(v))) {
         return res.status(400).json({ message: "year, diskNumber et trackCount doivent être numériques." });
       }
+      // Mois / jour de sortie (optionnels) : plages + cohérence avec l'année.
+      const parsedReleaseMonth = parseReleasePart(releaseMonth, "releaseMonth", 1, 12);
+      if (parsedReleaseMonth.invalid) {
+        return res.status(400).json({ message: parsedReleaseMonth.invalid });
+      }
+      const parsedReleaseDay = parseReleasePart(releaseDay, "releaseDay", 1, 31);
+      if (parsedReleaseDay.invalid) {
+        return res.status(400).json({ message: parsedReleaseDay.invalid });
+      }
+      const createDateError = releaseDateError({
+        year: parsedYear,
+        month: parsedReleaseMonth.value ?? null,
+        day: parsedReleaseDay.value ?? null,
+      });
+      if (createDateError) {
+        return res.status(400).json({ message: createDateError });
+      }
       const parsedPrice = price !== undefined && price !== null && price !== "" ? Number(price) : null;
       if (parsedPrice !== null && Number.isNaN(parsedPrice)) {
         return res.status(400).json({ message: "price doit être numérique." });
@@ -123,6 +170,8 @@ const AlbumController = {
         coverUrl,
         barCode,
         parsedYear,
+        parsedReleaseMonth: parsedReleaseMonth.value ?? null,
+        parsedReleaseDay: parsedReleaseDay.value ?? null,
         parsedDiskNumber,
         parsedTrackCount,
         parsedPrice,
@@ -163,6 +212,8 @@ const AlbumController = {
         title,
         artist,
         year,
+        releaseMonth,
+        releaseDay,
         color,
         coverUrl,
         editionSize,
@@ -216,11 +267,51 @@ const AlbumController = {
         return res.status(400).json({ message: "formatId est requis." });
       }
 
+      // Date de sortie précise : absent = inchangé, vide/null = effacé.
+      // La cohérence est vérifiée sur le résultat final (valeurs actuelles
+      // incluses quand un champ est absent) ; effacer l'année emporte
+      // le mois et le jour.
+      const releaseMonthValue = parseReleasePart(releaseMonth, "releaseMonth", 1, 12);
+      if (releaseMonthValue.invalid) {
+        return res.status(400).json({ message: releaseMonthValue.invalid });
+      }
+      const releaseDayValue = parseReleasePart(releaseDay, "releaseDay", 1, 31);
+      if (releaseDayValue.invalid) {
+        return res.status(400).json({ message: releaseDayValue.invalid });
+      }
+      if (year !== undefined && year && Number.isNaN(Number(year))) {
+        return res.status(400).json({ message: "year doit être numérique." });
+      }
+      const yearCleared = year !== undefined && !year;
+      if (
+        yearCleared &&
+        ((releaseMonthValue.value !== undefined && releaseMonthValue.value !== null) ||
+          (releaseDayValue.value !== undefined && releaseDayValue.value !== null))
+      ) {
+        return res.status(400).json({ message: "Le mois et le jour de sortie nécessitent une année." });
+      }
+      const nextYear =
+        year === undefined ? existing.releaseDate ?? null : year ? parseInt(year, 10) : null;
+      let nextMonth =
+        releaseMonthValue.value === undefined ? existing.releaseMonth ?? null : releaseMonthValue.value;
+      let nextDay =
+        releaseDayValue.value === undefined ? existing.releaseDay ?? null : releaseDayValue.value;
+      if (yearCleared) {
+        nextMonth = null;
+        nextDay = null;
+      }
+      const updateDateError = releaseDateError({ year: nextYear, month: nextMonth, day: nextDay });
+      if (updateDateError) {
+        return res.status(400).json({ message: updateDateError });
+      }
+
       const data = {
         title,
         artist,
         // Année absente du corps = inchangée (permet une mise à jour ciblée).
         releaseDate: year === undefined ? undefined : year ? parseInt(year) : null,
+        ...(releaseMonthValue.value !== undefined || yearCleared ? { releaseMonth: nextMonth } : {}),
+        ...(releaseDayValue.value !== undefined || yearCleared ? { releaseDay: nextDay } : {}),
         color,
         coverUrl,
         editionSize: editionSize === undefined ? undefined : parsedEditionSize,
