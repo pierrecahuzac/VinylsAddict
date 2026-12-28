@@ -11,7 +11,7 @@ This project is a web-based application designed for music enthusiasts to manage
   - Language: JavaScript (ESM).
 - **Frontend:** React with Vite.
   - Language: TypeScript.
-  - Styling: Tailwind CSS, Sass.
+  - Styling: Tailwind CSS.
   - State Management: React Context.
   - PWA: Progressive Web App capabilities via `vite-plugin-pwa`.
   - Routing: React Router.
@@ -44,7 +44,7 @@ Ce projet est une application web conçue pour les passionnés de musique afin d
   - Langage : JavaScript (ESM).
 - **Frontend :** React avec Vite.
   - Langage : TypeScript.
-  - Styling : Tailwind CSS, Sass.
+  - Styling : Tailwind CSS.
   - Gestion d'état : React Context.
   - PWA : Capacités Progressive Web App via `vite-plugin-pwa`.
   - Routage : React Router.

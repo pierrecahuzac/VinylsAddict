@@ -153,4 +153,163 @@ describe('AlbumController', () => {
 
     expect(res.status).toHaveBeenCalledWith(404);
   });
+
+  // ── update : fiche catalogue élargie ──
+
+  const setupUpdate = (existing) => {
+    req.params = { id: 'a1' };
+    req.userId = 'u1';
+    prisma.album.findUnique.mockResolvedValue(existing ?? { id: 'a1', userId: 'u1' });
+    prisma.user.findUnique.mockResolvedValue({ id: 'u1', role: 'USER' });
+    prisma.album.update.mockResolvedValue({ id: 'a1', title: 'T' });
+  };
+
+  it('update élargi : champs techniques + relations envoyés à Prisma', async () => {
+    setupUpdate();
+    req.body = {
+      title: 'T2', artist: 'A2', year: 1990, color: 'bleu',
+      coverUrl: 'http://x', editionSize: 5,
+      barCode: '0191400012345', trackCount: 8, diskNumber: 2,
+      formatId: 'f2', vinylVariantId: 'v1', genreId: 'g1', styleId: 's1',
+    };
+
+    await AlbumController.update(req, res);
+
+    expect(res.status).toHaveBeenCalledWith(200);
+    const args = prisma.album.update.mock.calls[0][0];
+    expect(args.where).toEqual({ id: 'a1' });
+    expect(args.data).toEqual(
+      expect.objectContaining({
+        title: 'T2',
+        releaseDate: 1990,
+        barCode: '0191400012345',
+        trackCount: 8,
+        diskNumber: 2,
+        format: { connect: { id: 'f2' } },
+        vinylVariant: { connect: { id: 'v1' } },
+        genres: { set: [{ id: 'g1' }] },
+        styles: { set: [{ id: 's1' }] },
+      }),
+    );
+  });
+
+  it('update : champ absent = inchangé (aucune clé technique dans le corps)', async () => {
+    setupUpdate();
+    req.body = { title: 'T3' };
+
+    await AlbumController.update(req, res);
+
+    expect(res.status).toHaveBeenCalledWith(200);
+    const data = prisma.album.update.mock.calls[0][0].data;
+    expect(data.title).toBe('T3');
+    expect(data.barCode).toBeUndefined();
+    expect(data.trackCount).toBeUndefined();
+    expect(data.diskNumber).toBeUndefined();
+    expect(data.releaseDate).toBeUndefined();
+    expect(data.format).toBeUndefined();
+    expect(data.genres).toBeUndefined();
+    expect(data.styles).toBeUndefined();
+  });
+
+  it('update : vide / null = effacé', async () => {
+    setupUpdate();
+    req.body = { barCode: '', trackCount: '', diskNumber: null, vinylVariantId: '', genreId: null, styleId: '' };
+
+    await AlbumController.update(req, res);
+
+    expect(res.status).toHaveBeenCalledWith(200);
+    const data = prisma.album.update.mock.calls[0][0].data;
+    expect(data.barCode).toBeNull();
+    expect(data.trackCount).toBeNull();
+    expect(data.diskNumber).toBeNull();
+    expect(data.vinylVariant).toEqual({ disconnect: true });
+    expect(data.genres).toEqual({ set: [] });
+    expect(data.styles).toEqual({ set: [] });
+  });
+
+  it('update : barCode null explicite effacé (pas la chaîne "null")', async () => {
+    setupUpdate();
+    req.body = { barCode: null };
+
+    await AlbumController.update(req, res);
+
+    expect(res.status).toHaveBeenCalledWith(200);
+    expect(prisma.album.update.mock.calls[0][0].data.barCode).toBeNull();
+  });
+
+  it('update : formatId vide refusé (400)', async () => {
+    setupUpdate();
+    req.body = { formatId: '' };
+
+    await AlbumController.update(req, res);
+
+    expect(res.status).toHaveBeenCalledWith(400);
+    expect(res.json).toHaveBeenCalledWith(expect.objectContaining({ message: 'formatId est requis.' }));
+    expect(prisma.album.update).not.toHaveBeenCalled();
+  });
+
+  it('update : trackCount non numérique refusé (400)', async () => {
+    setupUpdate();
+    req.body = { trackCount: 'abc' };
+
+    await AlbumController.update(req, res);
+
+    expect(res.status).toHaveBeenCalledWith(400);
+    expect(prisma.album.update).not.toHaveBeenCalled();
+  });
+
+  it('update : diskNumber négatif refusé (400)', async () => {
+    setupUpdate();
+    req.body = { diskNumber: -2 };
+
+    await AlbumController.update(req, res);
+
+    expect(res.status).toHaveBeenCalledWith(400);
+    expect(res.json).toHaveBeenCalledWith(expect.objectContaining({ message: 'diskNumber doit être un entier positif.' }));
+    expect(prisma.album.update).not.toHaveBeenCalled();
+  });
+
+  it('update : relation inexistante → 400 Référence introuvable', async () => {
+    setupUpdate();
+    req.body = { formatId: 'f-x', title: 'T' };
+    prisma.album.update.mockRejectedValue({ code: 'P2003' });
+
+    await AlbumController.update(req, res);
+
+    expect(res.status).toHaveBeenCalledWith(400);
+    expect(res.json).toHaveBeenCalledWith(expect.objectContaining({ message: 'Référence introuvable (format, variante, genre ou style).' }));
+  });
+
+  it('update : 404 si album introuvable', async () => {
+    setupUpdate();
+    prisma.album.findUnique.mockResolvedValue(null);
+
+    await AlbumController.update(req, res);
+
+    expect(res.status).toHaveBeenCalledWith(404);
+    expect(prisma.user.findUnique).not.toHaveBeenCalled();
+    expect(prisma.album.update).not.toHaveBeenCalled();
+  });
+
+  it('update : 403 utilisateur simple sur fiche étrangère', async () => {
+    setupUpdate({ id: 'a1', userId: 'autre' });
+    req.userId = 'u2';
+    prisma.user.findUnique.mockResolvedValue({ id: 'u2', role: 'USER' });
+
+    await AlbumController.update(req, res);
+
+    expect(res.status).toHaveBeenCalledWith(403);
+    expect(prisma.album.update).not.toHaveBeenCalled();
+  });
+
+  it('update : admin autorisé même sur fiche étrangère', async () => {
+    setupUpdate({ id: 'a1', userId: 'autre' });
+    req.userId = 'admin-1';
+    prisma.user.findUnique.mockResolvedValue({ id: 'admin-1', role: 'ADMIN' });
+
+    await AlbumController.update(req, res);
+
+    expect(res.status).toHaveBeenCalledWith(200);
+    expect(prisma.album.update).toHaveBeenCalled();
+  });
 });

@@ -1,5 +1,7 @@
 # OPTIMISATIONS.md — Optimisations performance (suite)
 
+> **Statut (28/12/2026) : propositions non implémentées.** Compression gzip/brotli, `Cache-Control` sur le catalogue et resize d'images côté Sharp ne sont pas en place à ce jour.
+
 ## Contexte
 
 Suite aux optimisations déjà documentées (`PERFORMANCE.md` nginx, `CACHING.md` Redis, `CADDY.md` Caddy) : voici les optimisations complémentaires dans le même esprit.

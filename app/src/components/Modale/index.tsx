@@ -2,12 +2,12 @@ import { useRef, useState, type ChangeEvent } from "react";
 import type { ModaleProps } from "../../types/modale";
 import type { MetadataItem } from "../../types/album";
 import type {
+  DiscogsEditionInfo,
   DiscogsFormat,
   DiscogsRelease,
   DiscogsSearchResult,
 } from "../../types/discogs";
 import api from "../../lib/axios";
-import { discogsReleaseUrl } from "../../lib/discogs";
 import { useBarcodeScanner } from "../../hooks/useBarcodeScanner";
 import { useModalA11y } from "../../hooks/useModalA11y";
 
@@ -16,13 +16,75 @@ const proxiedImage = (url?: string) =>
     ? `${import.meta.env.VITE_BACKEND_URL_DEV}/discogs/image?url=${encodeURIComponent(url)}`
     : "";
 
-const formatDiscogsPrice = (value: number, currency: string) => {
-  try {
-    return new Intl.NumberFormat("fr-FR", { style: "currency", currency }).format(value);
-  } catch {
-    return `${value.toFixed(2)} ${currency}`;
-  }
+// Couleur de l'édition renvoyée par /discogs/editions (anglais, ex. « Blue »
+// détecté dans les formats de la release) → libellé FR + pastille CSS.
+const EDITION_COLORS_FR: Record<string, string> = {
+  black: "Noir",
+  white: "Blanc",
+  red: "Rouge",
+  blue: "Bleu",
+  green: "Vert",
+  yellow: "Jaune",
+  orange: "Orange",
+  purple: "Violet",
+  pink: "Rose",
+  gold: "Doré",
+  silver: "Argenté",
+  grey: "Gris",
+  gray: "Gris",
+  brown: "Marron",
+  clear: "Transparent",
+  transparent: "Transparent",
+  translucent: "Translucide",
+  opaque: "Opaque",
+  turquoise: "Turquoise",
+  violet: "Violet",
+  maroon: "Bordeaux",
+  beige: "Beige",
+  cream: "Crème",
+  ivory: "Ivoire",
+  teal: "Turquoise",
+  magenta: "Magenta",
+  lavender: "Lavande",
+  multicolor: "Multicolore",
 };
+
+const EDITION_COLORS_CSS: Record<string, string> = {
+  black: "#171717",
+  white: "#f5f5f5",
+  red: "#dc2626",
+  blue: "#2563eb",
+  green: "#16a34a",
+  yellow: "#eab308",
+  orange: "#ea580c",
+  purple: "#9333ea",
+  pink: "#ec4899",
+  gold: "#d4af37",
+  silver: "#c0c0c0",
+  grey: "#6b7280",
+  gray: "#6b7280",
+  brown: "#92400e",
+  clear: "#e5e7eb",
+  transparent: "#e5e7eb",
+  translucent: "#d1d5db",
+  opaque: "#374151",
+  turquoise: "#14b8a6",
+  violet: "#7c3aed",
+  maroon: "#7f1d1d",
+  beige: "#d6c7a8",
+  cream: "#fef3c7",
+  ivory: "#fffff0",
+  teal: "#0d9488",
+  magenta: "#d946ef",
+  lavender: "#c4b5fd",
+  multicolor: "#a855f7",
+};
+
+const editionColorLabel = (color?: string) =>
+  color ? EDITION_COLORS_FR[color.toLowerCase()] || color : "";
+
+const editionColorCss = (color?: string) =>
+  color ? EDITION_COLORS_CSS[color.toLowerCase()] || "#9ca3af" : "#9ca3af";
 
 const normalize = (value: string) =>
   value
@@ -221,49 +283,40 @@ const Modale = ({
   const [discogsPage, setDiscogsPage] = useState(1);
   const [discogsTotalPages, setDiscogsTotalPages] = useState(1);
   const [discogsTotalItems, setDiscogsTotalItems] = useState(0);
-  const [discogsPrice, setDiscogsPrice] = useState<{
-    discogsId?: number | null;
-    value: number;
-    currency: string;
-    conditionLabel: string;
-    low?: number | null;
-    high?: number | null;
-  } | null>(null);
-  const [isFetchingDiscogsPrice, setIsFetchingDiscogsPrice] = useState(false);
-  const discogsPriceUrl = discogsReleaseUrl(
-    discogsPrice?.discogsId ?? album?.discogsId,
-  );
   const modalRef = useRef<HTMLDivElement>(null);
 
   useModalA11y(modalRef, () => setModaleAddNewAlbum(false));
 
   // 50 résultats par page (plafond Discogs = 100) + pagination serveur.
   // Filtre "Vinyl" toujours actif : ne affiche que les vinyles, sans bouton.
-  // Aucun enrichissement "editions" ici : 1 seule requête par page
-  // (l'ancien enrichissement coûtait jusqu'à 10 appels release et
-  // dépassait le quota Discogs de 60 req/min dès 2 pages affichées).
-  // Prix estimé de la release sélectionnée : suggestions Discogs calculées
-  // à partir des ventes finalisées (état de l'exemplaire si connu, sinon VG+).
-  const fetchDiscogsPrice = async (releaseId: number) => {
-    setIsFetchingDiscogsPrice(true);
-    setDiscogsPrice(null);
+  // Les résultats s'affichent immédiatement (1 requête), puis les 10
+  // premiers sont enrichis en arrière-plan via /discogs/editions
+  // (couleur + détails d'édition, ex. « Bleu · Limited Edition ») :
+  // jamais bloquant, échec silencieux, fusion par id — si l'utilisateur a
+  // changé de page entre-temps, les ids ne correspondent plus et rien
+  // n'est appliqué aux nouvelles cartes. Côté serveur, les releases sont
+  // cachées 1 h et les appels Discogs espacés (quota partagé protégé).
+  const enrichWithEditions = async (results: DiscogsSearchResult[]) => {
+    const ids = results
+      .slice(0, 10)
+      .map((result) => result.id)
+      .filter(Boolean);
+    if (!ids.length) return;
     try {
-      const res = await api.get("/discogs/price", { params: { releaseId } });
-      const data = res.data;
-      if (data?.available && typeof data.reference?.value === "number") {
-        setDiscogsPrice({
-          discogsId: data.discogsId ?? null,
-          value: data.reference.value,
-          currency: data.currency || "EUR",
-          conditionLabel: data.reference.label || "",
-          low: data.low ?? null,
-          high: data.high ?? null,
-        });
-      }
-    } catch (err) {
-      console.error("Erreur estimation prix Discogs:", err);
-    } finally {
-      setIsFetchingDiscogsPrice(false);
+      const res = await api.get("/discogs/editions", {
+        params: { ids: ids.join(",") },
+      });
+      const editions: DiscogsEditionInfo[] = res.data?.editions || [];
+      if (!editions.length) return;
+      const byId = new Map(editions.map((edition) => [String(edition.id), edition]));
+      setDiscogsResults((prev) =>
+        prev.map((item) => {
+          const editionInfo = byId.get(String(item.id));
+          return editionInfo ? { ...item, editionInfo } : item;
+        }),
+      );
+    } catch {
+      // Silencieux : les cartes gardent les infos de la recherche simple.
     }
   };
 
@@ -283,6 +336,7 @@ const Modale = ({
       const results: DiscogsSearchResult[] = res.data.results || [];
       const pagination = res.data.pagination || {};
       setDiscogsResults(results);
+      void enrichWithEditions(results);
       setDiscogsPage(pagination.page || page);
       setDiscogsTotalPages(pagination.pages || 1);
       setDiscogsTotalItems(typeof pagination.items === "number" ? pagination.items : results.length);
@@ -353,8 +407,6 @@ const Modale = ({
           genreId: genreId || prev.genreId,
           styleId: styleId || "",
         }));
-        // Aucun appel prix ici : l'estimation se demande à la main
-        // (1 appel Discogs), jamais automatiquement au choix d'une release.
       }
     } catch (err) {
       console.error("Erreur chargement release Discogs:", err);
@@ -451,70 +503,6 @@ const Modale = ({
                 </button>
               </div>
 
-              {/* Prix estimé : DEMANDÉ à la main. Un appel Discogs par
-                  estimat — jamais déclenché automatiquement au choix d'une
-                  release, pour que le quota ne soit jamais entamé. */}
-              {(isFetchingDiscogsPrice || discogsPrice || album.discogsId) && (
-                <div
-                  data-testid="discogs-price"
-                  className="flex items-center justify-between gap-2 px-3 py-2 bg-[#10b981]/10 border border-[#10b981]/30 rounded-xl"
-                >
-                  {isFetchingDiscogsPrice ? (
-                    <p role="status" className="text-[11px] text-gray-400">
-                      Estimation du prix…
-                    </p>
-                  ) : discogsPrice ? (
-                    <>
-                      <p className="text-[11px] text-gray-300 min-w-0">
-                        Prix estimé :{" "}
-                        <span className="text-[#10b981] font-bold">
-                          {formatDiscogsPrice(discogsPrice.value, discogsPrice.currency)}
-                        </span>
-                        {discogsPrice.conditionLabel && (
-                          <span className="text-gray-500"> · {discogsPrice.conditionLabel}</span>
-                        )}
-                        {discogsPrice.low != null && discogsPrice.high != null && (
-                          <span className="text-gray-500">
-                            {" "}
-                            · {formatDiscogsPrice(discogsPrice.low, discogsPrice.currency)} –{" "}
-                            {formatDiscogsPrice(discogsPrice.high, discogsPrice.currency)}
-                          </span>
-                        )}
-                      </p>
-                      {discogsPriceUrl && (
-                        <a
-                          href={discogsPriceUrl}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="shrink-0 text-[11px] text-gray-400 hover:text-[#10b981] hover:underline underline-offset-2"
-                        >
-                          Discogs ↗
-                        </a>
-                      )}
-                      <button
-                        type="button"
-                        onClick={() =>
-                          setAlbum?.((prev) => ({
-                            ...prev,
-                            price: discogsPrice.value.toFixed(2),
-                          }))
-                        }
-                        className="shrink-0 px-3 py-1.5 bg-[#10b981]/20 border border-[#10b981] text-[#10b981] rounded-lg text-[11px] font-bold hover:bg-[#10b981] hover:text-gray-950 transition-all"
-                      >
-                        Utiliser
-                      </button>
-                    </>
-                  ) : album.discogsId ? (
-                    <button
-                      type="button"
-                      onClick={() => fetchDiscogsPrice(Number(album.discogsId))}
-                      className="text-[11px] font-bold text-[#10b981] hover:underline"
-                    >
-                      Estimer le prix Discogs
-                    </button>
-                  ) : null}
-                </div>
-              )}
             </div>
             <div id="barcode-scanner-reader" className="w-full bg-black rounded-xl" />
             {discogsResults.length > 0 && (
@@ -557,7 +545,13 @@ const Modale = ({
                         key={item.id}
                         type="button"
                         onClick={() => handleSelectDiscogsRelease(item.id)}
-                        title={item.title}
+                        title={[
+                          item.title,
+                          editionColorLabel(item.editionInfo?.color),
+                          item.editionInfo?.edition,
+                        ]
+                          .filter(Boolean)
+                          .join(" · ")}
                         className="group flex flex-col overflow-hidden rounded-xl border border-white/10 bg-[#0a0a0a] text-left hover:border-[#10b981] hover:bg-white/5 focus-visible:border-[#10b981] transition-all"
                       >
                         <img
@@ -589,6 +583,26 @@ const Modale = ({
                               .filter(Boolean)
                               .join(" · ") || item.format?.join(" · ")}
                           </p>
+                          {(item.editionInfo?.color || item.editionInfo?.edition) && (
+                            <p className="text-[10px] leading-snug line-clamp-2">
+                              {item.editionInfo?.color && (
+                                <span className="inline-flex items-center gap-1 font-bold text-gray-200">
+                                  <span
+                                    aria-hidden="true"
+                                    className="inline-block h-2 w-2 shrink-0 rounded-full border border-white/30"
+                                    style={{
+                                      backgroundColor: editionColorCss(item.editionInfo.color),
+                                    }}
+                                  />
+                                  {editionColorLabel(item.editionInfo.color)}
+                                </span>
+                              )}
+                              {item.editionInfo?.color && item.editionInfo?.edition ? " · " : ""}
+                              {item.editionInfo?.edition && (
+                                <span className="text-[#10b981]">{item.editionInfo.edition}</span>
+                              )}
+                            </p>
+                          )}
                         </div>
                       </button>
                     ))}

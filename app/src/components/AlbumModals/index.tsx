@@ -1,9 +1,9 @@
-import { useRef, useState, type SyntheticEvent } from "react";
+import { useEffect, useRef, useState, type ReactNode, type SyntheticEvent } from "react";
 import { IoCloseOutline, IoWarningOutline } from "react-icons/io5";
 import api from "../../lib/axios";
 import useToast from "../../hooks/useToast";
 import { useModalA11y } from "../../hooks/useModalA11y";
-import type { AlbumData } from "../../types/album";
+import type { AlbumData, AllMetadata, MetadataItem } from "../../types/album";
 
 interface EditFormState {
   title: string;
@@ -12,7 +12,47 @@ interface EditFormState {
   coverUrl: string;
   color: string;
   editionSize: string;
+  // Fiche technique : éditable comme à la création.
+  barCode: string;
+  trackCount: string;
+  diskNumber: string;
+  formatId: string;
+  variantId: string;
+  genreId: string;
+  styleId: string;
 }
+
+// Sélecteur générique (mêmes libellés que la modale de création).
+const SelectField = ({
+  id,
+  label,
+  value,
+  onChange,
+  children,
+  required,
+}: {
+  id: string;
+  label: string;
+  value: string;
+  onChange: (value: string) => void;
+  children: ReactNode;
+  required?: boolean;
+}) => (
+  <label className="space-y-1" htmlFor={id}>
+    <span className="ml-1 text-[10px] font-black uppercase tracking-widest text-gray-500">
+      {label}
+    </span>
+    <select
+      id={id}
+      value={value}
+      required={required}
+      onChange={(e) => onChange(e.target.value)}
+      className="w-full rounded-xl border border-white/10 bg-[#0a0a0a] p-3 text-white transition-all focus:border-[#10b981] focus:outline-none"
+    >
+      {children}
+    </select>
+  </label>
+);
 
 const fieldClass =
   "w-full rounded-xl border border-white/10 bg-[#0a0a0a] p-3 text-white transition-all focus:border-[#10b981] focus:outline-none";
@@ -28,6 +68,11 @@ export const AlbumEditModal = ({
   onClose: () => void;
   onSaved: () => void | Promise<void>;
 }) => {
+  const initialFormatId = album.format?.id || "";
+  const initialVariantId = album.vinylVariant?.id || "";
+  const initialGenreId = album.genres?.[0]?.id || "";
+  const initialStyleId = album.styles?.[0]?.id || "";
+
   const [form, setForm] = useState<EditFormState>({
     title: album.title || "",
     artist: album.artist || "",
@@ -35,14 +80,62 @@ export const AlbumEditModal = ({
     coverUrl: album.coverUrl || "",
     color: album.color || "",
     editionSize: album.editionSize != null ? String(album.editionSize) : "",
+    barCode: album.barCode || "",
+    trackCount: album.trackCount != null ? String(album.trackCount) : "",
+    diskNumber: album.diskNumber != null ? String(album.diskNumber) : "",
+    formatId: initialFormatId,
+    variantId: initialVariantId,
+    genreId: initialGenreId,
+    styleId: initialStyleId,
   });
+  // Listes déroulantes : les mêmes métadonnées que la modale de création.
+  const [meta, setMeta] = useState<AllMetadata | null>(null);
   const [isSaving, setIsSaving] = useState(false);
   const { onError, onSuccess } = useToast();
   const modalRef = useRef<HTMLDivElement>(null);
   useModalA11y(modalRef, onClose, true);
 
+  useEffect(() => {
+    let cancelled = false;
+    void api
+      .get<AllMetadata>("/metadatas")
+      .then((response) => {
+        if (!cancelled) setMeta(response.data);
+      })
+      .catch((error) => console.error("Erreur Métadonnées:", error));
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
   const handleChange = (key: keyof EditFormState, value: string) =>
-    setForm((prev) => ({ ...prev, [key]: value }));
+    setForm((prev) => {
+      if (key !== "genreId") return { ...prev, [key]: value };
+      // Un changement de genre invalide un style qui n'appartient pas au
+      // nouveau genre.
+      const current = meta?.styles?.find((s) => s.id === prev.styleId);
+      const keepStyle = Boolean(
+        current && (!current.genreId || current.genreId === value),
+      );
+      return { ...prev, genreId: value, styleId: keepStyle ? prev.styleId : "" };
+    });
+
+  const availableStyles = form.genreId
+    ? (meta?.styles ?? []).filter(
+        (style) =>
+          style.genreId === form.genreId || style.id === form.styleId,
+      )
+    : [];
+
+  const parseCount = (value: string, label: string): number | null | undefined => {
+    if (value.trim() === "") return null;
+    const parsed = Number(value);
+    if (!Number.isInteger(parsed) || parsed < 0) {
+      onError(`${label} doit être un entier positif.`);
+      return undefined;
+    }
+    return parsed;
+  };
 
   const submitEdit = async (e: SyntheticEvent<HTMLFormElement>) => {
     e.preventDefault();
@@ -57,16 +150,41 @@ export const AlbumEditModal = ({
       return;
     }
 
+    const trackCount = parseCount(form.trackCount, "Le nombre de pistes");
+    if (trackCount === undefined) return;
+    const diskNumber = parseCount(form.diskNumber, "Le nombre de disques");
+    if (diskNumber === undefined) return;
+
+    if (!form.formatId) {
+      onError("Le format est obligatoire.");
+      return;
+    }
+
     setIsSaving(true);
     try {
-      await api.put(`/albums/${album.id}`, {
+      const payload: Record<string, unknown> = {
         title: form.title.trim(),
         artist: form.artist.trim(),
         year: form.year ? Number(form.year) : null,
         coverUrl: form.coverUrl.trim() || null,
         color: form.color.trim() || null,
         editionSize,
-      });
+        barCode: form.barCode.trim() || null,
+        trackCount,
+        diskNumber,
+      };
+
+      // Relations : on n'envoie que ce qui a changé (l'API remplace alors
+      // la valeur ; absent = inchangé).
+      if (form.formatId !== initialFormatId) payload.formatId = form.formatId;
+      if (form.variantId !== initialVariantId)
+        payload.vinylVariantId = form.variantId || null;
+      if (form.genreId !== initialGenreId)
+        payload.genreId = form.genreId || null;
+      if (form.styleId !== initialStyleId)
+        payload.styleId = form.styleId || null;
+
+      await api.put(`/albums/${album.id}`, payload);
       onSuccess("Album mis à jour");
       onClose();
       await onSaved();
@@ -177,6 +295,84 @@ export const AlbumEditModal = ({
             className={fieldClass}
           />
         </label>
+
+        {/* Fiche technique : les mêmes champs qu'à la création. */}
+        <label className="block space-y-1">
+          <span className="ml-1 text-[10px] font-black uppercase tracking-widest text-gray-500">
+            Code barre
+          </span>
+          <input
+            type="text"
+            value={form.barCode}
+            onChange={(e) => handleChange("barCode", e.target.value)}
+            placeholder="Ex : 0191400012345"
+            className={fieldClass}
+          />
+        </label>
+
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+          <label className="space-y-1">
+            <span className="ml-1 text-[10px] font-black uppercase tracking-widest text-gray-500">
+              Pistes
+            </span>
+            <input
+              type="number"
+              min="0"
+              value={form.trackCount}
+              onChange={(e) => handleChange("trackCount", e.target.value)}
+              className={fieldClass}
+            />
+          </label>
+          <label className="space-y-1">
+            <span className="ml-1 text-[10px] font-black uppercase tracking-widest text-gray-500">
+              Disques
+            </span>
+            <input
+              type="number"
+              min="0"
+              value={form.diskNumber}
+              onChange={(e) => handleChange("diskNumber", e.target.value)}
+              className={fieldClass}
+            />
+          </label>
+        </div>
+
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+          <SelectField id="edit-format" label="Format" value={form.formatId} onChange={(v) => handleChange("formatId", v)} required>
+            <option value="">-- Format --</option>
+            {meta?.formats?.map((f: MetadataItem) => (
+              <option key={f.id} value={f.id}>
+                {f.name}
+              </option>
+            ))}
+          </SelectField>
+          <SelectField id="edit-variant" label="Variante" value={form.variantId} onChange={(v) => handleChange("variantId", v)}>
+            <option value="">-- Variante --</option>
+            {meta?.variants?.map((v: MetadataItem) => (
+              <option key={v.id} value={v.id}>
+                {v.nameFR || v.nameEN || v.name}
+              </option>
+            ))}
+          </SelectField>
+          <SelectField id="edit-genre" label="Genre" value={form.genreId} onChange={(v) => handleChange("genreId", v)}>
+            <option value="">-- Genre --</option>
+            {meta?.genres?.map((g: MetadataItem) => (
+              <option key={g.id} value={g.id}>
+                {g.nameFR || g.name}
+              </option>
+            ))}
+          </SelectField>
+          <SelectField id="edit-style" label="Style" value={form.styleId} onChange={(v) => handleChange("styleId", v)}>
+            <option value="">
+              {form.genreId ? "-- Style --" : "-- Genre d'abord --"}
+            </option>
+            {availableStyles.map((s: MetadataItem) => (
+              <option key={s.id} value={s.id}>
+                {s.nameFR || s.name}
+              </option>
+            ))}
+          </SelectField>
+        </div>
 
         <div className="flex gap-3 pt-2">
           <button
