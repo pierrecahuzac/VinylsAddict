@@ -1,5 +1,7 @@
 # Suivi des incohérences et dette technique - VinylsAddict
 
+> **Document historique archivé le 28/12/2026.** Suivi de dette des débuts du projet : 5 points résolus, 1 non applicable. Ne reflète plus l'état actuel — voir `README.md` et `CAHIER_DES_CHARGES.md`.
+
 Ce document sert à suivre les points d'amélioration, les incohérences structurelles et la dette technique identifiés dans le projet pour assurer un suivi évolutif.
 
 ## État des lieux

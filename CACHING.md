@@ -1,5 +1,7 @@
 # CACHING.md — Cache applicatif avec Redis
 
+> **Statut (28/12/2026) : proposition non implémentée.** Aucun Redis dans le code à ce jour ; document conservé comme piste d'optimisation.
+
 ## Objectif
 
 Documenter la solution proposée lors de l'analyse des performances du serveur : ajouter Redis entre l'application et la base de données pour mettre en cache les données fréquemment consultées (ex : page d'accueil).

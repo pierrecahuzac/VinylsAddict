@@ -199,11 +199,11 @@ npm run seed
 npx prisma studio
 ```
 
-Modèles principaux : `User`, `Album`, `UserAlbum`, `Wishlist`, `CollectionImage`, `Genre`, `Style`, `Condition`, `Format`, `VinylVariant`.
+Modèles principaux : `User`, `Album`, `UserAlbum`, `Wishlist`, `PasswordResetToken`, `CollectionImage`, `Genre`, `Style`, `Condition`, `Format`, `VinylVariant`.
 
 Contraintes notables :
 
-- `UserAlbum` : unique sur `(userId, albumId)`.
+- `UserAlbum` : **pas** de contrainte unique sur `(userId, albumId)` — les doublons sont autorisés par design (multi-copies possédées, migration `20261027000000_allow_duplicate_useralbums`).
 - `Wishlist` : unique sur `(userId, albumId)`.
 - `UserAlbum.signed` : booléen (vinyle dédicacé).
 
@@ -235,6 +235,7 @@ Préfixe : `/api`.
 | Utilisateurs | `POST /users/signup`, `POST /users/login`, `POST /users/logout`, `GET /users/checkToken`, `POST /users/changePassword`, `DELETE /users/me`, `GET /users/albums`, `GET /users/albums/:id` |
 | Admin utilisateurs | `GET /users`, `GET /users/:id`, `PUT /users/:id/role`, `PUT /users/:id/status` |
 | Métadonnées | `GET /metadatas` ; CRUD admin sur `/genres`, `/styles`, `/conditions`, `/formats`, `/variants` |
+| Discogs | `GET /discogs/search`, `GET /discogs/releases/:id`, `GET /discogs/editions`, `GET /discogs/image` ; `GET /discogs/price` et `GET /discogs/collection-value` (auth requise) |
 
 Authentification : cookie `va_token` (JWT httpOnly). Les routes admin nécessitent le rôle `ADMIN`.
 
@@ -242,21 +243,21 @@ Authentification : cookie `va_token` (JWT httpOnly). Les routes admin nécessite
 
 Production : VPS (Docker Compose + Caddy), images publiées sur GitHub Container Registry par la CD GitHub Actions.
 
-| Environnement | URL (provisoire) |
+| Environnement | URL |
 |---|---|
 | Landing | https://www.partagetacollection.eu |
 | App + API | https://app.partagetacollection.eu (API servie sous `/api`) |
 
-> ⚠️ Ces URLs sont provisoires et changeront avec le domaine définitif. À mettre à jour à ce moment-là : le `Caddyfile` du VPS (routage des domaines), `PUBLIC_APP_URL` (build landing), `site`/métas OG de `landing/src/layouts/Base.astro` et `landing/astro.config.mjs`. L'app front n'a aucune URL backend en dur : elle appelle `/api` en relatif.
+> Les domaines sont définis à plusieurs endroits : en cas de changement, mettre à jour le `Caddyfile` du VPS (routage des domaines), `PUBLIC_APP_URL` (build landing), `site`/métas OG de `landing/src/layouts/Base.astro` et `landing/astro.config.mjs`. L'app front n'a aucune URL backend en dur : elle appelle `/api` en relatif.
 
 - **CD** : `.github/workflows/cd.yml` se déclenche sur un tag `v*` (ou manuellement) et ne déploie que les commits présents sur `main` : build & push des images `api`, `app`, `landing` sur `ghcr.io`, puis déploiement SSH sur le VPS (`docker compose pull` + `up -d`, avec prune Docker préalable).
 - **API** (`api/`) : `npm start` résout les migrations éventuellement échouées puis exécute `prisma migrate deploy` avant `server.js`.
 - **Base** : PostgreSQL (conteneur `db`, volume persistant).
 - **Frontend** (`app/`) et **landing** (`landing/`) : images Docker servies par Caddy.
 
-### Vercel (alternative)
+### Vercel (alternative historique)
 
-`app/vercel.json` et `landing/vercel.json` fournissent les configurations de déploiement pour Vercel (respectivement fallback SPA pour React et build statique pour Astro), si un hébergement statique est préféré.
+La production tourne sur le VPS (voir ci-dessus). Les configurations `app/vercel.json` et `landing/vercel.json` subsistent comme alternative historique (fallback SPA pour React et build statique pour Astro) mais ne sont plus utilisées par la CD.
 
 Variables à définir en production : `POSTGRES_URL`, `DATABASE_URL`, `JWT_SECRET`, `FRONTEND_URL`, `NODE_ENV=production`, `SYSTEM_USER_EMAIL`, `SYSTEM_USERNAME`, `VITE_BACKEND_URL_DEV`.
 
@@ -264,10 +265,13 @@ Variables à définir en production : `POSTGRES_URL`, `DATABASE_URL`, `JWT_SECRE
 
 - `CONTEXT.md` : contexte projet et modèles.
 - `CAHIER_DES_CHARGES.md` : cahier des charges fonctionnel.
-- `PERFORMANCE.md` : optimisation des performances serveur (diffusion des photos des vinyles via nginx).
-- `CACHING.md` : cache applicatif avec Redis (données fréquemment consultées, ex : page d'accueil).
-- `CADDY.md` : Caddy comme reverse proxy / serveur de fichiers statiques.
-- `OPTIMISATIONS.md` : optimisations performance complémentaires (cache HTTP/CDN, compression, images).
+- `PERFORMANCE.md` : proposition nginx pour les photos — **non implémentée** (la prod utilise Caddy, voir `CADDY.md`).
+- `CACHING.md` : proposition de cache Redis — **non implémentée** à ce jour.
+- `CADDY.md` : Caddy comme reverse proxy / serveur de fichiers statiques (choix retenu en prod).
+- `OPTIMISATIONS.md` : propositions performance complémentaires (cache HTTP/CDN, compression, resize images) — **non implémentées** à ce jour.
 - `EMAIL_SETUP.md` : configuration SMTP/DKIM/DMARC pour la réinitialisation de mot de passe.
+- `DOCKER_LOGS.md` : rotation des logs Docker sur le VPS (runbook suite à un incident disque).
+- `deploy/backup/README.md` : procédure de backup quotidien (base + photos, copie Drive via rclone).
+- `docs/archive/` : documents historiques (`INCOHERENCES.md`, `REVUE_CODE.md`, `UPDATE.md`) — état du projet à leur date, à ne pas prendre pour actuel.
 
-Les notes personnelles (`TODO.md`, `INCOHERENCES.md`, `REVUE_CODE.md`, `UPDATE.md`) sont volontairement ignorées par Git.
+Les notes personnelles (`TODO.md`, et les originaux de `REVUE_CODE.md` / `UPDATE.md` dans `docs/archive/`) sont volontairement ignorées par Git.
