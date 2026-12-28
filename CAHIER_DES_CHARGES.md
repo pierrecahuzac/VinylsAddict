@@ -1,7 +1,7 @@
 # Cahier des Charges — Vinyls Addict
 
-**Version:** 1.0 — 27/08/2026  
-**Statut:** MVP fonctionnel (6.2/10 — cf. `REVUE_CODE.md:6`)  
+**Version:** 1.1 — 28/12/2026 (ajouts : CI/CD en place, migrations `discogs_id` + `market_price`, prix mémorisé en base)  
+**Statut:** MVP fonctionnel (6.2/10 à la revue du 26/08/2026 — cf. `docs/archive/REVUE_CODE.md:6`)  
 **Auteur:** Analyse statique du codebase actuel (`dev` @ `712a3f1`)  
 **Stack cible:** Node 22 / Express 5 / Prisma 6.4.1 / PostgreSQL 17 + React 19 / Vite 8 / TS 5.9 / Tailwind 4 / PWA
 
@@ -156,9 +156,9 @@ Format : id, name @unique, speed?, description?
 VinylVariant : id, nameEN @unique, nameFR?
 ```
 
-Contraintes manquantes (dette) : `UserAlbum @@unique([userId,albumId])`, index `Album.userId`, `UserAlbum.userId` (`REVUE_CODE.md:66`).
+Contraintes manquantes (dette) : index `Album.userId`, `UserAlbum.userId` (`docs/archive/REVUE_CODE.md:66`). L'absence de `UserAlbum @@unique([userId,albumId])` est **volontaire** : doublons autorisés (multi-copies, cf. §5).
 
-**Migrations récentes (toutes additives)** : `20261121170000_add_useralbum_gifted`, `20261121175000_add_edition_size`, `20261121183000_add_password_reset_tokens`. La base de production contient des données réelles : aucune migration ne doit faire de `DROP`/`TRUNCATE`/`db push --force-reset`.
+**Migrations récentes (toutes additives)** : `20261121170000_add_useralbum_gifted`, `20261121175000_add_edition_size`, `20261121183000_add_password_reset_tokens`, `20261223150000_add_album_discogs_id`, `20261227120000_add_market_price` (prix de marché mémorisé sur `Album` et `UserAlbum` : `marketPrice`/`marketPriceAt`/`marketPriceLabel`, valeur de « Mes Stats » calculée 100 % en local). La base de production contient des données réelles : aucune migration ne doit faire de `DROP`/`TRUNCATE`/`db push --force-reset`.
 
 ---
 
@@ -172,19 +172,19 @@ Contraintes manquantes (dette) : `UserAlbum @@unique([userId,albumId])`, index `
 ```
 
 ### 7.2 Backend (`api/`)
-- **Runtime :** `api/server.js:1-58` (JS actif) + `api/server.ts:1-35` doublon TS (dette `REVUE_CODE.md:38`). `trust proxy 1`, `helmet`, `cookieParser`, `express.json()`, `express.static('/uploads')`, CORS `credentials:true` (`AUTHORIZED_IPS` split en dev, `FRONTEND_URL` en prod `server.js:22-29`), errorHandler multer/sharp (`server.js:33-55`).
+- **Runtime :** `api/server.js:1-58` (JS actif) + `api/server.ts:1-35` doublon TS (dette `docs/archive/REVUE_CODE.md:38`). `trust proxy 1`, `helmet`, `cookieParser`, `express.json()`, `express.static('/uploads')`, CORS `credentials:true` (`AUTHORIZED_IPS` split en dev, `FRONTEND_URL` en prod `server.js:22-29`), errorHandler multer/sharp (`server.js:33-55`).
 - **DB :** `api/database/prismaClient.js:3` singleton (dupliqué dans `metadata.controller.js:1` — dette).
 - **Routers :** `api/routers/index.js:1-51` monte `/api/genres|albums|collections|users|metadatas|wishlists`, rateLimiter commenté (`index.js:14-38`).
 - **Middleware :** `auth.middleware.js:5-25` (jwt verify → `req.userId`), `upload.middleware.js:3-19` (memoryStorage, `limits 5MB`, `ALLOWED_MIMES jpeg|png|webp|jpg` fileFilter) — livré 27/08 (`TODO.md:21-23`).
-- **Services :** `api/services/album.services.js:1-93` duplique controller, non branché (`REVUE_CODE.md:39`).
+- **Services :** `api/services/album.services.js:1-93` duplique controller, non branché (`docs/archive/REVUE_CODE.md:39`).
 - **Dépendances clés :** `express@5.2.1`, `helmet@8.1.0`, `cors@2.8.6`, `express-rate-limit@8.5.2`, `jsonwebtoken@9.0.3`, `bcryptjs@3.0.3`, `multer@2.2.0`, `sharp@0.35.4`, `axios@1.14.0`, `prisma@6.4.1` (`api/package.json:22-34`), scripts `npm run nodemon`, `prisma generate|migrate deploy|db seed` (`api/package.json:6-16`).
 
 ### 7.3 Frontend (`app/`)
 - **Build :** Vite 8 + `@vitejs/plugin-react`, Tailwind 4.2.4 (`@tailwindcss/vite`), `vite-plugin-pwa` autoUpdate (`app/vite.config.ts:10-44`), `tsc -b && vite build` (`app/package.json:6-16`), TS 5.9 strict.
 - **Routing :** `BrowserRouter` + `UserProvider` (`app/src/main.tsx:1-20`), routes `App.tsx:19-42` (Layout → Catalog `/`, Collection `/collection`, Wishlist `/wishlist`, Album `/album/:id`, Artist `/artist/:name`, Versions `/versions/:title`, Details `/collection/album/:albumId`, Stats `/my-stats`, Profile `/profile`, Dashboard `/dashboard` ADMIN, Login/Signup).
-- **State :** `contexts/userContext.tsx:1-262` god-context (auth + form fields + navigation + toast + zod signupSchema) — dette (`REVUE_CODE.md:57`). `hooks/useCollection.ts:1-78` + `hooks/useToast.ts:1-35`, `functions/collectionFunctions.ts:1-13` stub.
+- **State :** `contexts/userContext.tsx:1-262` god-context (auth + form fields + navigation + toast + zod signupSchema) — dette (`docs/archive/REVUE_CODE.md:57`). `hooks/useCollection.ts:1-78` + `hooks/useToast.ts:1-35`, `functions/collectionFunctions.ts:1-13` stub.
 - **UI :** `styles/index.css:1-30` (`@import tailwindcss`, `--color-primary #f1c40f`, Montserrat, dark `bg-gray-950` scrollbar 6px), `components/Album|Header|Layout|Modale|NavBar|SearchBar`, `react-icons@5.6.0`, `react-toastify@11.0.5` bottom-right, `react-router@7.13.2`, `zod@4.4.2`.
-- **PWA :** manifest `Vinyls Addict` / `VA`, icons 64/192/512 maskable, `registerSW immediate` (`main.tsx:10`), pas de `runtimeCaching` API (dette `REVUE_CODE.md:61`).
+- **PWA :** manifest `Vinyls Addict` / `VA`, icons 64/192/512 maskable, `registerSW immediate` (`main.tsx:10`), pas de `runtimeCaching` API (dette `docs/archive/REVUE_CODE.md:61`).
 
 ### 7.4 Schémas des flux
 **Auth :** `Login.tsx` → `userContext.login POST /users/login` → `Set-Cookie va_token httpOnly` → `checkToken GET /users/checkToken` → `Header` avatar + `NavBar` switch.  
@@ -256,7 +256,7 @@ BaseURL : `VITE_BACKEND_URL_DEV` (`http://localhost:33000/api`) en dev, `FRONTEN
 | `/forgot-password` | `ForgotPassword` | public | `POST /users/forgot-password` |
 | `/reset-password?token=` | `ResetPassword` | public | `POST /users/reset-password` |
 
-* Pas de `ProtectedRoute` (`REVUE_CODE.md:60`) — pages privées fetch 401 + flash si non loggé.
+* Pas de `ProtectedRoute` (`docs/archive/REVUE_CODE.md:60`) — pages privées fetch 401 + flash si non loggé.
 * En attente sur la branche `docs/cgu` (non fusionnée) : page `/cgu` lisant `app/src/content/CGU.md`, liée depuis le Header et les pages Login/Signup.
 
 ### 9.2 Composants (`app/src/components/`)
@@ -287,7 +287,7 @@ Dette : axios non centralisé (pas d'instance `withCredentials`/interceptor 401)
 | Perf | Lister `GET /albums` paginé `?take=20&skip=` | ✅ Impl. (tri `?sort&order` + `X-Total-Count`) |
 | PWA | Manifest `VA` standalone, icons 64/192/512 maskable, autoUpdate | ✅ `vite.config.ts:13-43`, `main.tsx:registerSW` ; ❌ pas de `runtimeCaching` API |
 | Style | Tailwind 4 unifié, plus de Sass | ✅ Migré (`0693308`) — `styles/index.css:2-8` |
-| Typage | TS strict front, JS ESM back | ⚠️ Hybride `server.js` vs `server.ts` (`REVUE_CODE.md:38`) |
+| Typage | TS strict front, JS ESM back | ⚠️ Hybride `server.js` vs `server.ts` (`docs/archive/REVUE_CODE.md:38`) |
 | Tests | Vitest 4.1, 1 test mock `user.controller.test.js:1-66`, 0 intégration | ❌ Pas de CI, pas de `db_test:55433` branché |
 | Accessibilité | Dark theme `gray-950/900/800` + `#f1c40f` primaire, Montserrat | Partiel |
 | Upload | WebP 85% + EXIF strip + 5MB + MIME + uuid filename | ✅ Livré 27/08 (`TODO.md:21-23`, `collection.controller.js:98-108`, `upload.middleware.js:3-12`) |
@@ -301,7 +301,7 @@ Dette : axios non centralisé (pas d'instance `withCredentials`/interceptor 401)
 - **RBAC :** checks `role===ADMIN` copiés 5× (`user.controller.js:331-426`) — à factoriser `requireAdmin`.
 - **Upload :** `fileFilter` MIME, `limits.fileSize 5MB`, `memoryStorage` + sharp `rotate` (EXIF auto) + `webp` (strip GPS), filename `uuid.webp`, `.gitignore api/uploads/*`, `onDelete:Cascade` `CollectionImage` (`schema.prisma:138`).
 - **RGPD suppression :** `DELETE /users/me` anonymise : `Album.userId → system@va.eu` (`canConnect=false`, pwd random `seed.ts:62`), `UserAlbum/Wishlist` purgés via Cascade, FS clean. **Ne jamais log `system@va.eu` + `Password123!`** — `DEV_USER_PASSWORD` est pour `dev@va.eu` local uniquement (`api/.env:DEV_USER_PASSWORD`).
-- **Risques ouverts :** rate-limit commenté (`routers/index.js:14`), CORS fragile dev (`AUTHORIZED_IPS` vide bloque), `PUT/DELETE /albums` sans auth, `UserAlbum` doublon possible, `console.log` dispersés (P1 `REVUE_CODE.md:47-52`).
+- **Risques ouverts :** rate-limit commenté (`routers/index.js:14`), CORS fragile dev (`AUTHORIZED_IPS` vide bloque), `PUT/DELETE /albums` sans auth, `UserAlbum` doublon possible, `console.log` dispersés (P1 `docs/archive/REVUE_CODE.md:47-52`).
 
 ---
 
@@ -320,7 +320,7 @@ Dette : axios non centralisé (pas d'instance `withCredentials`/interceptor 401)
 - `NODE_ENV=development|production`, `VITE_BACKEND_URL_DEV` côté app, `PUBLIC_APP_URL` landing
 - Secrets : `.env` gitignoré (`api/.env` contient `DEV_USER_PASSWORD=Password123!` local — jamais commit, vérifié `git log -p` vide)
 
-**CI/CD :** absent — recommandé `eslint --max-warnings 0 + tsc --noEmit + vitest run` sur PR, `husky` pré-commit (`REVUE_CODE.md:108`).
+**CI/CD :** en place (GitHub Actions) — CI sur `dev`/`main`/PR (tests backend Vitest + lint/build frontend avec vérification TypeScript) ; CD sur tag `v*` : build & push des images `api`/`app`/`landing` sur ghcr.io puis déploiement SSH sur le VPS (Docker Compose + Caddy, prune Docker préalable). Reste à faire éventuellement : `husky` pré-commit (`docs/archive/REVUE_CODE.md:108`).
 
 ---
 
@@ -351,7 +351,7 @@ Catalog FAB+ → `Modale` (fetch `GET /metadatas`) → remplir title/artist/cove
 
 ## 14. Roadmap & Dette technique
 
-Aligné `UPDATE.md:31-35` (3 phases) + `REVUE_CODE.md:90-112` + `TODO.md:26-38`.
+Aligné `docs/archive/UPDATE.md:31-35` (3 phases) + `docs/archive/REVUE_CODE.md:90-112` + `TODO.md:26-38`.
 
 ### P0 — Bloquant prod (1 semaine) ✅ partiel
 - [x] Upload sécurisé (fileFilter + limits + sharp WebP + gitignore) — livré 27/08
@@ -360,13 +360,13 @@ Aligné `UPDATE.md:31-35` (3 phases) + `REVUE_CODE.md:90-112` + `TODO.md:26-38`.
 - [x] `asyncHandler` + `errorHandler` middleware, réactiver `rateLimit` (`routers/index.js:14`) → `errorHandler` ✅ (`api/middleware/error.middleware.js`), `rateLimit` ✅ actif (`globalLimiter` dans `server.js`/`server.ts`) ; `asyncHandler` ⬜ (les contrôleurs utilisent des try/catch)
 - [x] Fix `MyAlbumDetails DELETE /users/albums` → `DELETE /collections/:id` → déjà résolu : le frontend appelle `DELETE /collections/${userAlbum.id}` (`MyAlbumDetails/index.tsx:369-372`) ; l'API expose `DELETE /collections/:userAlbumId` avec check owner ✅
 
-### P1 — Cœur (2-4 sem) — Phase 1 & 2 `UPDATE.md:32-33`
+### P1 — Cœur (2-4 sem) — Phase 1 & 2 `docs/archive/UPDATE.md:32-33`
 - [ ] Migrer BE TS strict, zod schemas `albumCreateSchema/signupSchema` partagés, `AlbumServices` source vérité
 - [ ] Middleware `requireAuth` + `requireAdmin` (factoriser `user.controller.js:331-426`)
 - [ ] Front : `axiosInstance` central (`withCredentials`, `VITE_API_URL`), `ProtectedRoute` (`App.tsx:21`), `TanStack Query`, `react-hook-form+zodResolver` pour `Modale`
 - [ ] Shared types `packages/shared` → unifier `AlbumData` `app/src/types/album.ts:60-78`
 
-### P2 — Qualité & Features (1 mois) — Phase 3 `UPDATE.md:34`
+### P2 — Qualité & Features (1 mois) — Phase 3 `docs/archive/UPDATE.md:34`
 - [ ] Tests intégration `vitest+supertest` sur `db_test:55433` (`POST /albums`, collection, wishlist, deleteAccount), CI + husky
 - [ ] Features backlog : update/delete collection, CRUD metadata admin, form création vinyle front, `Dashboard MyStats`
 - [ ] PWA `runtimeCaching` `/api/albums` + `/api/metadatas` (`vite.config.ts`)
@@ -441,7 +441,8 @@ Aligné `UPDATE.md:31-35` (3 phases) + `REVUE_CODE.md:90-112` + `TODO.md:26-38`.
 │   └── public/logo.svg
 ├── landing/.astro/ (scaffold)
 ├── docker-compose.yml + .env(.example) + .env.test
-└── CONTEXT.md | TODO.md | UPDATE.md | REVUE_CODE.md | INCOHERENCES.md
+├── CONTEXT.md | TODO.md (notes locales, gitignorées)
+└── docs/archive/{INCOHERENCES,REVUE_CODE,UPDATE}.md (historique, cf. §17.2)
 ```
 
 ### 17.2 Références codebase (extraits vérifiés)
@@ -449,7 +450,7 @@ Aligné `UPDATE.md:31-35` (3 phases) + `REVUE_CODE.md:90-112` + `TODO.md:26-38`.
 - `api/server.js:22-29` CORS, `api/routers/index.js:14-38` rateLimit commenté, `api/middleware/upload.middleware.js:3-12` multer+sharp, `api/middleware/auth.middleware.js:5-25` jwt
 - `api/controllers/album.controller.js:33-50` getAll, `api/controllers/collection.controller.js:98-108` sharp WebP, `api/controllers/user.controller.js:84-89` cookie, `api/controllers/user.controller.js:430-520` deleteAccount
 - `app/src/App.tsx:19-42` routes, `app/vite.config.ts:10-44` PWA, `app/src/contexts/userContext.tsx:30-56` zod, `app/src/pages/MasterAlbum/index.tsx:1-308` actions, `app/src/pages/MyAlbumDetails/index.tsx:22-24` getImageUrl
-- `docker-compose.yml:38-44` healthcheck, `TODO.md:21-23` livré 27/08, `REVUE_CODE.md:6` verdict 6.2/10
+- `docker-compose.yml:38-44` healthcheck, `TODO.md:21-23` livré 27/08, `docs/archive/REVUE_CODE.md:6` verdict 6.2/10
 
 ### 17.3 Glossaire
 - **MasterAlbum** : `Album` catalogue mutualisé (`GET /albums/:id`) — garde title/artist même après anonymisation.
@@ -458,4 +459,4 @@ Aligné `UPDATE.md:31-35` (3 phases) + `REVUE_CODE.md:90-112` + `TODO.md:26-38`.
 
 ---
 
-> **Note lead dev** (`REVUE_CODE.md:114-117`) : freeze features, ship P0 en PR `fix/p0-prod-hardening` <300 lignes, puis `refactor/ts-service-layer` pour extraire `user.controller.js:461` lignes vers services. Exécuter `UPDATE.md` dans l'ordre P0→P1→P2.
+> **Note lead dev** (`docs/archive/REVUE_CODE.md:114-117`) : freeze features, ship P0 en PR `fix/p0-prod-hardening` <300 lignes, puis `refactor/ts-service-layer` pour extraire `user.controller.js:461` lignes vers services. Exécuter `docs/archive/UPDATE.md` dans l'ordre P0→P1→P2.

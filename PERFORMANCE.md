@@ -1,5 +1,7 @@
 # PERFORMANCE.md — Diffusion des photos des vinyles (nginx)
 
+> **Statut (28/12/2026) : proposition non implémentée.** La production sert les photos via **Caddy** (voir `CADDY.md`) ; cette analyse nginx reste en historique/benchmark.
+
 ## Objectif
 
 Documenter la solution proposée pour améliorer les performances du serveur lors de la diffusion des photos de vinyles, et évaluer sa faisabilité.
