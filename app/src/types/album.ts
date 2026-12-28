@@ -76,6 +76,7 @@ export interface AlbumData {
   /** Le visiteur est créateur ou admin : droits d'édition/suppression. */
   isOwner?: boolean;
   format?: {
+    id: string;
     speed?: string;
     name: string;
   };
