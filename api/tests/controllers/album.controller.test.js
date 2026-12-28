@@ -92,6 +92,22 @@ describe('AlbumController', () => {
     expect(res.status).toHaveBeenCalledWith(400);
   });
 
+  it('create : releaseMonth hors plage refusé (400)', async () => {
+    req.userId = 'u1';
+    req.body = { title: 'T', artist: 'A', formatId: 'f1', year: 1995, releaseMonth: 13 };
+    await AlbumController.create(req, res);
+    expect(res.status).toHaveBeenCalledWith(400);
+    expect(res.json).toHaveBeenCalledWith(expect.objectContaining({ message: 'releaseMonth doit être un entier entre 1 et 12.' }));
+  });
+
+  it('create : jour sans mois refusé (400)', async () => {
+    req.userId = 'u1';
+    req.body = { title: 'T', artist: 'A', formatId: 'f1', year: 1995, releaseDay: 13 };
+    await AlbumController.create(req, res);
+    expect(res.status).toHaveBeenCalledWith(400);
+    expect(res.json).toHaveBeenCalledWith(expect.objectContaining({ message: 'Le jour de sortie nécessite un mois.' }));
+  });
+
   // ── getOneAlbum : isOwner (créateur ou admin) ──
 
   it('getOneAlbum : créateur → isOwner true, uuid jamais exposé', async () => {
@@ -266,6 +282,75 @@ describe('AlbumController', () => {
 
     expect(res.status).toHaveBeenCalledWith(400);
     expect(res.json).toHaveBeenCalledWith(expect.objectContaining({ message: 'diskNumber doit être un entier positif.' }));
+    expect(prisma.album.update).not.toHaveBeenCalled();
+  });
+
+  it('update : date précise (année + mois + jour) transmise à Prisma', async () => {
+    setupUpdate();
+    req.body = { year: 1995, releaseMonth: 6, releaseDay: 13 };
+
+    await AlbumController.update(req, res);
+
+    expect(res.status).toHaveBeenCalledWith(200);
+    const data = prisma.album.update.mock.calls[0][0].data;
+    expect(data.releaseDate).toBe(1995);
+    expect(data.releaseMonth).toBe(6);
+    expect(data.releaseDay).toBe(13);
+  });
+
+  it('update : mois/jour absents = inchangés (aucune clé date précise)', async () => {
+    setupUpdate({ id: 'a1', userId: 'u1', releaseDate: 1995, releaseMonth: 6, releaseDay: 13 });
+    req.body = { title: 'T4' };
+
+    await AlbumController.update(req, res);
+
+    expect(res.status).toHaveBeenCalledWith(200);
+    const data = prisma.album.update.mock.calls[0][0].data;
+    expect(data.releaseMonth).toBeUndefined();
+    expect(data.releaseDay).toBeUndefined();
+  });
+
+  it('update : effacer l’année emporte mois et jour', async () => {
+    setupUpdate({ id: 'a1', userId: 'u1', releaseDate: 1995, releaseMonth: 6, releaseDay: 13 });
+    req.body = { year: null };
+
+    await AlbumController.update(req, res);
+
+    expect(res.status).toHaveBeenCalledWith(200);
+    const data = prisma.album.update.mock.calls[0][0].data;
+    expect(data.releaseDate).toBeNull();
+    expect(data.releaseMonth).toBeNull();
+    expect(data.releaseDay).toBeNull();
+  });
+
+  it('update : jour sans mois refusé (400)', async () => {
+    setupUpdate();
+    req.body = { year: 1995, releaseDay: 13 };
+
+    await AlbumController.update(req, res);
+
+    expect(res.status).toHaveBeenCalledWith(400);
+    expect(prisma.album.update).not.toHaveBeenCalled();
+  });
+
+  it('update : mois sans année refusé (400)', async () => {
+    setupUpdate();
+    req.body = { releaseMonth: 6 };
+
+    await AlbumController.update(req, res);
+
+    expect(res.status).toHaveBeenCalledWith(400);
+    expect(prisma.album.update).not.toHaveBeenCalled();
+  });
+
+  it('update : 31 février refusé (400)', async () => {
+    setupUpdate();
+    req.body = { year: 1995, releaseMonth: 2, releaseDay: 31 };
+
+    await AlbumController.update(req, res);
+
+    expect(res.status).toHaveBeenCalledWith(400);
+    expect(res.json).toHaveBeenCalledWith(expect.objectContaining({ message: 'Jour invalide pour ce mois.' }));
     expect(prisma.album.update).not.toHaveBeenCalled();
   });
 

@@ -26,6 +26,8 @@ export interface DiscogsRelease {
   id?: number;
   title?: string;
   year?: number | string;
+  /** Date de sortie Discogs : "1995-06-13", "1995-06", "1995" ou "". */
+  released?: string;
   notes?: string;
   genres?: string[];
   styles?: string[];
@@ -43,6 +45,10 @@ export interface DiscogsEditionInfo {
   color?: string;
   label?: string;
   catno?: string;
+  year?: number | string;
+  released?: string;
+  releaseMonth?: number | null;
+  releaseDay?: number | null;
 }
 
 export interface DiscogsSearchResult {

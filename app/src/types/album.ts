@@ -3,6 +3,9 @@ export interface AlbumFormState {
   artist: string;
   coverUrl: string;
   year: string | number;
+  /** Mois (1-12) et jour (1-31) de sortie, optionnels — précision de l'année. */
+  releaseMonth?: string | number;
+  releaseDay?: string | number;
   price: string | number;
   gifted?: boolean;
   formatId: string;
@@ -67,6 +70,9 @@ export interface AlbumData {
   artist: string;
   coverUrl?: string;
   releaseDate?: string | number;
+  /** Mois (1-12) et jour (1-31) de sortie, quand ils sont connus. */
+  releaseMonth?: number | null;
+  releaseDay?: number | null;
   color?: string;
   trackCount?: number;
   diskNumber?: number;

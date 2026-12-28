@@ -27,6 +27,7 @@ import { useCollection } from "../../hooks/useCollection.ts";
 import { useModalA11y } from "../../hooks/useModalA11y";
 import BackButton from "../../components/BackButton/index.tsx";
 import { discogsReleaseUrl } from "../../lib/discogs";
+import { formatReleaseDate } from "../../lib/releaseDate";
 
 import type { FullAlbumState } from "../../types/album";
 
@@ -841,7 +842,9 @@ const MyAlbumDetails = () => {
               <div className="flex items-center gap-3 text-sm">
                 <IoCalendarOutline className="text-[#10b981] shrink-0" size={18} aria-hidden />
                 <span className="text-gray-400 mr-2 shrink-0">Sortie :</span>
-                <span className="text-gray-100 font-medium truncate">{album?.releaseDate || "—"}</span>
+                <span className="text-gray-100 font-medium truncate">
+                  {(album && formatReleaseDate(album)) || "—"}
+                </span>
               </div>
               <div className="flex items-center gap-3 text-sm">
                 <IoDiscOutline className="text-[#10b981] shrink-0" size={18} aria-hidden />

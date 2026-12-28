@@ -8,6 +8,11 @@ import type {
   DiscogsSearchResult,
 } from "../../types/discogs";
 import api from "../../lib/axios";
+import {
+  RELEASE_MONTHS_FR,
+  formatReleaseDate,
+  parseDiscogsReleased,
+} from "../../lib/releaseDate";
 import { useBarcodeScanner } from "../../hooks/useBarcodeScanner";
 import { useModalA11y } from "../../hooks/useModalA11y";
 
@@ -358,6 +363,8 @@ const Modale = ({
         : "";
       const title = release.title || "";
       const year = release.year ? String(release.year) : "";
+      // Précision Discogs (`released`) : mois/jour quand ils sont connus.
+      const { releaseMonth, releaseDay } = parseDiscogsReleased(release.released);
       const coverUrl = release.images?.[0]?.uri || release.thumb || "";
       const trackCount = release.tracklist?.filter(
         (track) => track.type_ !== "heading",
@@ -396,6 +403,8 @@ const Modale = ({
           title,
           artist: artistName,
           year,
+          releaseMonth,
+          releaseDay,
           coverUrl,
           barCode: barcode || prev.barCode,
           discogsId: releaseId,
@@ -572,8 +581,16 @@ const Modale = ({
                             {item.title}
                           </p>
                           <p className="text-[10px] font-bold text-[#10b981]">
-                            {[item.year, item.country].filter(Boolean).join(" • ") ||
-                              "Année inconnue"}
+                            {[
+                              (item.editionInfo
+                                ? formatReleaseDate({
+                                    releaseDate: item.editionInfo.year,
+                                    releaseMonth: item.editionInfo.releaseMonth,
+                                    releaseDay: item.editionInfo.releaseDay,
+                                  })
+                                : "") || item.year,
+                              item.country,
+                            ].filter(Boolean).join(" • ") || "Année inconnue"}
                           </p>
                           <p className="text-[10px] text-gray-500 truncate">
                             {[
@@ -676,6 +693,35 @@ const Modale = ({
                 placeholder="1973"
                 name="year"
                 value={album.year}
+                onChange={changeDataAlbum}
+                className="w-full bg-[#0a0a0a] border border-white/10 rounded-xl p-3 text-white focus:outline-none focus:border-[#10b981] transition-all"
+              />
+            </div>
+            <div className="space-y-1">
+              <label htmlFor="album-release-month" className="text-[10px] font-black uppercase tracking-widest text-gray-500 ml-1">Mois</label>
+              <select
+                id="album-release-month"
+                name="releaseMonth"
+                value={album.releaseMonth ?? ""}
+                onChange={changeDataAlbum}
+                className="w-full bg-[#0a0a0a] border border-white/10 rounded-xl p-3 text-white focus:outline-none focus:border-[#10b981] transition-all"
+              >
+                <option value="">—</option>
+                {RELEASE_MONTHS_FR.map((monthName, index) => (
+                  <option key={monthName} value={index + 1}>{monthName}</option>
+                ))}
+              </select>
+            </div>
+            <div className="space-y-1">
+              <label htmlFor="album-release-day" className="text-[10px] font-black uppercase tracking-widest text-gray-500 ml-1">Jour</label>
+              <input
+                id="album-release-day"
+                type="number"
+                min="1"
+                max="31"
+                placeholder="15"
+                name="releaseDay"
+                value={album.releaseDay ?? ""}
                 onChange={changeDataAlbum}
                 className="w-full bg-[#0a0a0a] border border-white/10 rounded-xl p-3 text-white focus:outline-none focus:border-[#10b981] transition-all"
               />
