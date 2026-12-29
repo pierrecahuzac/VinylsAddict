@@ -128,6 +128,17 @@ export const DiscogsController = {
           return res.status(404).json({ message: "Album introuvable." });
         }
         discogsReleaseId = album.discogsId;
+        // Fiche catalogue (albumId = id de l'Album) alors que l'utilisateur
+        // possède l'album : retrouver SON exemplaire pour y stocker aussi
+        // le prix (sinon seul l'Album partagé est mis à jour et la valeur
+        // de SA collection ne voit jamais le prix). Scopé sur req.userId.
+        if (!userAlbum && req.userId) {
+          userAlbum =
+            (await prisma.userAlbum.findFirst({
+              where: { userId: req.userId, albumId: album.id },
+              include: { condition: true },
+            }).catch(() => null)) || null;
+        }
         // Album pas encore sorti (année future) : aucun marché Discogs —
         // on ne résout rien pour éviter un faux match sur un homonyme.
         const unreleased = Number(album.releaseDate) > new Date().getFullYear();
