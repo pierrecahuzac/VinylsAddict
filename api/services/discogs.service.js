@@ -11,16 +11,39 @@ const TOKEN = process.env.DISCOGS_TOKEN;
 // fassent pas déborder la fenêtre. Sans ça, « valeur de la collection »
 // (82 requêtes d'affilée) déclenche un 429.
 const MIN_API_INTERVAL_MS = 2000;
-let nextApiSlotAt = 0;
 
-const waitForApiSlot = async () => {
+// File prioritaire : les appels « utilisateur » (recherche, fiche, prix)
+// passent devant l'enrichissement d'arrière-plan (éditions des résultats
+// de recherche). Sans ça, l'enrichissement réservait ses créneaux devant
+// une nouvelle recherche, qui attendait jusqu'à ~25 s.
+const apiSlotQueue = [];
+let apiSlotSeq = 0;
+let nextApiSlotAt = 0;
+let apiSlotPumpScheduled = false;
+
+const pumpApiSlotQueue = () => {
+  apiSlotPumpScheduled = false;
+  if (!apiSlotQueue.length) return;
+  // Priorité d'abord (high = 2, low = 1), puis ancienneté.
+  apiSlotQueue.sort(
+    (a, b) => b.priority - a.priority || a.seq - b.seq,
+  );
+  const next = apiSlotQueue.shift();
   const now = Date.now();
   const slotAt = Math.max(now, nextApiSlotAt);
   nextApiSlotAt = slotAt + MIN_API_INTERVAL_MS;
-  if (slotAt > now) {
-    await new Promise((resolve) => setTimeout(resolve, slotAt - now));
-  }
+  setTimeout(() => {
+    next.resolve();
+    pumpApiSlotQueue();
+  }, Math.max(0, slotAt - now));
+  apiSlotPumpScheduled = true;
 };
+
+const waitForApiSlot = (priority = 2) =>
+  new Promise((resolve) => {
+    apiSlotQueue.push({ resolve, priority, seq: apiSlotSeq++ });
+    if (!apiSlotPumpScheduled) pumpApiSlotQueue();
+  });
 
 const discogsClient = axios.create({
   baseURL: DISCOGS_BASE_URL,
@@ -33,7 +56,9 @@ const discogsClient = axios.create({
 // Chaque requête sortante passe par le créneau (les réponses en cache,
 // elles, ne passent pas par axios et restent instantanées).
 discogsClient.interceptors.request.use(async (config) => {
-  await waitForApiSlot();
+  const priority = config.__discogsPriority ?? 2;
+  delete config.__discogsPriority;
+  await waitForApiSlot(priority);
   return config;
 });
 
@@ -321,7 +346,9 @@ export const DiscogsService = {
     }
   },
 
-  getRelease: async (id) => {
+  // `priority` : 2 = appel utilisateur (fiche, prix), 1 = arrière-plan
+  // (enrichissement des résultats de recherche via getEditions).
+  getRelease: async (id, { priority = 2 } = {}) => {
     const key = String(id);
     const cached = releaseCache.get(key);
     if (cached && cached.expiresAt > Date.now()) {
@@ -329,7 +356,9 @@ export const DiscogsService = {
     }
 
     try {
-      const response = await discogsClient.get(`/releases/${key}`);
+      const response = await discogsClient.get(`/releases/${key}`, {
+        __discogsPriority: priority,
+      });
       releaseCache.set(key, {
         data: response.data,
         expiresAt: Date.now() + RELEASE_CACHE_TTL,
@@ -353,7 +382,7 @@ export const DiscogsService = {
       const results = await Promise.all(
         batch.map(async (id) => {
           try {
-            const release = await DiscogsService.getRelease(id);
+            const release = await DiscogsService.getRelease(id, { priority: 1 });
             return buildEdition(release);
           } catch {
             return null;
