@@ -1,4 +1,4 @@
-import { useRef, useState, type ChangeEvent } from "react";
+import { useEffect, useRef, useState, type ChangeEvent } from "react";
 import type { ModaleProps } from "../../types/modale";
 import type { MetadataItem } from "../../types/album";
 import type {
@@ -9,9 +9,10 @@ import type {
 } from "../../types/discogs";
 import api from "../../lib/axios";
 import {
-  RELEASE_MONTHS_FR,
   formatReleaseDate,
+  parseDateInputValue,
   parseDiscogsReleased,
+  toDateInputValue,
 } from "../../lib/releaseDate";
 import { useBarcodeScanner } from "../../hooks/useBarcodeScanner";
 import { useModalA11y } from "../../hooks/useModalA11y";
@@ -290,6 +291,39 @@ const Modale = ({
   const [discogsTotalItems, setDiscogsTotalItems] = useState(0);
   const modalRef = useRef<HTMLDivElement>(null);
 
+  // ── Doublon en base : simple phrase d'avertissement (non bloquante) ──
+  // Si un album du même artiste+titre (ou même id Discogs) existe déjà,
+  // on l'indique sous le scanner — l'ajout reste toujours possible,
+  // par exemple pour une autre édition ou un autre exemplaire.
+  const [duplicateAlbum, setDuplicateAlbum] = useState<{ title: string; artist: string } | null>(null);
+
+  useEffect(() => {
+    const title = album.title?.trim();
+    const artist = album.artist?.trim();
+    if (!title || !artist) {
+      const timer = setTimeout(() => setDuplicateAlbum(null), 0);
+      return () => clearTimeout(timer);
+    }
+    let cancelled = false;
+    const timer = setTimeout(async () => {
+      try {
+        const res = await api.get("/albums", {
+          params: { artist, title, take: 5 },
+        });
+        const matches: Array<{ title: string; artist: string; discogsId?: number | null }> = res.data || [];
+        // Correspondance exacte si id Discogs connu des deux côtés,
+        // sinon artiste+titre (égalité insensible à la casse côté API).
+        const found = album.discogsId
+          ? matches.find((m) => m.discogsId != null && String(m.discogsId) === String(album.discogsId))
+          : matches[0];
+        if (!cancelled) setDuplicateAlbum(found ? { title: found.title, artist: found.artist } : null);
+      } catch {
+        if (!cancelled) setDuplicateAlbum(null);
+      }
+    }, 600);
+    return () => { cancelled = true; clearTimeout(timer); };
+  }, [album.title, album.artist, album.discogsId]);
+
   useModalA11y(modalRef, () => setModaleAddNewAlbum(false));
 
   // 50 résultats par page (plafond Discogs = 100) + pagination serveur.
@@ -514,6 +548,12 @@ const Modale = ({
 
             </div>
             <div id="barcode-scanner-reader" className="w-full bg-black rounded-xl" />
+            {duplicateAlbum && (
+              <p role="alert" className="text-xs text-amber-300">
+                ⚠️ Attention : « {duplicateAlbum.title} »
+                {duplicateAlbum.artist ? ` de ${duplicateAlbum.artist}` : ""} existe déjà dans la base — vous pouvez quand même l'ajouter (autre édition, autre exemplaire…).
+              </p>
+            )}
             {discogsResults.length > 0 && (
               <div className="space-y-2">
                 {/* Compteur + pagination */}
@@ -697,34 +737,26 @@ const Modale = ({
                 className="w-full bg-[#0a0a0a] border border-white/10 rounded-xl p-3 text-white focus:outline-none focus:border-[#10b981] transition-all"
               />
             </div>
-            <div className="space-y-1">
-              <label htmlFor="album-release-month" className="text-[10px] font-black uppercase tracking-widest text-gray-500 ml-1">Mois</label>
-              <select
-                id="album-release-month"
-                name="releaseMonth"
-                value={album.releaseMonth ?? ""}
-                onChange={changeDataAlbum}
-                className="w-full bg-[#0a0a0a] border border-white/10 rounded-xl p-3 text-white focus:outline-none focus:border-[#10b981] transition-all"
-              >
-                <option value="">—</option>
-                {RELEASE_MONTHS_FR.map((monthName, index) => (
-                  <option key={monthName} value={index + 1}>{monthName}</option>
-                ))}
-              </select>
-            </div>
-            <div className="space-y-1">
-              <label htmlFor="album-release-day" className="text-[10px] font-black uppercase tracking-widest text-gray-500 ml-1">Jour</label>
+            <div className="space-y-1 sm:col-span-2">
+              <label htmlFor="album-release-date" className="text-[10px] font-black uppercase tracking-widest text-gray-500 ml-1">Date complète (optionnel)</label>
               <input
-                id="album-release-day"
-                type="number"
-                min="1"
-                max="31"
-                placeholder="15"
-                name="releaseDay"
-                value={album.releaseDay ?? ""}
-                onChange={changeDataAlbum}
-                className="w-full bg-[#0a0a0a] border border-white/10 rounded-xl p-3 text-white focus:outline-none focus:border-[#10b981] transition-all"
+                id="album-release-date"
+                type="date"
+                value={toDateInputValue(album.year, album.releaseMonth, album.releaseDay)}
+                onChange={(e) => {
+                  const parsed = parseDateInputValue(e.target.value);
+                  setAlbum?.((prev) => ({
+                    ...prev,
+                    // Choisir une date remplit aussi l'année ; effacer le
+                    // calendrier ne retire que mois/jour (année conservée).
+                    year: parsed.year || prev.year,
+                    releaseMonth: parsed.releaseMonth,
+                    releaseDay: parsed.releaseDay,
+                  }));
+                }}
+                className="w-full bg-[#0a0a0a] border border-white/10 rounded-xl p-3 text-white focus:outline-none focus:border-[#10b981] transition-all [color-scheme:dark]"
               />
+              <p className="text-[10px] text-gray-500 ml-1">Laissez vide si vous ne connaissez que l'année.</p>
             </div>
             <div className="space-y-1">
               <label htmlFor="album-track-count" className="text-[10px] font-black uppercase tracking-widest text-gray-500 ml-1">Pistes</label>
