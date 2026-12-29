@@ -46,9 +46,6 @@ const Versions = () => {
     fetchVersions();
   }, [decodedTitle]);
 
-  const openAlbumDetails = (albumId: string) => {
-    navigate(`/album/${albumId}`);
-  };
 
   const artist = albums[0]?.artist || "";
 
@@ -106,7 +103,7 @@ const Versions = () => {
                   cover={item.coverUrl}
                   year={String(item.releaseDate ?? "")}
                   color={item.color}
-                  onClick={() => openAlbumDetails(item.id)}
+                  href={`/album/${item.id}`}
                   className="w-full"
                   isListItem={false}
                 />

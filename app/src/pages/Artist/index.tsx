@@ -41,9 +41,6 @@ const Artist = () => {
     fetchArtistAlbums();
   }, [artistName]);
 
-  const openAlbumDetails = (albumId: string) => {
-    navigate(`/album/${albumId}`);
-  };
 
   return (
     <div className="p-4 flex flex-col gap-6 max-w-6xl mx-auto w-full">
@@ -89,7 +86,7 @@ const Artist = () => {
                 cover={item.coverUrl}
                 year={String(item.releaseDate ?? "")}
                 color={item.color}
-                onClick={() => openAlbumDetails(item.id)}
+                href={`/album/${item.id}`}
                 className="w-full"
               />
             ))}

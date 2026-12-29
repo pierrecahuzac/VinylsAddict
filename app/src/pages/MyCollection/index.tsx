@@ -5,7 +5,6 @@ import {
   type ChangeEvent,
   type SyntheticEvent,
 } from "react";
-import { useNavigate } from "react-router";
 import axios from "axios";
 
 import { useCollection } from "../../hooks/useCollection.ts";
@@ -54,7 +53,6 @@ const initialAlbumState: AlbumState = {
 const MyCollection = () => {
   const { albums, getAllUserAlbums, isLoading, getAllMetadata, allMetadata } =
     useCollection<UserAlbumData>("userAlbums");
-  const navigate = useNavigate();
   const [modaleAddNewAlbum, setModaleAddNewAlbum] = useState(false);
   const [album, setAlbum] = useState<AlbumState>(initialAlbumState);
   const [addAlbumToCollection, setAddAlbumToCollection] = useState(true);
@@ -132,9 +130,6 @@ const MyCollection = () => {
     }
   };
 
-  const openAlbumDetails = (albumId: string) => {
-    navigate(`/collection/album/${albumId}`);
-  };
 
   const displayAlbums = useMemo(
     () =>
@@ -240,7 +235,7 @@ const MyCollection = () => {
                         artist={item?.album?.artist}
                         cover={item?.album?.coverUrl}
                         year={String(item?.album?.releaseDate)}
-                        onClick={() => openAlbumDetails(item.id)}
+                        href={`/collection/album/${item.id}`}
                         className="w-full"
                       />
                     ))}
@@ -260,7 +255,7 @@ const MyCollection = () => {
                 artist={item?.album?.artist}
                 cover={item?.album?.coverUrl}
                 year={String(item?.album?.releaseDate)}
-                onClick={() => openAlbumDetails(item.id)}
+                href={`/collection/album/${item.id}`}
                 className="w-full"
               />
             ))}

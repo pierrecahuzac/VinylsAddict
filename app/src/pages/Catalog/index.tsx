@@ -6,7 +6,7 @@ import {
   type ChangeEvent,
   type SyntheticEvent,
 } from "react";
-import { useNavigate } from "react-router";
+import { Link } from "react-router";
 import axios from "axios";
 
 import { useCollection } from "../../hooks/useCollection.ts";
@@ -60,7 +60,6 @@ const Catalog = () => {
   const { albums, albumsTotal, isLoading, getAllAlbums, getAllMetadata, allMetadata } =
     useCollection<AlbumData>("albums");
   const { userIsLogged } = useUser();
-  const navigate = useNavigate();
   const [modaleAddNewAlbum, setModaleAddNewAlbum] = useState(false);
 
   const [album, setAlbum] = useState<AlbumState>(initialAlbumState);
@@ -230,9 +229,6 @@ const Catalog = () => {
     }
   };
 
-  const openAlbumDetails = (albumId: string) => {
-    navigate(`/album/${albumId}`);
-  };
 
   const openModaleAddNewAlbum = () => {
     getAllMetadata();
@@ -366,9 +362,9 @@ const Catalog = () => {
                 className="flex gap-4 overflow-x-auto pb-2 snap-x snap-mandatory scrollbar-hide"
               >
               {albums.slice(0, 10).map((item: AlbumData) => (
-                <button
+                <Link
                   key={`carousel-${item.id}`}
-                  onClick={() => openAlbumDetails(item.id)}
+                  to={`/album/${item.id}`}
                   className="snap-start shrink-0 w-36 group"
                 >
                   <div className="aspect-square w-full overflow-hidden rounded-2xl bg-white/5 shadow-lg ring-1 ring-white/5 transition-transform group-hover:scale-[1.02]">
@@ -383,7 +379,7 @@ const Catalog = () => {
                     {item.title}
                   </p>
                   <p className="text-[10px] text-gray-400 truncate">{item.artist}</p>
-                </button>
+                </Link>
               ))}
               </div>
               {/* Overlay limité à la hauteur des pochettes (w-36 = h-36) pour centrer les flèches verticalement sur les images */}
@@ -435,7 +431,7 @@ const Catalog = () => {
                         isWishlisted={userIsLogged && wishlistAlbumIds.has(item.id)}
                         onToggleWishlist={toggleWishlistAlbum}
                         isOwned={userIsLogged && ownedAlbumIds.has(item.id)}
-                        onClick={() => openAlbumDetails(item.id)}
+                        href={`/album/${item.id}`}
                         className="w-full"
                       />
                     ))}
@@ -460,7 +456,7 @@ const Catalog = () => {
                   isWishlisted={userIsLogged && wishlistAlbumIds.has(item.id)}
                   onToggleWishlist={toggleWishlistAlbum}
                   isOwned={userIsLogged && ownedAlbumIds.has(item.id)}
-                  onClick={() => openAlbumDetails(item.id)}
+                  href={`/album/${item.id}`}
                   className="w-full"
                 />
               ))}

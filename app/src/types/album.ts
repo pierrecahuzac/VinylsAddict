@@ -32,7 +32,9 @@ export interface AlbumProps {
   id: string;
   year: string;
   color?: string;
-  onClick: () => void;
+  /** Lien de la fiche : rend la carte ouvrable en nouvel onglet (clic molette, Ctrl+clic). */
+  href?: string;
+  onClick?: () => void;
   className?: string;
   isWishlisted?: boolean;
   onToggleWishlist?: (albumId: string) => void;

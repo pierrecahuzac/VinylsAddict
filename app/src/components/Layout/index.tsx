@@ -1,7 +1,12 @@
 import { useEffect, useRef } from "react";
-import { Outlet, useLocation } from "react-router-dom";
+import { Outlet, useLocation, useNavigationType } from "react-router-dom";
 import Header from "../Header";
 import NavBar from "../NavBar";
+import {
+  getScrollPosition,
+  saveScrollPosition,
+  shouldRestoreScroll,
+} from "../../lib/scrollRestore.ts";
 
 const PAGE_TITLES: Array<[RegExp, string]> = [
   [/^\/collection\/album\//, "Détail du vinyle"],
@@ -22,6 +27,7 @@ const PAGE_TITLES: Array<[RegExp, string]> = [
 
 const Layout = () => {
   const { pathname } = useLocation();
+  const navigationType = useNavigationType();
   const mainRef = useRef<HTMLElement>(null);
   const title =
     PAGE_TITLES.find(([pattern]) => pattern.test(pathname))?.[1] ?? "Catalogue";
@@ -30,11 +36,31 @@ const Layout = () => {
     document.title = `${title} — Vinyls Addict`;
 
     const main = mainRef.current;
-    if (main) {
-      main.focus();
+    if (!main) return;
+    main.focus();
+
+    // Retour arrière : on revient à la position précédente. Le contenu se
+    // charge en asynchrone (liste, images), donc on réessaie quelques
+    // secondes le temps que la page soit assez haute pour l'atteindre.
+    const target = shouldRestoreScroll(navigationType)
+      ? getScrollPosition(pathname)
+      : 0;
+    if (target === 0) {
       main.scrollTop = 0;
+      return;
     }
-  }, [pathname, title]);
+    let frames = 0;
+    let rafId = 0;
+    const restore = () => {
+      main.scrollTop = target;
+      frames += 1;
+      if (main.scrollTop < target && frames < 180) {
+        rafId = requestAnimationFrame(restore);
+      }
+    };
+    rafId = requestAnimationFrame(restore);
+    return () => cancelAnimationFrame(rafId);
+  }, [pathname, navigationType, title]);
 
   return (
     <div className="flex flex-col h-dvh w-full  bg-black  shadow-2xl">
@@ -52,6 +78,7 @@ const Layout = () => {
         ref={mainRef}
         id="main-content"
         tabIndex={0}
+        onScroll={(e) => saveScrollPosition(pathname, e.currentTarget.scrollTop)}
         className="flex-1 w-full overflow-y-auto bg-[#0a0a0a]"
       >
         <Outlet />
