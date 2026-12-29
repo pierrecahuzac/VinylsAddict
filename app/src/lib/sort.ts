@@ -28,6 +28,18 @@ export const groupAlbumsForSort = <T,>(
   return sort?.direction === "desc" ? [...groups].reverse() : groups;
 };
 
+// Sérialisation URL (`?tri=title.asc`) : le tri (et la recherche) survivent
+// à l'ouverture d'une fiche puis au retour arrière, et l'URL reste partageable.
+export const parseSortParam = (param: string | null): SortState | null => {
+  if (!param) return null;
+  const [key, direction] = param.split(".");
+  if (key !== "year" && key !== "title" && key !== "artist") return null;
+  return { key, direction: direction === "desc" ? "desc" : "asc" };
+};
+
+export const formatSortParam = (sort: SortState | null): string | null =>
+  sort ? `${sort.key}.${sort.direction}` : null;
+
 export const nextSort = (current: SortState | null, key: SortKey): SortState => {
   if (current?.key === key) {
     return { key, direction: current.direction === "asc" ? "desc" : "asc" };

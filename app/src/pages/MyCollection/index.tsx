@@ -7,6 +7,7 @@ import {
 } from "react";
 import axios from "axios";
 
+import { useListUrlState } from "../../hooks/useListUrlState.ts";
 import { useCollection } from "../../hooks/useCollection.ts";
 import type { AlbumState, UserAlbumData } from "../../types/album.ts";
 
@@ -23,7 +24,6 @@ import {
   sortAlbumsBy,
   groupAlbumsForSort,
   type SortKey,
-  type SortState,
 } from "../../lib/sort.ts";
 
 const initialAlbumState: AlbumState = {
@@ -56,8 +56,7 @@ const MyCollection = () => {
   const [modaleAddNewAlbum, setModaleAddNewAlbum] = useState(false);
   const [album, setAlbum] = useState<AlbumState>(initialAlbumState);
   const [addAlbumToCollection, setAddAlbumToCollection] = useState(true);
-  const [sort, setSort] = useState<SortState | null>(null);
-  const [query, setQuery] = useState("");
+  const { sort, setSort, query, setQuery } = useListUrlState();
 
   // Filtre de recherche : local, instantané, sur le titre et l'artiste.
   const filteredAlbums = useMemo(

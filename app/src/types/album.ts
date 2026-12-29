@@ -14,6 +14,10 @@ export interface AlbumFormState {
   color: string;
   genreId: string;
   styleId: string;
+  /** Plusieurs styles (ex. Discogs) : prioritaire sur styleId à l'envoi. */
+  styleIds?: string[];
+  /** Noms de styles bruts Discogs : le serveur crée ceux absents de la taxonomie. */
+  discogsStyleNames?: string[];
   trackCount?: string | number;
   diskCount?: string | number;
   editionSize?: string | number | null;
