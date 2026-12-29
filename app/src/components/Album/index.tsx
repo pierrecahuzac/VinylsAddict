@@ -1,3 +1,4 @@
+import { Link } from "react-router-dom";
 import { IoHeart, IoLibrary } from "react-icons/io5";
 import type { AlbumProps } from "../../types/album";
 import { translateColorToFr } from "../../lib/color";
@@ -9,6 +10,7 @@ const Album = ({
   cover,
   year,
   color,
+  href,
   onClick,
   className,
   isWishlisted,
@@ -26,13 +28,22 @@ const Album = ({
       role={isListItem ? "listitem" : undefined}
       className={`group relative cursor-pointer ${className}`}
     >
-      {/* Lien d'action couvrant toute la carte, accessible au clavier. */}
-      <button
-        type="button"
-        onClick={() => onClick()}
-        className="absolute inset-0 z-10 rounded-2xl"
-        aria-label={`Voir ${title}${artist ? ` de ${artist}` : ""}`}
-      />
+      {/* Lien couvrant toute la carte : vrai <a> si href (onglet par clic
+          molette / Ctrl+clic), sinon bouton accessible au clavier. */}
+      {href ? (
+        <Link
+          to={href}
+          className="absolute inset-0 z-10 rounded-2xl"
+          aria-label={`Voir ${title}${artist ? ` de ${artist}` : ""}`}
+        />
+      ) : (
+        <button
+          type="button"
+          onClick={() => onClick?.()}
+          className="absolute inset-0 z-10 rounded-2xl"
+          aria-label={`Voir ${title}${artist ? ` de ${artist}` : ""}`}
+        />
+      )}
 
       <div className="pointer-events-none relative aspect-square w-full overflow-hidden rounded-2xl bg-white/5 shadow-lg ring-1 ring-white/5 transition-transform duration-300 group-hover:scale-[1.02] group-hover:shadow-2xl">
         <img

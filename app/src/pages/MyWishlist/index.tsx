@@ -64,9 +64,6 @@ const MyWishlist = () => {
     fetchUserWishlist();
   }, []);
 
-  const openAlbumDetails = (albumId: string) => {
-    navigate(`/album/${albumId}`);
-  };
 
   const [query, setQuery] = useState("");
 
@@ -109,7 +106,7 @@ const MyWishlist = () => {
         artist={album.artist}
         cover={album.coverUrl}
         year={String(album.releaseDate)}
-        onClick={() => openAlbumDetails(album.id)}
+        href={`/album/${album.id}`}
         className="w-full"
         isListItem={false}
       />
