@@ -4,7 +4,10 @@ import api from "../../lib/axios";
 import useToast from "../../hooks/useToast";
 import { useModalA11y } from "../../hooks/useModalA11y";
 import type { AlbumData, AllMetadata, MetadataItem } from "../../types/album";
-import { RELEASE_MONTHS_FR } from "../../lib/releaseDate";
+import {
+  parseDateInputValue,
+  toDateInputValue,
+} from "../../lib/releaseDate";
 
 interface EditFormState {
   title: string;
@@ -272,32 +275,26 @@ export const AlbumEditModal = ({
               className={fieldClass}
             />
           </label>
-          <SelectField
-            id="edit-release-month"
-            label="Mois de sortie"
-            value={form.releaseMonth}
-            onChange={(value) => handleChange("releaseMonth", value)}
-          >
-            <option value="">Non précisé</option>
-            {RELEASE_MONTHS_FR.map((monthName, index) => (
-              <option key={monthName} value={index + 1}>
-                {monthName}
-              </option>
-            ))}
-          </SelectField>
-          <label className="space-y-1">
+          <label className="space-y-1 sm:col-span-2">
             <span className="ml-1 text-[10px] font-black uppercase tracking-widest text-gray-500">
-              Jour de sortie
+              Date de sortie complète (optionnel)
             </span>
             <input
-              type="number"
-              min="1"
-              max="31"
-              placeholder="Non précisé"
-              value={form.releaseDay}
-              onChange={(e) => handleChange("releaseDay", e.target.value)}
-              className={fieldClass}
+              type="date"
+              value={toDateInputValue(form.year, form.releaseMonth, form.releaseDay)}
+              onChange={(e) => {
+                const parsed = parseDateInputValue(e.target.value);
+                // Choisir une date remplit aussi l'année ; effacer le
+                // calendrier ne retire que mois/jour (année conservée).
+                if (parsed.year) handleChange("year", parsed.year);
+                handleChange("releaseMonth", parsed.releaseMonth);
+                handleChange("releaseDay", parsed.releaseDay);
+              }}
+              className={`${fieldClass} [color-scheme:dark]`}
             />
+            <span className="text-[10px] text-gray-500 ml-1">
+              Laissez vide si vous ne connaissez que l'année.
+            </span>
           </label>
           <label className="space-y-1">
             <span className="ml-1 text-[10px] font-black uppercase tracking-widest text-gray-500">
