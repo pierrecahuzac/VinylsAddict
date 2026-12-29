@@ -394,6 +394,26 @@ describe('DiscogsController', () => {
     expect(res.status).toHaveBeenCalledWith(200);
   });
 
+  it('getPrice depuis la fiche catalogue stocke aussi le prix sur l’exemplaire de l’utilisateur', async () => {
+    req.query = { albumId: 'al-cat' };
+    req.userId = 'user-1';
+    AlbumService.getUserAlbumForPrice.mockResolvedValue(null);
+    AlbumService.getById.mockResolvedValue({ id: 'al-cat', discogsId: 456, barCode: null, artist: 'Daft Punk', title: 'Discovery' });
+    prisma.userAlbum.findFirst.mockResolvedValue({ id: 'ua-cat', condition: { nameEN: 'near mint' } });
+    DiscogsService.getPageStats.mockResolvedValue({ average: 51.2, currency: 'EUR' });
+
+    await DiscogsController.getPrice(req, res);
+
+    expect(prisma.userAlbum.findFirst).toHaveBeenCalledWith(expect.objectContaining({
+      where: { userId: 'user-1', albumId: 'al-cat' },
+    }));
+    expect(prisma.userAlbum.updateMany).toHaveBeenCalledWith({
+      where: { id: 'ua-cat' },
+      data: { marketPrice: 51.2, marketPriceAt: expect.any(Date), marketPriceLabel: 'Prix moyen des ventes' },
+    });
+    expect(res.status).toHaveBeenCalledWith(200);
+  });
+
   it('getPrice renvoie le dernier prix CONNU si Discogs est en 429', async () => {
     req.query = { albumId: 'ua-stored' };
     AlbumService.getUserAlbumForPrice.mockResolvedValue({
