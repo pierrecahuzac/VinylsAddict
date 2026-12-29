@@ -79,6 +79,26 @@ export const AlbumService = {
   },
   create: async (userId, data) => {
     return prisma.$transaction(async (tx) => {
+      // Styles bruts Discogs inconnus de notre taxonomie : on les crée
+      // (rattachés au genre de l'album, requis par le schéma) et on les
+      // lie à l'album — la base de styles grandit à chaque ajout.
+      const resolvedStyleIds = new Set(
+        Array.isArray(data.styleIds) && data.styleIds.length
+          ? data.styleIds
+          : data.styleId
+            ? [data.styleId]
+            : [],
+      );
+      if (Array.isArray(data.discogsStyleNames) && data.genreId) {
+        for (const name of data.discogsStyleNames) {
+          const style = await tx.style.upsert({
+            where: { name },
+            update: {},
+            create: { name, genreId: data.genreId },
+          });
+          resolvedStyleIds.add(style.id);
+        }
+      }
       const album = await tx.album.create({
         data: {
           title: data.title,
@@ -96,7 +116,9 @@ export const AlbumService = {
           trackCount: data.parsedTrackCount,
           vinylVariant: data.variantId ? { connect: { id: data.variantId } } : undefined,
           genres: data.genreId ? { connect: { id: data.genreId } } : undefined,
-          styles: data.styleId ? { connect: { id: data.styleId } } : undefined,
+          styles: resolvedStyleIds.size
+            ? { connect: [...resolvedStyleIds].map((id) => ({ id })) }
+            : undefined,
           format: data.formatId ? { connect: { id: data.formatId } } : undefined,
         },
         include: { genres: true },

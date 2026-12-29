@@ -9,6 +9,7 @@ import {
 import { Link } from "react-router";
 import axios from "axios";
 
+import { useListUrlState } from "../../hooks/useListUrlState.ts";
 import { useCollection } from "../../hooks/useCollection.ts";
 import { useUser } from "../../contexts/userContext.tsx";
 
@@ -26,7 +27,6 @@ import {
   groupAlbumsForSort,
   isLetterGroupable,
   type SortKey,
-  type SortState,
 } from "../../lib/sort.ts";
 import Pagination from "../../components/Pagination/index.tsx";
 
@@ -64,10 +64,9 @@ const Catalog = () => {
 
   const [album, setAlbum] = useState<AlbumState>(initialAlbumState);
   const [addAlbumToCollection, setAddAlbumToCollection] = useState(false);
-  const [sort, setSort] = useState<SortState | null>(null);
+  const { sort, setSort, query, setQuery } = useListUrlState();
   const [page, setPage] = useState(0);
   const [pageSize, setPageSize] = useState(24);
-  const [query, setQuery] = useState("");
   const carouselRef = useRef<HTMLDivElement>(null);
   const [wishlistAlbumIds, setWishlistAlbumIds] = useState<Set<string>>(new Set());
   const [ownedAlbumIds, setOwnedAlbumIds] = useState<Set<string>>(new Set());
