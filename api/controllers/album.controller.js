@@ -97,6 +97,11 @@ const AlbumController = {
         releaseDay,
         genreId,
         styleId,
+        styleIds,
+        // Noms de styles bruts chez Discogs : le service crée en base ceux
+        // qui n'existent pas encore dans notre taxonomie (elle grandit
+        // au fil des ajouts, plus de styles introuvables à matcher).
+        discogsStyleNames,
         conditionId,
         variantId,
         coverUrl,
@@ -177,6 +182,16 @@ const AlbumController = {
         parsedPrice,
         genreId,
         styleId,
+        // Plusieurs styles (ex. Discogs « Post-Metal » + « Progressive
+        // Metal ») : tableau prioritaire sur styleId s'il est fourni.
+        styleIds: Array.isArray(styleIds)
+          ? styleIds.filter((s) => typeof s === "string" && s)
+          : undefined,
+        discogsStyleNames: Array.isArray(discogsStyleNames)
+          ? discogsStyleNames
+              .filter((s) => typeof s === "string" && s.trim())
+              .map((s) => s.trim().toLowerCase().slice(0, 80))
+          : undefined,
         variantId,
         formatId,
         conditionId,
@@ -226,6 +241,7 @@ const AlbumController = {
         vinylVariantId,
         genreId,
         styleId,
+        styleIds,
       } = req.body;
 
       const existing = await AlbumService.getById(id);
@@ -330,9 +346,18 @@ const AlbumController = {
         ...(genreId !== undefined
           ? { genres: { set: genreId ? [{ id: genreId }] : [] } }
           : {}),
-        ...(styleId !== undefined
-          ? { styles: { set: styleId ? [{ id: styleId }] : [] } }
-          : {}),
+        // styleIds (plusieurs styles) prioritaire ; sinon styleId historique.
+        ...(Array.isArray(styleIds)
+          ? {
+              styles: {
+                set: styleIds
+                  .filter((s) => typeof s === "string" && s)
+                  .map((id) => ({ id })),
+              },
+            }
+          : styleId !== undefined
+            ? { styles: { set: styleId ? [{ id: styleId }] : [] } }
+            : {}),
       };
 
       const album = await AlbumService.update(id, data);

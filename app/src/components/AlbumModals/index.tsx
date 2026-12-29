@@ -26,6 +26,8 @@ interface EditFormState {
   variantId: string;
   genreId: string;
   styleId: string;
+  /** Tous les styles cochés (un album peut en porter plusieurs). */
+  styleIds: string[];
 }
 
 // Sélecteur générique (mêmes libellés que la modale de création).
@@ -78,6 +80,7 @@ export const AlbumEditModal = ({
   const initialVariantId = album.vinylVariant?.id || "";
   const initialGenreId = album.genres?.[0]?.id || "";
   const initialStyleId = album.styles?.[0]?.id || "";
+  const initialStyleIds = (album.styles ?? []).map((s) => s.id);
 
   const [form, setForm] = useState<EditFormState>({
     title: album.title || "",
@@ -95,6 +98,7 @@ export const AlbumEditModal = ({
     variantId: initialVariantId,
     genreId: initialGenreId,
     styleId: initialStyleId,
+    styleIds: initialStyleIds,
   });
   // Listes déroulantes : les mêmes métadonnées que la modale de création.
   const [meta, setMeta] = useState<AllMetadata | null>(null);
@@ -119,21 +123,33 @@ export const AlbumEditModal = ({
   const handleChange = (key: keyof EditFormState, value: string) =>
     setForm((prev) => {
       if (key !== "genreId") return { ...prev, [key]: value };
-      // Un changement de genre invalide un style qui n'appartient pas au
-      // nouveau genre.
-      const current = meta?.styles?.find((s) => s.id === prev.styleId);
-      const keepStyle = Boolean(
-        current && (!current.genreId || current.genreId === value),
-      );
-      return { ...prev, genreId: value, styleId: keepStyle ? prev.styleId : "" };
+      // Un changement de genre invalide les styles cochés hors genre.
+      const keptStyleIds = prev.styleIds.filter((id) => {
+        const s = meta?.styles?.find((style) => style.id === id);
+        return s && (!s.genreId || s.genreId === value);
+      });
+      return {
+        ...prev,
+        genreId: value,
+        styleIds: keptStyleIds,
+        styleId: keptStyleIds[0] ?? "",
+      };
     });
 
   const availableStyles = form.genreId
     ? (meta?.styles ?? []).filter(
         (style) =>
-          style.genreId === form.genreId || style.id === form.styleId,
+          style.genreId === form.genreId || form.styleIds.includes(style.id),
       )
     : [];
+
+  const toggleStyle = (id: string) =>
+    setForm((prev) => {
+      const styleIds = prev.styleIds.includes(id)
+        ? prev.styleIds.filter((s) => s !== id)
+        : [...prev.styleIds, id];
+      return { ...prev, styleIds, styleId: styleIds[0] ?? "" };
+    });
 
   const parseCount = (value: string, label: string): number | null | undefined => {
     if (value.trim() === "") return null;
@@ -197,8 +213,8 @@ export const AlbumEditModal = ({
         payload.vinylVariantId = form.variantId || null;
       if (form.genreId !== initialGenreId)
         payload.genreId = form.genreId || null;
-      if (form.styleId !== initialStyleId)
-        payload.styleId = form.styleId || null;
+      if (form.styleIds.join(",") !== initialStyleIds.join(","))
+        payload.styleIds = form.styleIds;
 
       await api.put(`/albums/${album.id}`, payload);
       onSuccess("Album mis à jour");
@@ -402,16 +418,40 @@ export const AlbumEditModal = ({
               </option>
             ))}
           </SelectField>
-          <SelectField id="edit-style" label="Style" value={form.styleId} onChange={(v) => handleChange("styleId", v)}>
-            <option value="">
-              {form.genreId ? "-- Style --" : "-- Genre d'abord --"}
-            </option>
-            {availableStyles.map((s: MetadataItem) => (
-              <option key={s.id} value={s.id}>
-                {s.nameFR || s.name}
-              </option>
-            ))}
-          </SelectField>
+          <div className="space-y-1 sm:col-span-2">
+            <span className="ml-1 text-[10px] font-black uppercase tracking-widest text-gray-500">
+              Styles (plusieurs possibles)
+            </span>
+            {availableStyles.length ? (
+              <div className="flex flex-wrap gap-1.5 rounded-xl border border-white/10 bg-[#0a0a0a] p-3 max-h-36 overflow-y-auto">
+                {availableStyles.map((s: MetadataItem) => {
+                  const checked = form.styleIds.includes(s.id);
+                  return (
+                    <label
+                      key={s.id}
+                      className={`flex cursor-pointer items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs transition-colors ${
+                        checked
+                          ? "border-[#10b981]/60 bg-[#10b981]/15 text-white"
+                          : "border-white/10 text-gray-400 hover:border-white/30"
+                      }`}
+                    >
+                      <input
+                        type="checkbox"
+                        checked={checked}
+                        onChange={() => toggleStyle(s.id)}
+                        className="accent-[#10b981]"
+                      />
+                      {s.nameFR || s.name}
+                    </label>
+                  );
+                })}
+              </div>
+            ) : (
+              <p className="rounded-xl border border-white/10 bg-[#0a0a0a] p-3 text-sm text-gray-500">
+                {form.genreId ? "Aucun style pour ce genre." : "-- Genre d'abord --"}
+              </p>
+            )}
+          </div>
         </div>
 
         <div className="flex gap-3 pt-2">

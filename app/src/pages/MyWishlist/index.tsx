@@ -9,13 +9,13 @@ import AlphabetIndex from "../../components/AlphabetIndex/index.tsx";
 import SearchFilter from "../../components/SearchFilter/index.tsx";
 import SortBar from "../../components/SortBar/index.tsx";
 import { matchesSearch } from "../../lib/search.ts";
+import { useListUrlState } from "../../hooks/useListUrlState.ts";
 import { useModalA11y } from "../../hooks/useModalA11y";
 import {
   nextSort,
   sortAlbumsBy,
   groupAlbumsForSort,
   type SortKey,
-  type SortState,
 } from "../../lib/sort.ts";
 
 interface WishlistEntry extends AlbumData {
@@ -28,7 +28,7 @@ const MyWishlist = () => {
   const [modaleDeleteFromWishlist, setModaleDeleteFromWishlist] =
     useState(false);
   const [albumToDelete, setAlbumToDelete] = useState<string | null>(null);
-  const [sort, setSort] = useState<SortState | null>(null);
+  const { sort, setSort, query, setQuery } = useListUrlState();
   const navigate = useNavigate();
   const deleteModalRef = useRef<HTMLDivElement>(null);
 
@@ -65,7 +65,6 @@ const MyWishlist = () => {
   }, []);
 
 
-  const [query, setQuery] = useState("");
 
   // Filtre de recherche : local, instantané, titre + artiste.
   const filteredWishlist = useMemo(

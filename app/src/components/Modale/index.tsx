@@ -272,6 +272,27 @@ const matchDiscogsStyle = (
   return "";
 };
 
+// Tous les styles Discogs ayant une correspondance exacte dans notre
+// taxonomie (ex. « Post-Metal » + « Progressive Metal »). Si aucun exact,
+// repli sur l'unique fuzzy de matchDiscogsStyle (comportement historique).
+const matchDiscogsStyles = (
+  release: DiscogsRelease,
+  styles: MetadataItem[] = [],
+): string[] => {
+  const discogsStyles = (release.styles || []).map(normalize);
+  const exactIds = discogsStyles
+    .map((discogsStyle) =>
+      styles.find(
+        (style) =>
+          normalize(style.name || style.nameEN || style.nameFR || "") === discogsStyle,
+      )?.id,
+    )
+    .filter((id): id is string => Boolean(id));
+  if (exactIds.length) return [...new Set(exactIds)];
+  const fuzzy = matchDiscogsStyle(release, styles);
+  return fuzzy ? [fuzzy] : [];
+};
+
 const Modale = ({
   submitNewAlbum,
   album,
@@ -429,7 +450,8 @@ const Modale = ({
         allMetadata?.genres?.find((genre) => genre.id === genreId)?.styles ||
         allMetadata?.styles?.filter((style) => style.genreId === genreId) ||
         [];
-      const styleId = matchDiscogsStyle(release, genreStyles);
+      const styleIds = matchDiscogsStyles(release, genreStyles);
+      const styleId = styleIds[0] || "";
 
       if (setAlbum) {
         setAlbum((prev) => ({
@@ -449,6 +471,9 @@ const Modale = ({
           color: color || prev.color,
           genreId: genreId || prev.genreId,
           styleId: styleId || "",
+          styleIds,
+          // Noms bruts Discogs : le serveur créera les styles manquants.
+          discogsStyleNames: release.styles || [],
         }));
       }
     } catch (err) {
@@ -853,7 +878,15 @@ const Modale = ({
                 id="album-style"
                 name="styleId"
                 value={album.styleId}
-                onChange={changeDataAlbum}
+                onChange={(e) => {
+                  // Choix manuel : il remplace les styles Discogs pré-remplis.
+                  setAlbum?.((prev) => ({
+                    ...prev,
+                    styleId: e.target.value,
+                    styleIds: e.target.value ? [e.target.value] : [],
+                    discogsStyleNames: [],
+                  }));
+                }}
                 disabled={!album.genreId}
                 className="w-full bg-[#0a0a0a] border border-white/10 rounded-xl p-3 text-white focus:outline-none focus:border-[#10b981] transition-all disabled:opacity-50"
               >
