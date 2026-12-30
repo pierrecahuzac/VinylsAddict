@@ -310,7 +310,14 @@ const Modale = ({
   const [discogsPage, setDiscogsPage] = useState(1);
   const [discogsTotalPages, setDiscogsTotalPages] = useState(1);
   const [discogsTotalItems, setDiscogsTotalItems] = useState(0);
+  // Résultat Discogs cliqué : bordure colorée tant que la release se charge,
+  // surtout visible sur mobile où le tap n'a aucun feedback au survol.
+  const [selectedDiscogsId, setSelectedDiscogsId] = useState<number | null>(null);
   const modalRef = useRef<HTMLDivElement>(null);
+  // Recherche Discogs annulable : modifier le texte ou relancer « Chercher »
+  // annule la requête en cours (AbortController) pour que ses résultats ne
+  // puissent pas écraser ceux de la nouvelle recherche.
+  const discogsSearchControllerRef = useRef<AbortController | null>(null);
 
   // ── Doublon en base : simple phrase d'avertissement (non bloquante) ──
   // Si un album du même artiste+titre (ou même id Discogs) existe déjà,
@@ -347,6 +354,9 @@ const Modale = ({
 
   useModalA11y(modalRef, () => setModaleAddNewAlbum(false));
 
+  // Fermeture de la modale : annuler toute recherche Discogs en cours.
+  useEffect(() => () => discogsSearchControllerRef.current?.abort(), []);
+
   // 50 résultats par page (plafond Discogs = 100) + pagination serveur.
   // Filtre "Vinyl" toujours actif : ne affiche que les vinyles, sans bouton.
   // Les résultats s'affichent immédiatement (1 requête), puis les 10
@@ -356,7 +366,7 @@ const Modale = ({
   // changé de page entre-temps, les ids ne correspondent plus et rien
   // n'est appliqué aux nouvelles cartes. Côté serveur, les releases sont
   // cachées 1 h et les appels Discogs espacés (quota partagé protégé).
-  const enrichWithEditions = async (results: DiscogsSearchResult[]) => {
+  const enrichWithEditions = async (results: DiscogsSearchResult[], signal?: AbortSignal) => {
     const ids = results
       .slice(0, 10)
       .map((result) => result.id)
@@ -365,6 +375,7 @@ const Modale = ({
     try {
       const res = await api.get("/discogs/editions", {
         params: { ids: ids.join(",") },
+        signal,
       });
       const editions: DiscogsEditionInfo[] = res.data?.editions || [];
       if (!editions.length) return;
@@ -380,8 +391,19 @@ const Modale = ({
     }
   };
 
+  const cancelDiscogsSearch = () => {
+    discogsSearchControllerRef.current?.abort();
+    discogsSearchControllerRef.current = null;
+    setIsSearchingDiscogs(false);
+  };
+
   const handleDiscogsSearch = async (page = 1) => {
     if (!discogsQuery.trim()) return;
+    // Nouvelle recherche = annulation de la précédente (si elle tourne).
+    discogsSearchControllerRef.current?.abort();
+    const controller = new AbortController();
+    discogsSearchControllerRef.current = controller;
+    setSelectedDiscogsId(null);
     setIsSearchingDiscogs(true);
     try {
       const res = await api.get("/discogs/search", {
@@ -392,22 +414,32 @@ const Modale = ({
           per_page: 50,
           format: "Vinyl",
         },
+        signal: controller.signal,
       });
+      if (controller.signal.aborted) return;
       const results: DiscogsSearchResult[] = res.data.results || [];
       const pagination = res.data.pagination || {};
       setDiscogsResults(results);
-      void enrichWithEditions(results);
+      void enrichWithEditions(results, controller.signal);
       setDiscogsPage(pagination.page || page);
       setDiscogsTotalPages(pagination.pages || 1);
       setDiscogsTotalItems(typeof pagination.items === "number" ? pagination.items : results.length);
     } catch (err) {
+      // Requête annulée (nouvelle frappe / nouvelle recherche) : rien à
+      // signaler, l'état est géré par la recherche qui la remplace.
+      if (controller.signal.aborted || (err as { code?: string })?.code === "ERR_CANCELED") return;
       console.error("Erreur recherche Discogs:", err);
     } finally {
-      setIsSearchingDiscogs(false);
+      // Seule la recherche la plus récente débloque le bouton.
+      if (discogsSearchControllerRef.current === controller) {
+        discogsSearchControllerRef.current = null;
+        setIsSearchingDiscogs(false);
+      }
     }
   };
 
   const handleSelectDiscogsRelease = async (releaseId: number) => {
+    setSelectedDiscogsId(releaseId);
     try {
       setIsSearchingDiscogs(true);
       const res = await api.get(`/discogs/releases/${releaseId}`);
@@ -480,6 +512,7 @@ const Modale = ({
       console.error("Erreur chargement release Discogs:", err);
     } finally {
       setIsSearchingDiscogs(false);
+      setSelectedDiscogsId(null);
       setDiscogsResults([]);
       setDiscogsQuery("");
     }
@@ -548,7 +581,13 @@ const Modale = ({
                 aria-label="Rechercher un album sur Discogs"
                 placeholder="Ex: Daft Punk Discovery..."
                 value={discogsQuery}
-                onChange={(e) => setDiscogsQuery(e.target.value)}
+                onChange={(e) => {
+                  setDiscogsQuery(e.target.value);
+                  // Le texte change : la recherche en cours (ancienne
+                  // requête) est annulée et « Chercher » redevient utilisable
+                  // pour lancer la nouvelle.
+                  if (discogsSearchControllerRef.current) cancelDiscogsSearch();
+                }}
                 onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); handleDiscogsSearch(); } }}
                 className="flex-1 min-w-0 bg-[#0a0a0a] border border-white/10 rounded-xl p-3 text-white text-sm focus:outline-none focus:border-[#10b981] transition-all"
               />
@@ -556,7 +595,7 @@ const Modale = ({
                 <button
                   type="button"
                   onClick={() => handleDiscogsSearch(1)}
-                  disabled={isSearchingDiscogs || !discogsQuery.trim()}
+                  disabled={!discogsQuery.trim()}
                   className="flex-1 sm:flex-none px-4 py-3 bg-[#10b981] text-gray-950 font-bold text-sm rounded-xl hover:bg-amber-400 disabled:opacity-50 transition-all"
                 >
                   {isSearchingDiscogs ? "..." : "Chercher"}
@@ -626,8 +665,18 @@ const Modale = ({
                         ]
                           .filter(Boolean)
                           .join(" · ")}
-                        className="group flex flex-col overflow-hidden rounded-xl border border-white/10 bg-[#0a0a0a] text-left hover:border-[#10b981] hover:bg-white/5 focus-visible:border-[#10b981] transition-all"
+                        aria-pressed={selectedDiscogsId === item.id}
+                        className={`group relative flex flex-col overflow-hidden rounded-xl border bg-[#0a0a0a] text-left transition-all ${
+                          selectedDiscogsId === item.id
+                            ? "border-[#10b981] ring-2 ring-[#10b981]/70 bg-[#10b981]/10"
+                            : "border-white/10 hover:border-[#10b981] hover:bg-white/5 focus-visible:border-[#10b981]"
+                        }`}
                       >
+                        {selectedDiscogsId === item.id && (
+                          <span className="absolute top-2 left-2 z-10 rounded-full bg-[#10b981] px-2 py-0.5 text-[10px] font-black uppercase tracking-wide text-gray-950 shadow-lg">
+                            Sélection…
+                          </span>
+                        )}
                         <img
                           src={proxiedImage(item.cover_image || item.thumb) || "/VA_logo.webp"}
                           alt=""

@@ -234,6 +234,9 @@ const MyCollection = () => {
                         artist={item?.album?.artist}
                         cover={item?.album?.coverUrl}
                         year={String(item?.album?.releaseDate)}
+                        color={item?.album?.color}
+                        editionSize={item?.album?.editionSize ?? item?.editionSize}
+                        variantLabel={item?.album?.vinylVariant?.nameFR || item?.album?.vinylVariant?.nameEN}
                         href={`/collection/album/${item.id}`}
                         className="w-full"
                       />
@@ -254,6 +257,9 @@ const MyCollection = () => {
                 artist={item?.album?.artist}
                 cover={item?.album?.coverUrl}
                 year={String(item?.album?.releaseDate)}
+                        color={item?.album?.color}
+                        editionSize={item?.album?.editionSize ?? item?.editionSize}
+                        variantLabel={item?.album?.vinylVariant?.nameFR || item?.album?.vinylVariant?.nameEN}
                 href={`/collection/album/${item.id}`}
                 className="w-full"
               />

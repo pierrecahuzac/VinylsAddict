@@ -36,6 +36,10 @@ export interface AlbumProps {
   id: string;
   year: string;
   color?: string;
+  /** Tirage de l'édition (« 500 exemplaires »), quand il est connu. */
+  editionSize?: number | null;
+  /** Variante de format (ex. « LP », « Boxset »), quand elle est connue. */
+  variantLabel?: string;
   /** Lien de la fiche : rend la carte ouvrable en nouvel onglet (clic molette, Ctrl+clic). */
   href?: string;
   onClick?: () => void;

@@ -286,13 +286,15 @@ export const parseReleasedDate = (released) => {
   return { year, month, day };
 };
 
-const buildEdition = (release) => {
+export const buildEdition = (release) => {
   const vinylFormat =
     (release.formats || []).find((format) => /vinyl/i.test(format.name || "")) ||
     release.formats?.[0] ||
     {};
   const descriptions = vinylFormat.descriptions || [];
-  const haystack = [vinylFormat.text, ...descriptions]
+  // La couleur est parfois dans les notes plutôt que dans le format
+  // (« Black vinyl edition », « First pressing. Blue vinyl… »).
+  const haystack = [vinylFormat.text, ...descriptions, release.notes]
     .filter(Boolean)
     .join(" ")
     .toLowerCase();

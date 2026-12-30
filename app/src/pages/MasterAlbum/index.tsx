@@ -11,12 +11,15 @@ import {
   IoCloseOutline,
   IoCreateOutline,
   IoOpenOutline,
-  IoTrashOutline
+  IoTrashOutline,
+  IoMusicalNotesOutline
 } from "react-icons/io5";
 import { useUser } from "../../contexts/userContext";
 import BackButton from "../../components/BackButton/index.tsx";
 import { AlbumEditModal, AlbumDeleteModal } from "../../components/AlbumModals";
 import { translateColorToFr } from "../../lib/color";
+import ColorSwatch from "../../components/ColorSwatch/index.tsx";
+import OtherCopies from "../../components/OtherCopies/index.tsx";
 import { formatReleaseDate } from "../../lib/releaseDate";
 import { discogsReleaseUrl } from "../../lib/discogs";
 import { IoTrendingUpOutline } from "react-icons/io5";
@@ -454,12 +457,31 @@ const MasterAlbum = () => {
               </p>
             </div>
           </div>
+          <div className="bg-white/5 backdrop-blur-md p-5 rounded-2xl border border-white/10 flex items-start gap-4">
+            <IoMusicalNotesOutline className="text-[#10b981] mt-1 shrink-0" size={20} aria-hidden />
+            <div>
+              <p className="text-xs text-gray-400 uppercase tracking-wider font-bold">Style</p>
+              <p className="text-gray-100">
+                {masterAlbumDetails?.styles?.length
+                  ? masterAlbumDetails.styles.map((s) => s.nameFR || s.name).join(", ")
+                  : "Non précisé"}
+              </p>
+              {masterAlbumDetails?.genres?.length ? (
+                <p className="text-xs text-gray-500 mt-0.5">
+                  Genre : {masterAlbumDetails.genres.map((g) => g.nameFR || g.name).join(", ")}
+                </p>
+              ) : null}
+            </div>
+          </div>
           {masterAlbumDetails?.color && (
             <div className="bg-white/5 backdrop-blur-md p-5 rounded-2xl border border-white/10 flex items-start gap-4">
               <IoDiscOutline className="text-[#10b981] mt-1 shrink-0" size={20} aria-hidden />
               <div>
                 <p className="text-xs text-gray-400 uppercase tracking-wider font-bold">Couleur</p>
-                <p className="text-gray-100">{translateColorToFr(masterAlbumDetails.color)}</p>
+                <p className="text-gray-100 inline-flex items-center gap-2">
+                  <ColorSwatch color={masterAlbumDetails.color} />
+                  {translateColorToFr(masterAlbumDetails.color)}
+                </p>
               </div>
             </div>
           )}
@@ -494,6 +516,8 @@ const MasterAlbum = () => {
             </a>
           )}
         </div>
+
+        <OtherCopies title={masterAlbumDetails?.title} currentId={masterAlbumDetails?.id} />
 
         {/* Tags */}
         <div className="flex flex-wrap justify-center gap-2">
