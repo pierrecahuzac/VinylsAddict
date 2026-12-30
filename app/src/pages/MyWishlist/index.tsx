@@ -105,6 +105,9 @@ const MyWishlist = () => {
         artist={album.artist}
         cover={album.coverUrl}
         year={String(album.releaseDate)}
+        color={album.color}
+        editionSize={album.editionSize}
+        variantLabel={album.vinylVariant?.nameFR || album.vinylVariant?.nameEN}
         href={`/album/${album.id}`}
         className="w-full"
         isListItem={false}

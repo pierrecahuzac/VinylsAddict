@@ -57,6 +57,10 @@ L'application permet aux utilisateurs de :
 4. **Gestion des utilisateurs :** Inscription, authentification et accès basé sur les rôles (USER, ADMIN).
 5. **Métadonnées :** Modélisation complète des données pour les albums (format, genre, style, variantes).
 
+### Vocabulaire partagé (FR)
+- **Fiche catalogue** : l'album générique et partagé du catalogue (page `/album/:id`, modèle `Album`) — anciennement dit « coquille ». Visible par tout le monde, sans prix/état/photos personnels.
+- **Mon exemplaire** : l'album de la collection de l'utilisateur connecté (page `/collection/album/:id`, modèle `UserAlbum`) — avec son prix, son état, ses photos et ses notes.
+
 ### Structure de la base de données (Modèles clés)
 - `User` : Gère l'authentification, le profil et les rôles.
 - `Album` : Modèle de base pour tous les albums.

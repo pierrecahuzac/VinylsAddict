@@ -2,6 +2,8 @@ import axios from "axios";
 import { useEffect, useRef, useState, type ChangeEvent, type MouseEvent, type SyntheticEvent } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { translateColorToFr } from "../../lib/color";
+import ColorSwatch from "../../components/ColorSwatch/index.tsx";
+import OtherCopies from "../../components/OtherCopies/index.tsx";
 import { 
   IoTrashOutline, 
   IoCalendarOutline, 
@@ -20,6 +22,8 @@ import {
   IoChevronForwardOutline,
   IoTrendingUpOutline,
   IoOpenOutline,
+  IoHeart,
+  IoHeartOutline,
 } from "react-icons/io5";
 import { useUser } from "../../contexts/userContext";
 import useToast from "../../hooks/useToast";
@@ -106,6 +110,7 @@ const MyAlbumDetails = () => {
   const lightboxClosingRef = useRef(false);
   const editModalRef = useRef<HTMLDivElement>(null);
   const deleteModalRef = useRef<HTMLDivElement>(null);
+  const [isWishlisted, setIsWishlisted] = useState(false);
   const [updatingSigned, setUpdatingSigned] = useState(false);
   const [updatingGifted, setUpdatingGifted] = useState(false);
   const [updatingEditionSize, setUpdatingEditionSize] = useState(false);
@@ -153,6 +158,48 @@ const MyAlbumDetails = () => {
     getAllMetadata();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [albumId, userIsLogged]);
+
+  // Cœur wishlist sur l'exemplaire : même bascule que sur la fiche catalogue
+  // (vide = hors wishlist, plein = en wishlist, reclic = retrait).
+  useEffect(() => {
+    const masterId = data?.userAlbum?.album?.id || data?.album?.id;
+    if (!masterId || !userIsLogged) return;
+    let cancelled = false;
+    (async () => {
+      try {
+        const response = await axios.get(
+          `${import.meta.env.VITE_BACKEND_URL_DEV}/wishlists/albums/check/${masterId}`,
+          { withCredentials: true },
+        );
+        if (!cancelled) {
+          setIsWishlisted(
+            response.data.wishlisted === true ||
+              response.data.message === "Album présent dans la wishlist",
+          );
+        }
+      } catch {
+        if (!cancelled) setIsWishlisted(false);
+      }
+    })();
+    return () => { cancelled = true; };
+  }, [data, userIsLogged]);
+
+  const toggleWishlist = async () => {
+    const masterId = data?.userAlbum?.album?.id || data?.album?.id;
+    if (!masterId) return;
+    try {
+      if (isWishlisted) {
+        await axios.delete(`${import.meta.env.VITE_BACKEND_URL_DEV}/wishlists/${masterId}`, { withCredentials: true });
+        setIsWishlisted(false);
+      } else {
+        await axios.post(`${import.meta.env.VITE_BACKEND_URL_DEV}/wishlists/${masterId}`, {}, { withCredentials: true });
+        setIsWishlisted(true);
+      }
+    } catch (err) {
+      console.error("Bascule wishlist impossible :", err);
+      onError("Impossible de mettre à jour la wishlist.");
+    }
+  };
 
   // Prix estimé du vinyle : suggestions Discogs basées sur les ventes
   // finalisées (état de l'exemplaire). Résolution de l'id Discogs côté API
@@ -642,6 +689,19 @@ const MyAlbumDetails = () => {
           <BackButton fallback="/collection" className="text-white" />
         </div>
 
+        {userIsLogged && (
+          <button
+            type="button"
+            onClick={toggleWishlist}
+            aria-pressed={isWishlisted}
+            aria-label={isWishlisted ? "Retirer de la wishlist" : "Ajouter à la wishlist"}
+            title={isWishlisted ? "Retirer de la wishlist" : "Ajouter à la wishlist"}
+            className="absolute top-4 right-4 z-10 flex items-center justify-center w-11 h-11 rounded-full bg-black/60 backdrop-blur-md border border-white/15 text-red-500 shadow-lg transition-transform hover:scale-110 active:scale-95"
+          >
+            {isWishlisted ? <IoHeart size={22} aria-hidden /> : <IoHeartOutline size={22} aria-hidden />}
+          </button>
+        )}
+
         <div className="absolute bottom-0 left-0 p-6 w-full">
           <p className="text-[#10b981] text-sm font-bold uppercase tracking-[0.2em] mb-2 drop-shadow-lg">
             Ma Collection
@@ -852,9 +912,24 @@ const MyAlbumDetails = () => {
                 <span className="text-gray-100 font-medium truncate">{album?.format?.name || "—"}</span>
               </div>
               <div className="flex items-center gap-3 text-sm">
+                <IoMusicalNotesOutline className="text-[#10b981] shrink-0" size={18} aria-hidden />
+                <span className="text-gray-400 mr-2 shrink-0">Style :</span>
+                <span className="text-gray-100 font-medium truncate">
+                  {album?.styles?.length
+                    ? album.styles.map((s) => s.nameFR || s.name).join(", ")
+                    : "Non précisé"}
+                  {album?.genres?.length
+                    ? ` · ${album.genres.map((g) => g.nameFR || g.name).join(", ")}`
+                    : ""}
+                </span>
+              </div>
+              <div className="flex items-center gap-3 text-sm">
                 <IoColorPaletteOutline className="text-[#10b981] shrink-0" size={18} aria-hidden />
                 <span className="text-gray-400 mr-2 shrink-0">Couleur :</span>
-                <span className="text-gray-100 font-medium truncate">{translateColorToFr(album?.color) || "Standard"}</span>
+                <span className="inline-flex items-center gap-2 text-gray-100 font-medium truncate">
+                  <ColorSwatch color={album?.color} />
+                  {translateColorToFr(album?.color) || "Standard"}
+                </span>
               </div>
               <div className="flex items-center gap-3 text-sm">
                 <IoAlbumsOutline className="text-[#10b981] shrink-0" size={18} aria-hidden />
@@ -868,6 +943,8 @@ const MyAlbumDetails = () => {
               </div>
             </div>
           </div>
+
+          <OtherCopies title={album?.title} currentId={album?.id} />
 
           {/* Genres & Styles Section */}
           <div className="space-y-3 pt-2">
