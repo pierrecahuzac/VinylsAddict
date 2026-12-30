@@ -1,5 +1,5 @@
 import prisma from "../database/prismaClient.js";
-import { DiscogsService, parseReleasedDate } from "./discogs.service.js";
+import { DiscogsService, buildEdition, parseReleasedDate } from "./discogs.service.js";
 
 const buildWhere = ({ artist, title, q }) => {
   const where = {};
@@ -54,8 +54,68 @@ const enrichReleaseDate = async (album) => {
   }
 };
 
+// Édition (couleur du vinyle) : même enrichissement paresseux que la date.
+// Beaucoup d'albums antérieurs au champ `color` (ou créés sans passer par la
+// sélection Discogs) n'ont aucune couleur alors que leur release Discogs la
+// décrit (« Blue [Translucent] », « Clear With Turquoise… »). À l'ouverture
+// d'une fiche, on complète si Discogs la connaît — sans jamais écraser une
+// couleur saisie à la main (garde-fou `color: null` sur l'écriture).
+const enrichEdition = async (album) => {
+  if (!album?.discogsId || album.color) return album;
+  try {
+    const release = await DiscogsService.getRelease(album.discogsId);
+    const color = buildEdition(release).color;
+    if (!color) return album;
+    await prisma.album.updateMany({
+      where: { id: album.id, color: null },
+      data: { color },
+    });
+    return { ...album, color };
+  } catch {
+    return album;
+  }
+};
+
+// Styles musicaux : même enrichissement paresseux. La quasi-totalité des
+// fiches catalogue antérieures à la création auto des styles n'en a aucun
+// alors que leur release Discogs les décrit (`styles`). À l'ouverture d'une
+// fiche sans style, on lie ceux de Discogs — créés dans la taxonomie s'ils
+// sont inconnus, rattachés au genre de l'album (requis par le schéma).
+// Jamais d'écrasement : on ne complète que si `styles` est vide.
+const enrichStyles = async (album) => {
+  if (!album?.discogsId || album.styles?.length) return album;
+  const genreId = album.genres?.[0]?.id;
+  if (!genreId) return album;
+  try {
+    const release = await DiscogsService.getRelease(album.discogsId);
+    const names = [
+      ...new Set((release?.styles || []).map((s) => String(s).trim()).filter(Boolean)),
+    ];
+    if (!names.length) return album;
+    const styles = [];
+    for (const name of names) {
+      styles.push(
+        await prisma.style.upsert({
+          where: { name },
+          update: {},
+          create: { name, genreId },
+        }),
+      );
+    }
+    await prisma.album.update({
+      where: { id: album.id },
+      data: { styles: { connect: styles.map((s) => ({ id: s.id })) } },
+    });
+    return { ...album, styles };
+  } catch {
+    return album;
+  }
+};
+
 export const AlbumService = {
   enrichReleaseDate,
+  enrichEdition,
+  enrichStyles,
   getById: async (id) => prisma.album.findUnique({ where: { id } }),
   getUser: async (id) => prisma.user.findUnique({ where: { id } }),
   getAll: async ({ artist, title, q, take, skip, sort, order }) =>
@@ -73,9 +133,11 @@ export const AlbumService = {
       where: { id },
       include: { format: true, genres: true, styles: true, vinylVariant: true },
     });
-    // Ouverture d'une fiche catalogue : complète la date précise si
-    // Discogs la connaît (voir enrichReleaseDate).
-    return album ? enrichReleaseDate(album) : album;
+    // Ouverture d'une fiche catalogue : complète la date précise,
+    // l'édition (couleur) et les styles si Discogs les connaît.
+    if (!album) return album;
+    const enriched = await enrichReleaseDate(album);
+    return enrichStyles(await enrichEdition(enriched));
   },
   create: async (userId, data) => {
     return prisma.$transaction(async (tx) => {

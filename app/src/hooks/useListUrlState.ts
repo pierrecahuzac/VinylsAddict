@@ -1,4 +1,4 @@
-import { useCallback } from "react";
+import { useCallback, useMemo } from "react";
 import { useSearchParams } from "react-router-dom";
 import {
   formatSortParam,
@@ -13,7 +13,11 @@ type SortUpdater = SortState | null | ((current: SortState | null) => SortState 
 // useState local que le démontage de la page réinitialise.
 export const useListUrlState = () => {
   const [searchParams, setSearchParams] = useSearchParams();
-  const sort = parseSortParam(searchParams.get("tri"));
+  const triParam = searchParams.get("tri");
+  // Mémoïsé sur la chaîne brute : parseSortParam crée un nouvel objet à
+  // chaque appel — sans ça, les useEffect dépendant de `sort` bouclent
+  // à chaque rendu (requêtes API en boucle sur le Catalogue).
+  const sort = useMemo(() => parseSortParam(triParam), [triParam]);
   const query = searchParams.get("q") ?? "";
 
   const setSort = useCallback(

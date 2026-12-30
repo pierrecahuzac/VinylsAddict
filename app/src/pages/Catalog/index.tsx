@@ -427,8 +427,10 @@ const Catalog = () => {
                         cover={item.coverUrl}
                         year={String(item.releaseDate)}
                         color={item.color}
+                        editionSize={item.editionSize}
+                        variantLabel={item.vinylVariant?.nameFR || item.vinylVariant?.nameEN}
                         isWishlisted={userIsLogged && wishlistAlbumIds.has(item.id)}
-                        onToggleWishlist={toggleWishlistAlbum}
+                        onToggleWishlist={userIsLogged ? toggleWishlistAlbum : undefined}
                         isOwned={userIsLogged && ownedAlbumIds.has(item.id)}
                         href={`/album/${item.id}`}
                         className="w-full"
@@ -452,8 +454,10 @@ const Catalog = () => {
                   cover={item.coverUrl}
                   year={String(item.releaseDate)}
                   color={item.color}
+                  editionSize={item.editionSize}
+                  variantLabel={item.vinylVariant?.nameFR || item.vinylVariant?.nameEN}
                   isWishlisted={userIsLogged && wishlistAlbumIds.has(item.id)}
-                  onToggleWishlist={toggleWishlistAlbum}
+                  onToggleWishlist={userIsLogged ? toggleWishlistAlbum : undefined}
                   isOwned={userIsLogged && ownedAlbumIds.has(item.id)}
                   href={`/album/${item.id}`}
                   className="w-full"
