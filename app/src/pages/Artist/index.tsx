@@ -83,7 +83,7 @@ const Artist = () => {
           )}
         </div>
         {bio && (
-          <div className="max-w-2xl">
+          <div className="w-full">
             <p className={`text-sm leading-relaxed text-gray-300 ${bioExpanded ? "" : "line-clamp-3"}`}>
               {bio}
             </p>

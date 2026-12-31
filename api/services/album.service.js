@@ -133,6 +133,53 @@ const enrichStyles = async (album) => {
   }
 };
 
+
+// Traduction FR des bios Discogs (souvent en anglais). MyMemory :
+// gratuit sans clé, limite ~500 caractères par requête — on découpe
+// en morceaux (paragraphes/phrases) et on traduit séquentiellement.
+// Best-effort : tout échec retombe sur le texte d'origine du morceau.
+const looksFrench = (text) => {
+  const en = (text.match(/\b(the|and|from|with|band|was|were|formed)\b/gi) || []).length;
+  const fr = (text.match(/\b(le|la|les|des|groupe|formé|fondé|avec|dans)\b/gi) || []).length;
+  return fr > en;
+};
+
+const translateChunk = async (chunk) => {
+  try {
+    const url = `https://api.mymemory.translated.net/get?q=${encodeURIComponent(chunk)}&langpair=en|fr`;
+    const res = await fetch(url, { signal: AbortSignal.timeout(8000) });
+    if (!res.ok) return chunk;
+    const json = await res.json();
+    const translated = json?.responseData?.translatedText;
+    if (json?.responseStatus !== 200 || !translated || /INVALID|QUOTA|MYMEMORY WARNING/i.test(translated)) {
+      return chunk;
+    }
+    return translated.trim();
+  } catch {
+    return chunk;
+  }
+};
+
+const translateToFrench = async (text) => {
+  if (!text || looksFrench(text)) return text;
+  const chunks = [];
+  for (const para of text.split(/\r?\n\r?\n/)) {
+    let current = "";
+    for (const sentence of para.split(/(?<=[.!?])\s+/)) {
+      if ((current + " " + sentence).trim().length > 450) {
+        if (current.trim()) chunks.push(current.trim());
+        current = sentence;
+      } else {
+        current = (current + " " + sentence).trim();
+      }
+    }
+    if (current.trim()) chunks.push(current.trim());
+  }
+  const translated = [];
+  for (const chunk of chunks) translated.push(await translateChunk(chunk));
+  return translated.join("\n\n");
+};
+
 export const AlbumService = {
   enrichReleaseDate,
   enrichEdition,
@@ -145,9 +192,22 @@ export const AlbumService = {
     const clean = String(name || "").trim();
     if (!clean) return null;
     const existing = await prisma.artist.findUnique({ where: { name: clean } });
-    if (existing?.bio) return existing.bio;
-    const bio = await DiscogsService.getArtistBio(clean);
-    if (!bio) return null;
+    if (existing?.bio) {
+      // Bio déjà en base mais en anglais (cache antérieur à la traduction) :
+      // on la retraduit une fois et on met à jour.
+      if (looksFrench(existing.bio)) return existing.bio;
+      const translated = await translateToFrench(existing.bio);
+      if (translated !== existing.bio) {
+        await prisma.artist.update({ where: { id: existing.id }, data: { bio: translated } });
+      }
+      return translated;
+    }
+    const rawBio = await DiscogsService.getArtistBio(clean);
+    if (!rawBio) return null;
+    // Les bios Discogs sont le plus souvent en anglais : on les traduit
+    // en français (MyMemory, gratuit sans clé) avant de les persister —
+    // best-effort : en cas d'échec on garde le texte d'origine.
+    const bio = await translateToFrench(rawBio);
     await prisma.artist.upsert({ where: { name: clean }, update: { bio }, create: { name: clean, bio } });
     return bio;
   },
