@@ -55,6 +55,17 @@ const AlbumController = {
       return res.status(500).json({ error: "Erreur serveur lors de la récupération des données." });
     }
   },
+  // Bio courte d'un artiste (?name=) : base, sinon Discogs (paresseux).
+  getArtistBio: async (req, res) => {
+    try {
+      const name = String(req.query.name || "").trim();
+      if (!name) return res.status(400).json({ message: "name est requis." });
+      const bio = await AlbumService.getArtistBio(name);
+      return res.status(200).json({ name, bio: bio || null });
+    } catch (error) {
+      return res.status(200).json({ name: req.query.name || "", bio: null });
+    }
+  },
   getAllAlbums: async (req, res) => {
     try {
       const { artist, title, q } = req.query;
