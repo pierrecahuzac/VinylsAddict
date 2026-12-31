@@ -4,7 +4,6 @@ import Album from "../../components/Album";
 import { useNavigate } from "react-router";
 import type { AlbumData } from "../../types/album";
 import { IoTrashOutline, IoCloseOutline } from "react-icons/io5";
-import { ALBUM_GRID_CLASS } from "../../lib/layout.ts";
 import AlphabetIndex from "../../components/AlphabetIndex/index.tsx";
 import SearchFilter from "../../components/SearchFilter/index.tsx";
 import SortBar from "../../components/SortBar/index.tsx";
@@ -99,7 +98,7 @@ const MyWishlist = () => {
 
   const renderAlbumCard = (album: WishlistEntry) => (
     <div key={album.wishlistId} role="listitem" className="relative group">
-      <Album
+      <Album variant="row"
         id={album.id}
         title={album.title}
         artist={album.artist}
@@ -210,7 +209,7 @@ const MyWishlist = () => {
                   <h2 className="mb-3 border-b border-white/10 pb-1 text-lg font-black text-[#10b981]">
                     {group.letter}
                   </h2>
-                  <div role="list" className={ALBUM_GRID_CLASS}>
+                  <div role="list" className="flex flex-col gap-1">
                     {group.items.map(renderAlbumCard)}
                   </div>
                 </section>
@@ -219,7 +218,7 @@ const MyWishlist = () => {
             <AlphabetIndex groups={groups} onSelect={scrollToLetter} />
           </div>
         ) : (
-          <div role="list" className={ALBUM_GRID_CLASS}>
+          <div role="list" className="flex flex-col gap-1">
             {displayAlbums.map(renderAlbumCard)}
           </div>
         )}

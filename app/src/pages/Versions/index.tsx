@@ -4,7 +4,6 @@ import axios from "axios";
 import Album from "../../components/Album/index.tsx";
 import ArtistLinks from "../../components/ArtistLinks/index.tsx";
 import { IoArrowBackOutline, IoOpenOutline } from "react-icons/io5";
-import { ALBUM_GRID_CLASS } from "../../lib/layout.ts";
 import { translateColorToFr } from "../../lib/color.ts";
 import { discogsReleaseUrl } from "../../lib/discogs.ts";
 
@@ -87,12 +86,12 @@ const Versions = () => {
             Aucune version trouvée pour {decodedTitle}.
           </p>
         ) : (
-          <div role="list" className={ALBUM_GRID_CLASS}>
+          <div role="list" className="flex flex-col gap-1">
             {albums.map((item) => {
               const discogsUrl = discogsReleaseUrl(item.discogsId);
               return (
               <div key={item.id} role="listitem" className="relative">
-                <Album
+                <Album variant="row"
                   id={item.id}
                   title={item.title}
                   artist={item.artist}

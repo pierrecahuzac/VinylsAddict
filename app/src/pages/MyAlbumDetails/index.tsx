@@ -773,7 +773,7 @@ const MyAlbumDetails = () => {
                       ? "Dernier prix connu"
                       : "Prix estimé (marché)"}
                   </p>
-                  <p className="text-lg font-bold text-amber-400">
+                  <p className="text-lg font-semibold text-gray-200">
                     {formatMarketPrice(marketPrice.value, marketPrice.currency)}
                   </p>
                   {(marketPrice.label || marketPrice.at) && (
@@ -909,18 +909,6 @@ const MyAlbumDetails = () => {
                 <IoDiscOutline className="text-[#10b981] shrink-0" size={18} aria-hidden />
                 <span className="text-gray-400 mr-2 shrink-0">Format :</span>
                 <span className="text-gray-100 font-medium truncate">{album?.format?.name || "—"}</span>
-              </div>
-              <div className="flex items-center gap-3 text-sm">
-                <IoMusicalNotesOutline className="text-[#10b981] shrink-0" size={18} aria-hidden />
-                <span className="text-gray-400 mr-2 shrink-0">Style :</span>
-                <span className="text-gray-100 font-medium truncate">
-                  {album?.styles?.length
-                    ? album.styles.map((s) => s.nameFR || s.name).join(", ")
-                    : "Non précisé"}
-                  {album?.genres?.length
-                    ? ` · ${album.genres.map((g) => g.nameFR || g.name).join(", ")}`
-                    : ""}
-                </span>
               </div>
               <div className="flex items-center gap-3 text-sm">
                 <IoColorPaletteOutline className="text-[#10b981] shrink-0" size={18} aria-hidden />

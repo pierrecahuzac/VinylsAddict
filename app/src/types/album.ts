@@ -36,6 +36,8 @@ export interface AlbumProps {
   id: string;
   year: string;
   color?: string;
+  /** Présentation : vignette grille (défaut) ou ligne façon Bubble (pochette à gauche, titre + artiste à côté). */
+  variant?: "grid" | "row";
   /** Tirage de l'édition (« 500 exemplaires »), quand il est connu. */
   editionSize?: number | null;
   /** Variante de format (ex. « LP », « Boxset »), quand elle est connue. */
