@@ -223,7 +223,23 @@ const matchDiscogsGenre = (
 ) => {
   const discogsGenres = (release.genres || []).map(normalize);
   const discogsStyles = (release.styles || []).map(normalize).join(" ");
+  const discogsStyleSet = new Set((release.styles || []).map(normalize));
 
+  // Discogs liste ses genres dans un ordre arbitraire (« Electronic,
+  // Rock, Folk… » pour Alba) : prendre le premier match donnait
+  // Electronic. On choisit plutôt le genre dont les mots-clés
+  // correspondent le mieux aux styles de la release (Folk/Folk Rock
+  // → Rock plutôt qu'Ambient → Electronic) ; à égalité, l'ordre
+  // Discogs décide. (Pas les styles de notre taxonomie : ils peuvent
+  // être rattachés au mauvais genre, ex. « folk » sous Electronic.)
+  const GENRE_KEYWORDS: Record<string, string[]> = {
+    rock: ["folk", "rock", "metal", "punk", "indie", "grunge", "hardcore", "blues", "shoegaze"],
+    electronic: ["house", "techno", "trance", "electro", "downtempo", "ambient", "idm", "synth", "breakbeat"],
+    jazz: ["jazz", "fusion", "bop", "swing"],
+    classical: ["classical", "orchestral", "baroque"],
+    hiphop: ["hip hop", "rap", "trap"],
+  };
+  let best: { id: string; score: number } | null = null;
   for (const discogsGenre of discogsGenres) {
     let target = GENRE_ALIASES[discogsGenre];
     if (discogsGenre === "funk soul") {
@@ -240,10 +256,15 @@ const matchDiscogsGenre = (
         normalize(genre.name || "") === targetName ||
         normalize(genre.nameFR || "") === targetName,
     );
-    if (found) return found.id;
+    if (!found) continue;
+    const keywords = GENRE_KEYWORDS[targetName] || [targetName];
+    const score = [...discogsStyleSet].filter((style) =>
+      keywords.some((k) => style.includes(k)),
+    ).length;
+    if (!best || score > best.score) best = { id: found.id, score };
   }
 
-  return "";
+  return best?.id || "";
 };
 
 const matchDiscogsStyle = (
