@@ -68,6 +68,9 @@ model Album {
 model Artist {
   id    String @id @default(uuid())
   name  String @unique
+  // Bio courte Discogs, récupérée paresseusement à l'ouverture de la
+  // page artiste (voir AlbumService.getArtistBio).
+  bio   String?
   albums Album[] @relation("AlbumArtists")
 }
 

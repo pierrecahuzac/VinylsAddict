@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import axios from "axios";
 import Album from "../../components/Album/index.tsx";
-import { IoArrowBackOutline } from "react-icons/io5";
+import { IoArrowBackOutline, IoChevronDown, IoChevronUp } from "react-icons/io5";
 import { ALBUM_GRID_CLASS } from "../../lib/layout.ts";
 
 interface ArtistAlbum {
@@ -20,6 +20,8 @@ const Artist = () => {
   const artistName = name ? decodeURIComponent(name) : "";
   const [albums, setAlbums] = useState<ArtistAlbum[]>([]);
   const [isLoading, setIsLoading] = useState(true);
+  const [bio, setBio] = useState<string | null>(null);
+  const [bioExpanded, setBioExpanded] = useState(false);
 
   useEffect(() => {
     const fetchArtistAlbums = async () => {
@@ -39,6 +41,23 @@ const Artist = () => {
       }
     };
     fetchArtistAlbums();
+  }, [artistName]);
+
+  useEffect(() => {
+    if (!artistName) return;
+    let cancelled = false;
+    (async () => {
+      try {
+        const res = await axios.get(
+          `${import.meta.env.VITE_BACKEND_URL_DEV}/albums/artist-bio?name=${encodeURIComponent(artistName)}`,
+          { withCredentials: true },
+        );
+        if (!cancelled) setBio(res.data?.bio || null);
+      } catch {
+        if (!cancelled) setBio(null);
+      }
+    })();
+    return () => { cancelled = true; };
   }, [artistName]);
 
 
@@ -63,6 +82,22 @@ const Artist = () => {
             </>
           )}
         </div>
+        {bio && (
+          <div className="max-w-2xl">
+            <p className={`text-sm leading-relaxed text-gray-300 ${bioExpanded ? "" : "line-clamp-3"}`}>
+              {bio}
+            </p>
+            <button
+              type="button"
+              onClick={() => setBioExpanded((v) => !v)}
+              aria-expanded={bioExpanded}
+              className="mt-1 inline-flex items-center gap-1 text-xs font-bold text-[#10b981] hover:underline"
+            >
+              {bioExpanded ? "Réduire" : "Lire la suite"}
+              {bioExpanded ? <IoChevronUp size={14} aria-hidden /> : <IoChevronDown size={14} aria-hidden />}
+            </button>
+          </div>
+        )}
       </header>
 
       <section className="w-full">

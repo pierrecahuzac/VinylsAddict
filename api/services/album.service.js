@@ -139,6 +139,18 @@ export const AlbumService = {
   enrichStyles,
   getById: async (id) => prisma.album.findUnique({ where: { id }, include: { artists: true } }).then(mapAlbum),
   getUser: async (id) => prisma.user.findUnique({ where: { id } }),
+  // Bio d'un artiste : lue en base, sinon récupérée paresseusement
+  // depuis Discogs et persistée (best-effort, jamais bloquant).
+  getArtistBio: async (name) => {
+    const clean = String(name || "").trim();
+    if (!clean) return null;
+    const existing = await prisma.artist.findUnique({ where: { name: clean } });
+    if (existing?.bio) return existing.bio;
+    const bio = await DiscogsService.getArtistBio(clean);
+    if (!bio) return null;
+    await prisma.artist.upsert({ where: { name: clean }, update: { bio }, create: { name: clean, bio } });
+    return bio;
+  },
   getAll: async ({ artist, title, q, take, skip, sort, order }) =>
     prisma.album.findMany({
       where: buildWhere({ artist, title, q }),
