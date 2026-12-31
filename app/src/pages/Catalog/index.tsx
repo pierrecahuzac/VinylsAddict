@@ -17,8 +17,8 @@ import Album from "../../components/Album/index.tsx";
 import Modale from "../../components/Modale/index.tsx";
 import { IoAddOutline, IoChevronBack, IoChevronForward, IoTimeOutline } from "react-icons/io5";
 import AddAlbumFab from "../../components/AddAlbumFab/index.tsx";
-import { ALBUM_GRID_CLASS } from "../../lib/layout.ts";
 import AlphabetIndex from "../../components/AlphabetIndex/index.tsx";
+import Shelf from "../../components/Shelf/index.tsx";
 import SearchFilter from "../../components/SearchFilter/index.tsx";
 import SortBar from "../../components/SortBar/index.tsx";
 import { matchesSearch } from "../../lib/search.ts";
@@ -417,9 +417,9 @@ const Catalog = () => {
                   <h3 className="mb-3 border-b border-white/10 pb-1 text-lg font-black text-[#10b981]">
                     {group.letter}
                   </h3>
-                  <div role="list" className={ALBUM_GRID_CLASS}>
+                  <div role="list" className="flex flex-col gap-1">
                     {group.items.map((item: AlbumData) => (
-                      <Album
+                      <Album variant="row"
                         id={item.id}
                         key={item.id}
                         title={item.title}
@@ -437,6 +437,7 @@ const Catalog = () => {
                       />
                     ))}
                   </div>
+                  <Shelf />
                 </section>
               ))}
             </div>
@@ -444,9 +445,9 @@ const Catalog = () => {
           </div>
         ) : (
           <>
-            <div role="list" className={ALBUM_GRID_CLASS}>
+            <div role="list" className="flex flex-col gap-1">
               {displayAlbums.map((item: AlbumData) => (
-                <Album
+                <Album variant="row"
                   id={item.id}
                   key={item.id}
                   title={item.title}

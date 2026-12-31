@@ -21,10 +21,115 @@ const Album = ({
   onToggleWishlist,
   isOwned,
   isListItem = true,
+  variant = "grid",
 }: AlbumProps) => {
   // Liséré de la couleur dominante autour de la pochette (même teinte que la
   // pastille du badge) : la version se repère d'un coup d'œil dans la grille.
   const swatch = colorSwatch(color);
+
+  // Présentation ligne façon Bubble : pochette à gauche, titre + artiste
+  // à côté, les albums empilés en colonne.
+  if (variant === "row") {
+    const metaParts = [
+      year && year !== "null" && year !== "undefined" ? year : null,
+      variantLabel,
+      editionSize ? `édition limitée à ${editionSize} ex.` : null,
+    ].filter(Boolean);
+    return (
+      <div
+        id={id}
+        role={isListItem ? "listitem" : undefined}
+        className={`group relative cursor-pointer ${className}`}
+      >
+        {href ? (
+          <Link
+            to={href}
+            className="absolute inset-0 z-10 rounded-2xl"
+            aria-label={`Voir ${title}${artist ? ` de ${artist}` : ""}`}
+          />
+        ) : (
+          <button
+            type="button"
+            onClick={() => onClick?.()}
+            className="absolute inset-0 z-10 rounded-2xl"
+            aria-label={`Voir ${title}${artist ? ` de ${artist}` : ""}`}
+          />
+        )}
+        {onToggleWishlist && (
+          <button
+            type="button"
+            onClick={(e) => {
+              e.preventDefault();
+              e.stopPropagation();
+              onToggleWishlist(id);
+            }}
+            aria-pressed={!!isWishlisted}
+            aria-label={isWishlisted ? "Retirer de la wishlist" : "Ajouter à la wishlist"}
+            title={isWishlisted ? "Retirer de la wishlist" : "Ajouter à la wishlist"}
+            className={`absolute top-2 right-2 z-20 flex items-center justify-center w-9 h-9 rounded-full bg-black/60 backdrop-blur-md border shadow-lg transition-all hover:scale-110 active:scale-95 ${
+              isWishlisted
+                ? "border-white/10 text-red-500"
+                : "border-white/15 text-white/80 hover:text-red-400"
+            }`}
+          >
+            {isWishlisted ? (
+              <IoHeart size={18} fill="currentColor" aria-hidden />
+            ) : (
+              <IoHeartOutline size={18} aria-hidden />
+            )}
+          </button>
+        )}
+        <div className="pointer-events-none flex items-center gap-3 rounded-2xl p-2 transition-colors group-hover:bg-white/5">
+          <div className="relative h-20 w-20 shrink-0 overflow-hidden rounded-xl bg-white/5 shadow-lg ring-1 ring-white/5 sm:h-24 sm:w-24">
+            <img
+              src={cover || "/placeholder.jpg"}
+              alt={`Pochette de ${title}`}
+              className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
+              loading="lazy"
+            />
+            {swatch && (
+              <span
+                aria-hidden
+                className="absolute inset-0 rounded-xl"
+                style={{ boxShadow: `inset 0 0 0 2px ${swatch}` }}
+              />
+            )}
+            {isOwned && (
+              <span
+                className="absolute top-1.5 left-1.5 z-10 flex h-7 w-7 items-center justify-center rounded-full bg-black/60 backdrop-blur-md border border-white/10 text-emerald-400 shadow-lg"
+                title="Dans ma collection"
+              >
+                <IoLibrary size={13} aria-hidden />
+                <span className="sr-only">Dans ma collection</span>
+              </span>
+            )}
+          </div>
+          <div className="min-w-0 flex-1 pr-10">
+            <h3 className="text-[15px] font-semibold leading-snug text-white line-clamp-2 group-hover:text-[#10b981] transition-colors">
+              {title}
+            </h3>
+            {artist && <p className="mt-0.5 truncate text-sm text-gray-300">{artist}</p>}
+            {(metaParts.length > 0 || color) && (
+              <p className="mt-1 flex flex-wrap items-center gap-x-2 text-[11px] font-medium text-gray-500">
+                {metaParts.map((part, i) => (
+                  <span key={i} className="inline-flex items-center gap-2">
+                    {i > 0 && <span aria-hidden>•</span>}
+                    {part}
+                  </span>
+                ))}
+                {color && (
+                  <span className="inline-flex items-center gap-1.5">
+                    <ColorSwatch color={color} />
+                    {translateColorToFr(color)}
+                  </span>
+                )}
+              </p>
+            )}
+          </div>
+        </div>
+      </div>
+    );
+  }
   return (
     <div
       id={id}
