@@ -11,8 +11,7 @@ import {
   IoCloseOutline,
   IoCreateOutline,
   IoOpenOutline,
-  IoTrashOutline,
-  IoMusicalNotesOutline
+  IoTrashOutline
 } from "react-icons/io5";
 import { useUser } from "../../contexts/userContext";
 import BackButton from "../../components/BackButton/index.tsx";
@@ -317,9 +316,10 @@ const MasterAlbum = () => {
           </p>
         </div>
 
-        {/* Actions */}
-        {userIsLogged && (
-          <div className="flex flex-wrap justify-center gap-3 w-full">
+        {/* Actions : collection / wishlist (+ édition si créateur) alignés */}
+        {(userIsLogged || masterAlbumDetails?.isOwner) && (
+          <div className="flex flex-wrap items-center justify-center gap-3 w-full">
+            {userIsLogged && (
             <button
               onClick={() =>
                 ownedUserAlbumId
@@ -337,97 +337,96 @@ const MasterAlbum = () => {
                 {ownedUserAlbumId ? "Dans ma collection" : "Posséder"}
               </span>
             </button>
-            <button
-              onClick={isWishlisted ? deleteAlbumFromWishlist : addAlbumToWishlist}
-              className={`flex items-center justify-center gap-2 px-6 py-3 rounded-full font-bold transition-all shadow-lg ${
-                isWishlisted
-                ? "bg-red-500/20 text-red-400 border border-red-500/50 hover:bg-red-500/30"
-                : "bg-white/10 text-white hover:bg-white/20 active:scale-95"
-              }`}
-            >
-              {isWishlisted ? <IoHeart size={20} aria-hidden /> : <IoHeartOutline size={20} aria-hidden />}
-              <span className="text-sm">{isWishlisted ? "En Wishlist" : "Wishlist"}</span>
-            </button>
+            )}
+            {userIsLogged && (
+              <button
+                onClick={isWishlisted ? deleteAlbumFromWishlist : addAlbumToWishlist}
+                className={`flex items-center justify-center gap-2 px-6 py-3 rounded-full font-bold transition-all shadow-lg ${
+                  isWishlisted
+                  ? "bg-red-500/20 text-red-400 border border-red-500/50 hover:bg-red-500/30"
+                  : "bg-white/10 text-white hover:bg-white/20 active:scale-95"
+                }`}
+              >
+                {isWishlisted ? <IoHeart size={20} aria-hidden /> : <IoHeartOutline size={20} aria-hidden />}
+                <span className="text-sm">{isWishlisted ? "En Wishlist" : "Wishlist"}</span>
+              </button>
+            )}
+            {/* Créateur / admin : édition et suppression, même rangée */}
+            {masterAlbumDetails?.isOwner && (
+              <>
+                <button
+                  onClick={() => setIsEditOpen(true)}
+                  className="flex items-center justify-center gap-2 px-6 py-3 rounded-full text-sm font-bold border border-white/15 text-gray-300 hover:bg-white/10 hover:text-white transition-all active:scale-95"
+                >
+                  <IoCreateOutline size={16} aria-hidden />
+                  Modifier la fiche
+                </button>
+                <button
+                  onClick={() => setIsDeleteOpen(true)}
+                  className="flex items-center justify-center gap-2 px-6 py-3 rounded-full text-sm font-bold border border-red-500/30 text-red-400 hover:bg-red-500/10 transition-all active:scale-95"
+                >
+                  <IoTrashOutline size={16} aria-hidden />
+                  Supprimer
+                </button>
+              </>
+            )}
           </div>
         )}
 
-        {/* Créateur / admin : édition et suppression de la fiche */}
-        {masterAlbumDetails?.isOwner && (
-          <div className="flex flex-wrap justify-center gap-3 w-full">
-            <button
-              onClick={() => setIsEditOpen(true)}
-              className="flex items-center justify-center gap-2 px-5 py-2 rounded-full text-sm font-bold border border-white/15 text-gray-300 hover:bg-white/10 hover:text-white transition-all"
-            >
-              <IoCreateOutline size={16} aria-hidden />
-              Modifier la fiche
-            </button>
-            <button
-              onClick={() => setIsDeleteOpen(true)}
-              className="flex items-center justify-center gap-2 px-5 py-2 rounded-full text-sm font-bold border border-red-500/30 text-red-400 hover:bg-red-500/10 transition-all"
-            >
-              <IoTrashOutline size={16} aria-hidden />
-              Supprimer
-            </button>
-          </div>
-        )}
-
-        {/* Prix estimé (marché Discogs) */}
+        {/* Prix estimé (marché Discogs) : une simple ligne de texte,
+            sans carte — une info parmi d'autres, pas un élément vedette. */}
         {(isFetchingPrice || marketPrice) && (
-          <div
-            data-testid="market-price"
-            className="w-full rounded-2xl border border-amber-400/30 bg-amber-400/10 p-4 space-y-1"
-          >
+          <div data-testid="market-price" className="w-full text-center">
             {isFetchingPrice ? (
-              <p role="status" className="text-center text-sm text-gray-400">
+              <p role="status" className="text-xs text-gray-500">
                 Estimation du prix…
               </p>
             ) : marketPrice ? (
               <>
-                <p className="flex items-center justify-center gap-1 text-[10px] font-black uppercase tracking-widest text-amber-400/80">
-                  <IoTrendingUpOutline size={12} aria-hidden />
-                  {marketPrice.source === "marketplace"
-                    ? "Prix demandé (marketplace)"
-                    : "Prix estimé (marché)"}
+                <p className="text-xs text-gray-400">
+                  <span className="inline-flex items-center gap-1">
+                    <IoTrendingUpOutline size={12} aria-hidden />
+                    {marketPrice.source === "marketplace"
+                      ? "Prix demandé (marketplace)"
+                      : "Prix estimé (marché)"}
+                  </span>{" "}
+                  :{" "}
+                  <span className="font-semibold text-gray-200">
+                    {formatMarketPrice(marketPrice.value, marketPrice.currency)}
+                  </span>
+                  <span className="text-gray-600">
+                    {" "}
+                    ·{" "}
+                    {marketPrice.source === "release_page"
+                      ? "moyenne des ventes"
+                      : marketPrice.source === "marketplace"
+                        ? `${marketPrice.label} · prix demandés`
+                        : marketPrice.source === "stored"
+                          ? `dernier prix connu${
+                              marketPrice.at
+                                ? ` (${new Date(marketPrice.at).toLocaleDateString("fr-FR")})`
+                                : ""
+                            }`
+                          : marketPrice.label}
+                    {marketPrice.low != null && marketPrice.high != null
+                      ? ` · de ${formatMarketPrice(marketPrice.low, marketPrice.currency)} à ${formatMarketPrice(marketPrice.high, marketPrice.currency)}`
+                      : ""}
+                    {marketPrice.lastSold ? ` · dernière vente : ${marketPrice.lastSold}` : ""}
+                  </span>
+                  {discogsUrl && (
+                    <>
+                      {" · "}
+                      <a
+                        href={discogsUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="text-gray-500 underline-offset-2 hover:text-gray-300 hover:underline"
+                      >
+                        Discogs ↗
+                      </a>
+                    </>
+                  )}
                 </p>
-                <p className="text-center text-2xl font-bold text-amber-400">
-                  {formatMarketPrice(marketPrice.value, marketPrice.currency)}
-                </p>
-                <p className="text-center text-[11px] text-gray-400">
-                  {marketPrice.source === "release_page"
-                    ? "Prix moyen des ventes"
-                    : marketPrice.source === "marketplace"
-                      ? `${marketPrice.label} · prix demandés, pas des ventes`
-                      : marketPrice.source === "stored"
-                        ? `Dernier prix connu${
-                            marketPrice.at
-                              ? ` · ${new Date(marketPrice.at).toLocaleDateString("fr-FR")}`
-                              : ""
-                          } · Discogs indisponible`
-                        : `Estimation · ${marketPrice.label}`}
-                </p>
-                {marketPrice.low != null && marketPrice.high != null && (
-                  <p className="text-center text-[11px] text-gray-500">
-                    de {formatMarketPrice(marketPrice.low, marketPrice.currency)} à{" "}
-                    {formatMarketPrice(marketPrice.high, marketPrice.currency)}
-                  </p>
-                )}
-                {marketPrice.lastSold && (
-                  <p className="text-center text-[11px] text-gray-600">
-                    Dernière vente : {marketPrice.lastSold}
-                  </p>
-                )}
-                {discogsUrl && (
-                  <p className="text-center">
-                    <a
-                      href={discogsUrl}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="text-[11px] text-gray-500 underline-offset-2 hover:text-amber-400 hover:underline"
-                    >
-                      Source : Discogs ↗
-                    </a>
-                  </p>
-                )}
               </>
             ) : null}
           </div>
@@ -451,22 +450,6 @@ const MasterAlbum = () => {
               <p className="text-gray-100 uppercase">
                 {masterAlbumDetails?.format?.name} {masterAlbumDetails?.format?.speed ? `(${masterAlbumDetails.format.speed} RPM)` : ""}
               </p>
-            </div>
-          </div>
-          <div className="bg-white/5 backdrop-blur-md p-5 rounded-2xl border border-white/10 flex items-start gap-4">
-            <IoMusicalNotesOutline className="text-[#10b981] mt-1 shrink-0" size={20} aria-hidden />
-            <div>
-              <p className="text-xs text-gray-400 uppercase tracking-wider font-bold">Style</p>
-              <p className="text-gray-100">
-                {masterAlbumDetails?.styles?.length
-                  ? masterAlbumDetails.styles.map((s) => s.nameFR || s.name).join(", ")
-                  : "Non précisé"}
-              </p>
-              {masterAlbumDetails?.genres?.length ? (
-                <p className="text-xs text-gray-500 mt-0.5">
-                  Genre : {masterAlbumDetails.genres.map((g) => g.nameFR || g.name).join(", ")}
-                </p>
-              ) : null}
             </div>
           </div>
           {masterAlbumDetails?.color && (
