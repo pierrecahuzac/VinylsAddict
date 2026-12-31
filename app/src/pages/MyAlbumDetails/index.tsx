@@ -4,6 +4,7 @@ import { useNavigate, useParams } from "react-router-dom";
 import { translateColorToFr } from "../../lib/color";
 import ColorSwatch from "../../components/ColorSwatch/index.tsx";
 import OtherCopies from "../../components/OtherCopies/index.tsx";
+import ArtistLinks from "../../components/ArtistLinks/index.tsx";
 import { 
   IoTrashOutline, 
   IoCalendarOutline, 
@@ -714,12 +715,10 @@ const MyAlbumDetails = () => {
               {album?.title}
             </button>
           </h1>
-          <button
-            onClick={() => album?.artist && navigate(`/artist/${encodeURIComponent(album.artist)}`)}
+          <ArtistLinks
+            artist={album?.artist}
             className="text-xl text-gray-300 drop-shadow-md hover:text-[#10b981] hover:underline text-left block"
-          >
-            {album?.artist}
-          </button>
+          />
         </div>
       </div>
 

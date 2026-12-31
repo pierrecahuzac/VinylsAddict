@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import axios from "axios";
 import Album from "../../components/Album/index.tsx";
+import ArtistLinks from "../../components/ArtistLinks/index.tsx";
 import { IoArrowBackOutline, IoOpenOutline } from "react-icons/io5";
 import { ALBUM_GRID_CLASS } from "../../lib/layout.ts";
 import { translateColorToFr } from "../../lib/color.ts";
@@ -62,12 +63,7 @@ const Versions = () => {
           {decodedTitle}
         </h1>
         {artist && (
-          <button
-            onClick={() => navigate(`/artist/${encodeURIComponent(artist)}`)}
-            className="text-sm text-[#10b981] hover:underline"
-          >
-            {artist}
-          </button>
+          <ArtistLinks artist={artist} className="text-sm text-[#10b981] hover:underline" />
         )}
         <div className="text-gray-400 text-sm">
           {isLoading ? (

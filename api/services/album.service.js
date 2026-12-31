@@ -1,15 +1,35 @@
 import prisma from "../database/prismaClient.js";
 import { DiscogsService, buildEdition, parseReleasedDate } from "./discogs.service.js";
 
+// Sépare la chaîne artiste (joinée par ", ") en noms ; ou accepte un
+// tableau de noms.
+const splitArtistNames = (artist) => {
+  if (Array.isArray(artist)) return artist.map((s) => String(s).trim()).filter(Boolean);
+  if (!artist) return [];
+  return String(artist)
+    .split(",")
+    .map((s) => s.trim())
+    .filter(Boolean);
+};
+
+// Album Prisma (avec `artists: Artist[]`) → payload API : expose
+// `artists` (liste des noms) en plus de `artist` (join), pour garder
+// la compatibilité avec les consommateurs existants.
+export const mapAlbum = (album) => {
+  if (!album) return album;
+  const names = (album.artists || []).map((a) => a.name);
+  return { ...album, artist: names.join(", "), artists: names };
+};
+
 const buildWhere = ({ artist, title, q }) => {
   const where = {};
-  if (artist) where.artist = { equals: String(artist), mode: "insensitive" };
+  if (artist) where.artists = { some: { name: String(artist) } };
   if (title) where.title = { equals: String(title), mode: "insensitive" };
   const search = q ? String(q).trim() : "";
   if (search) {
     where.OR = [
       { title: { contains: search, mode: "insensitive" } },
-      { artist: { contains: search, mode: "insensitive" } },
+      { artists: { some: { name: { contains: search, mode: "insensitive" } } } },
     ];
   }
   return where;
@@ -18,9 +38,10 @@ const buildWhere = ({ artist, title, q }) => {
 const buildOrderBy = (sort, order) => {
   const direction = order === "asc" ? "asc" : "desc";
   if (sort === "year") return { releaseDate: direction };
-  if (sort === "artist") return { artist: direction };
   if (sort === "title") return { title: direction };
-  return { createdAt: "desc" };
+  // Tri artiste : Prisma ne trie pas par champ d'une relation m-n ;
+  // on retombe sur createdAt et on trie en JS dans getAll.
+  return { createdAt: direction };
 };
 
 // Date de sortie précise : récupération paresseuse, comme le prix
@@ -116,28 +137,47 @@ export const AlbumService = {
   enrichReleaseDate,
   enrichEdition,
   enrichStyles,
-  getById: async (id) => prisma.album.findUnique({ where: { id } }),
+  getById: async (id) => prisma.album.findUnique({ where: { id }, include: { artists: true } }).then(mapAlbum),
   getUser: async (id) => prisma.user.findUnique({ where: { id } }),
+  // Bio d'un artiste : lue en base, sinon récupérée paresseusement
+  // depuis Discogs et persistée (best-effort, jamais bloquant).
+  getArtistBio: async (name) => {
+    const clean = String(name || "").trim();
+    if (!clean) return null;
+    const existing = await prisma.artist.findUnique({ where: { name: clean } });
+    if (existing?.bio) return existing.bio;
+    const bio = await DiscogsService.getArtistBio(clean);
+    if (!bio) return null;
+    await prisma.artist.upsert({ where: { name: clean }, update: { bio }, create: { name: clean, bio } });
+    return bio;
+  },
   getAll: async ({ artist, title, q, take, skip, sort, order }) =>
     prisma.album.findMany({
       where: buildWhere({ artist, title, q }),
-      include: { format: true, genres: true, styles: true, vinylVariant: true },
+      include: { format: true, genres: true, styles: true, vinylVariant: true, artists: true },
       orderBy: buildOrderBy(sort, order),
       take,
       skip,
+    }).then((albums) => {
+      const mapped = albums.map(mapAlbum);
+      if (sort === "artist") {
+        const dir = order === "asc" ? 1 : -1;
+        mapped.sort((a, b) => a.artist.localeCompare(b.artist) * dir);
+      }
+      return mapped;
     }),
   count: async ({ artist, title, q }) =>
     prisma.album.count({ where: buildWhere({ artist, title, q }) }),
   getOne: async (id) => {
     const album = await prisma.album.findUnique({
       where: { id },
-      include: { format: true, genres: true, styles: true, vinylVariant: true },
+      include: { format: true, genres: true, styles: true, vinylVariant: true, artists: true },
     });
     // Ouverture d'une fiche catalogue : complète la date précise,
     // l'édition (couleur) et les styles si Discogs les connaît.
     if (!album) return album;
     const enriched = await enrichReleaseDate(album);
-    return enrichStyles(await enrichEdition(enriched));
+    return mapAlbum(await enrichStyles(await enrichEdition(enriched)));
   },
   create: async (userId, data) => {
     return prisma.$transaction(async (tx) => {
@@ -165,7 +205,6 @@ export const AlbumService = {
         data: {
           title: data.title,
           color: data.color,
-          artist: data.artist,
           releaseDate: data.parsedYear,
           releaseMonth: data.parsedReleaseMonth ?? null,
           releaseDay: data.parsedReleaseDay ?? null,
@@ -183,8 +222,28 @@ export const AlbumService = {
             : undefined,
           format: data.formatId ? { connect: { id: data.formatId } } : undefined,
         },
-        include: { genres: true },
+        include: { genres: true, artists: true },
       });
+
+      // Artistes de l'album : on crée les Artist inconnus (un par nom,
+      // la chaîne `artist` est joinée par ", ") et on les lie à
+      // l'album.
+      const artistNames = splitArtistNames(data.artist);
+      if (artistNames.length) {
+        const artistRows = [];
+        for (const name of artistNames) {
+          const artist = await tx.artist.upsert({
+            where: { name },
+            update: {},
+            create: { name },
+          });
+          artistRows.push(artist);
+        }
+        await tx.album.update({
+          where: { id: album.id },
+          data: { artists: { connect: artistRows.map((a) => ({ id: a.id })) } },
+        });
+      }
 
       let userAlbum = null;
       if (data.addAlbumToCollection) {
@@ -202,10 +261,25 @@ export const AlbumService = {
           },
         });
       }
-      return { album, userAlbum };
+      return { album: mapAlbum(album), userAlbum };
     });
   },
-  update: async (id, data) => prisma.album.update({ where: { id }, data }),
+  update: async (id, data) => {
+    // L'artiste (si fourni) remplace la liste des artistes de l'album :
+    // on résout les noms en rows Artist puis on remplace la relation.
+    const { artist, ...rest } = data;
+    const updateData = { ...rest };
+    if (artist !== undefined) {
+      const names = splitArtistNames(artist);
+      const rows = [];
+      for (const name of names) {
+        const a = await prisma.artist.upsert({ where: { name }, update: {}, create: { name } });
+        rows.push(a);
+      }
+      updateData.artists = { set: rows.map((a) => ({ id: a.id })) };
+    }
+    return prisma.album.update({ where: { id }, data: updateData });
+  },
   delete: async (id) => prisma.album.delete({ where: { id } }),
 
   // Fiche utilisateur (avec album + état) pour l'estimation de prix.
@@ -213,7 +287,7 @@ export const AlbumService = {
   getUserAlbumForPrice: async (id) =>
     prisma.userAlbum.findUnique({
       where: { id },
-      include: { album: true, condition: true },
+      include: { album: { include: { artists: true } }, condition: true },
     }),
 
   // Mémorise l'id Discogs résolu sur l'album ( évite de re-chercher ).

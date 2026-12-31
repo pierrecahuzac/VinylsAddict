@@ -375,6 +375,31 @@ export const DiscogsService = {
     }
   },
 
+  // Bio Discogs d'un artiste (recherche type=artist puis /artists/:id).
+  // Best-effort : retourne null en cas d'échec/absence.
+  getArtistBio: async (name) => {
+    try {
+      const search = await discogsClient.get("/database/search", {
+        __discogsPriority: 2,
+        params: { q: name, type: "artist", per_page: 5 },
+      });
+      const results = search.data?.results || [];
+      const exact = results.find((r) => (r.title || "").toLowerCase() === String(name).toLowerCase()) || results[0];
+      if (!exact?.id) return null;
+      const resp = await discogsClient.get(`/artists/${exact.id}`, { __discogsPriority: 2 });
+      const raw = (resp.data?.profile || resp.data?.bio || "").trim();
+      // Discogs utilise du BBCode ([b], [a=…]…) : on garde le texte nu.
+      const bio = raw
+        .replace(/\[(\/?)(b|i|u|a(?:=[^\]]*)?)\]/gi, "")
+        .replace(/\[url(?:=[^\]]*)?\]/gi, "")
+        .replace(/\[\/?url\]/gi, "")
+        .trim();
+      return bio || null;
+    } catch {
+      return null;
+    }
+  },
+
   getEditions: async (ids) => {
     const uniqueIds = [...new Set(ids.map(String))].slice(0, 10);
     const editions = [];
