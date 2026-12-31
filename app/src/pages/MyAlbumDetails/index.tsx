@@ -746,15 +746,14 @@ const MyAlbumDetails = () => {
               </div>
             </div>
             <div className="space-y-1 pt-2 border-t border-white/10">
-              <p className="text-[10px] text-gray-400 font-bold uppercase">Exemplaires de mon édition</p>
-              <p className="text-sm text-gray-100 font-medium">{userAlbum?.editionSize ?? "—"}</p>
-              {album?.editionSize != null && (
-                <p className="text-[10px] text-gray-500">Édition globale : {album.editionSize} exemplaires</p>
-              )}
-            </div>
-            <div className="space-y-1">
-              <p className="text-[10px] text-gray-400 font-bold uppercase">Numéro de mon exemplaire</p>
-              <p className="text-sm text-gray-100 font-medium">{userAlbum?.copyNumber || "—"}</p>
+              <p className="text-[10px] text-gray-400 font-bold uppercase">Édition</p>
+              <p className="text-sm text-gray-100 font-medium">
+                {userAlbum?.copyNumber
+                  ? `Exemplaire n° ${userAlbum.copyNumber}${(album?.editionSize ?? userAlbum?.editionSize) ? ` sur ${album?.editionSize ?? userAlbum?.editionSize}` : ""}`
+                  : (album?.editionSize ?? userAlbum?.editionSize)
+                    ? `Édition limitée à ${album?.editionSize ?? userAlbum?.editionSize} exemplaires`
+                    : "—"}
+              </p>
             </div>
             <div className="flex items-center justify-between pt-2 border-t border-white/10">
               <p className="text-[10px] text-gray-400 font-bold uppercase">Dédicassé</p>
