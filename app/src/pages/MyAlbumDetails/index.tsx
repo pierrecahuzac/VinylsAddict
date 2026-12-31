@@ -112,9 +112,6 @@ const MyAlbumDetails = () => {
   const editModalRef = useRef<HTMLDivElement>(null);
   const deleteModalRef = useRef<HTMLDivElement>(null);
   const [isWishlisted, setIsWishlisted] = useState(false);
-  const [updatingSigned, setUpdatingSigned] = useState(false);
-  const [updatingGifted, setUpdatingGifted] = useState(false);
-  const [updatingEditionSize, setUpdatingEditionSize] = useState(false);
   const [modaleEditAlbum, setModaleEditAlbum] = useState(false);
   const [editForm, setEditForm] = useState<EditFormState>({
     price: "",
@@ -502,84 +499,7 @@ const MyAlbumDetails = () => {
     }
   };
 
-  const handleEditionSizeBlur = async (e: React.FocusEvent<HTMLInputElement>) => {
-    if (!userAlbum) return;
-    const raw = e.target.value;
-    const value = raw === "" ? null : Number(raw);
-    if (value !== null && (!Number.isInteger(value) || value < 1)) {
-      onError("Le nombre d'exemplaires doit être un entier positif.");
-      return;
-    }
-    if (value === (userAlbum.editionSize ?? null)) return;
-    setUpdatingEditionSize(true);
-    try {
-      await axios.put(
-        `${import.meta.env.VITE_BACKEND_URL_DEV}/collections/${userAlbum.id}`,
-        { editionSize: value },
-        { withCredentials: true },
-      );
-      await refreshDetails();
-    } catch {
-      onError("Erreur lors de la mise à jour.");
-    } finally {
-      setUpdatingEditionSize(false);
-    }
-  };
-
-  const handleCopyNumberBlur = async (e: React.FocusEvent<HTMLInputElement>) => {
-    if (!userAlbum) return;
-    const value = e.target.value.trim() || null;
-    if (value === (userAlbum.copyNumber ?? null)) return;
-    setUpdatingEditionSize(true);
-    try {
-      await axios.put(
-        `${import.meta.env.VITE_BACKEND_URL_DEV}/collections/${userAlbum.id}`,
-        { copyNumber: value },
-        { withCredentials: true },
-      );
-      await refreshDetails();
-    } catch {
-      onError("Erreur lors de la mise à jour.");
-    } finally {
-      setUpdatingEditionSize(false);
-    }
-  };
-
   const isAtLimit = (userAlbum?.images?.length || 0) >= 5;
-
-  const handleToggleSigned = async () => {
-    if (!userAlbum) return;
-    setUpdatingSigned(true);
-    try {
-      await axios.put(
-        `${import.meta.env.VITE_BACKEND_URL_DEV}/collections/${userAlbum.id}`,
-        { signed: !userAlbum.signed },
-        { withCredentials: true },
-      );
-      await refreshDetails();
-    } catch {
-      onError("Erreur lors de la mise à jour.");
-    } finally {
-      setUpdatingSigned(false);
-    }
-  };
-
-  const handleToggleGifted = async () => {
-    if (!userAlbum) return;
-    setUpdatingGifted(true);
-    try {
-      await axios.put(
-        `${import.meta.env.VITE_BACKEND_URL_DEV}/collections/${userAlbum.id}`,
-        { gifted: !userAlbum.gifted },
-        { withCredentials: true },
-      );
-      await refreshDetails();
-    } catch {
-      onError("Erreur lors de la mise à jour.");
-    } finally {
-      setUpdatingGifted(false);
-    }
-  };
 
   const handleImageUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -758,6 +678,7 @@ const MyAlbumDetails = () => {
           {/* Purchase Info Card */}
           <div className="bg-white/5/40 p-5 rounded-2xl border border-white/10/50 space-y-4">
             <h2 className="text-xs font-black uppercase tracking-widest text-gray-500 border-b border-white/10 pb-2">Infos d'acquisition</h2>
+          <p className="text-[11px] text-gray-600">Clique sur « Modifier » pour changer ces informations.</p>
             <div className="grid grid-cols-2 gap-4">
               <div className="space-y-1">
                 <p className="text-[10px] text-gray-400 font-bold uppercase flex items-center gap-1">
@@ -825,62 +746,39 @@ const MyAlbumDetails = () => {
               </div>
             </div>
             <div className="space-y-1 pt-2 border-t border-white/10">
-              <label htmlFor="my-edition-size" className="text-[10px] text-gray-400 font-bold uppercase">Exemplaires de mon édition (facultatif)</label>
-              <input
-                id="my-edition-size"
-                type="number"
-                min="1"
-                key={`${userAlbum?.id ?? "edition"}-${userAlbum?.editionSize ?? ""}`}
-                defaultValue={userAlbum?.editionSize ?? ""}
-                onBlur={handleEditionSizeBlur}
-                placeholder="Ex : 100"
-                disabled={updatingEditionSize}
-                className="w-full bg-white/5 border border-white/10 rounded-lg p-2 text-sm text-gray-100 focus:outline-none focus:border-[#10b981] disabled:opacity-50"
-              />
+              <p className="text-[10px] text-gray-400 font-bold uppercase">Exemplaires de mon édition</p>
+              <p className="text-sm text-gray-100 font-medium">{userAlbum?.editionSize ?? "—"}</p>
               {album?.editionSize != null && (
                 <p className="text-[10px] text-gray-500">Édition globale : {album.editionSize} exemplaires</p>
               )}
             </div>
             <div className="space-y-1">
-              <label htmlFor="my-copy-number" className="text-[10px] text-gray-400 font-bold uppercase">Numéro de mon exemplaire (ex : 4/10)</label>
-              <input
-                id="my-copy-number"
-                type="text"
-                key={`${userAlbum?.id ?? "copy"}-${userAlbum?.copyNumber ?? ""}`}
-                defaultValue={userAlbum?.copyNumber ?? ""}
-                onBlur={handleCopyNumberBlur}
-                placeholder="Ex : 4/10"
-                disabled={updatingEditionSize}
-                className="w-full bg-white/5 border border-white/10 rounded-lg p-2 text-sm text-gray-100 focus:outline-none focus:border-[#10b981] disabled:opacity-50"
-              />
+              <p className="text-[10px] text-gray-400 font-bold uppercase">Numéro de mon exemplaire</p>
+              <p className="text-sm text-gray-100 font-medium">{userAlbum?.copyNumber || "—"}</p>
             </div>
             <div className="flex items-center justify-between pt-2 border-t border-white/10">
               <p className="text-[10px] text-gray-400 font-bold uppercase">Dédicassé</p>
-              <button
-                onClick={handleToggleSigned}
-                disabled={updatingSigned}
-                className={`px-3 py-1 rounded-full text-xs font-bold border transition ${
+              <span
+                className={`px-3 py-1 rounded-full text-xs font-bold border ${
                   userAlbum?.signed
                     ? "bg-amber-500/20 text-amber-400 border-amber-500/40"
                     : "bg-white/5 text-gray-400 border-white/10"
-                } disabled:opacity-50`}
+                }`}
               >
-                {updatingSigned ? "..." : userAlbum?.signed ? "Oui" : "Non"}
-              </button>
+                {userAlbum?.signed ? "Oui" : "Non"}
+              </span>
             </div>
             <div className="flex items-center justify-between pt-2 border-t border-white/10">
               <p className="text-[10px] text-gray-400 font-bold uppercase">Offert</p>
-              <button
-                onClick={handleToggleGifted}
-                disabled={updatingGifted}
-                className={`px-3 py-1 rounded-full text-xs font-bold border transition ${
+              <span
+                className={`px-3 py-1 rounded-full text-xs font-bold border ${
                   userAlbum?.gifted
                     ? "bg-pink-500/20 text-pink-400 border-pink-500/40"
                     : "bg-white/5 text-gray-400 border-white/10"
-                } disabled:opacity-50`}
+                }`}
               >
-                {updatingGifted ? "..." : userAlbum?.gifted ? "Oui" : "Non"}
-              </button>
+                {userAlbum?.gifted ? "Oui" : "Non"}
+              </span>
             </div>
           </div>
 
