@@ -1,4 +1,5 @@
 import { WishlistService } from "../services/wishlist.service.js";
+import { mapAlbum } from "../services/album.service.js";
 
 const WishlistController = {
   getUserWishlist: async (req, res) => {
@@ -7,7 +8,7 @@ const WishlistController = {
       const userWishlist = await WishlistService.getAllByUser(userId);
 
       const flattenedWishlist = userWishlist.map((item) => ({
-        ...item.album,
+        ...mapAlbum(item.album),
         wishlistId: item.id,
       }));
 

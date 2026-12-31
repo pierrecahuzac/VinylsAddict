@@ -30,7 +30,6 @@ model User {
 model Album {
   id             String        @id @default(uuid())
   title          String
-  artist         String
   releaseDate    Int?
   // Précision optionnelle de la sortie : année seule, ou année + mois,
   // ou année + mois + jour (source Discogs `released`, complétés à la
@@ -55,6 +54,7 @@ model Album {
   marketPriceAt  DateTime?
   genres         Genre[]       @relation("AlbumGenres")
   styles         Style[]       @relation("AlbumStyles")
+  artists        Artist[]      @relation("AlbumArtists")
   vinylVariantId String?
   vinylVariant   VinylVariant? @relation(fields: [vinylVariantId], references: [id])
   formatId       String
@@ -63,6 +63,12 @@ model Album {
   wishlistedBy   Wishlist[]
 
   @@index([userId])
+}
+
+model Artist {
+  id    String @id @default(uuid())
+  name  String @unique
+  albums Album[] @relation("AlbumArtists")
 }
 
 model UserAlbum {

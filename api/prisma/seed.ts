@@ -125,7 +125,7 @@ if (process.env.NODE_ENV === "development") {
     const existingAlbum = await prisma.album.findFirst({
       where: {
         title: albumData.title,
-        artist: albumData.artist,
+        artists: { some: { name: albumData.artist } },
         userId: user.id
       }
     });
@@ -147,7 +147,7 @@ if (process.env.NODE_ENV === "development") {
       await prisma.album.create({
         data: {
           title: albumData.title,
-          artist: albumData.artist,
+          artists: { connectOrCreate: albumData.artist.split(",").map((n) => n.trim()).filter(Boolean).map((name) => ({ where: { name }, create: { name } })) },
           releaseDate: albumData.releaseDate,
           trackCount: albumData.trackCount,
           coverUrl: albumData.coverURL,

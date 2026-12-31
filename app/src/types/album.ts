@@ -77,7 +77,10 @@ export type AlbumState = AlbumFormState;
 export interface AlbumData {
   id: string;
   title: string;
+  /** Chaîne joinée des artistes (", ") — compat affichage. */
   artist: string;
+  /** Noms des artistes de l'album (relation Album↔Artist côté API). */
+  artists?: string[];
   coverUrl?: string;
   releaseDate?: string | number;
   /** Mois (1-12) et jour (1-31) de sortie, quand ils sont connus. */

@@ -2,7 +2,7 @@ import prisma from "../database/prismaClient.js";
 import bcryptjs from "bcryptjs";
 import jwt from "jsonwebtoken";
 import { deleteUserAndAnonymize } from "../services/user.service.js";
-import { AlbumService } from "../services/album.service.js";
+import { AlbumService, mapAlbum } from "../services/album.service.js";
 
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
@@ -209,6 +209,7 @@ const Usercontroller = {
               format: true,
               styles: true,
               genres: true,
+              artists: true,
             },
           },
           condition: true,
@@ -224,7 +225,7 @@ const Usercontroller = {
       // Ouverture de la fiche collection : complète la date de sortie
       // précise depuis Discogs si elle manque encore (voir album.service).
       if (userAlbum.album) {
-        userAlbum.album = await AlbumService.enrichReleaseDate(userAlbum.album);
+        userAlbum.album = mapAlbum(await AlbumService.enrichReleaseDate(userAlbum.album));
       }
       return res
         .status(200)
@@ -286,6 +287,7 @@ const Usercontroller = {
               format: true,
               styles: true,
               genres: true,
+              artists: true,
             },
           },
           images: true,
@@ -293,6 +295,7 @@ const Usercontroller = {
         },
       });
 
+      allUserAlbums.forEach((ua) => { ua.album = mapAlbum(ua.album); });
       if (allUserAlbums.length < 1) {
         return res
           .status(200)
@@ -420,7 +423,7 @@ const Usercontroller = {
           select: {
             id: true,
             title: true,
-            artist: true,
+            artists: { select: { name: true } },
             coverUrl: true,
             _count: { select: { userAlbums: true } },
           },
@@ -470,7 +473,8 @@ const Usercontroller = {
           .map((album) => ({
             id: album.id,
             title: album.title,
-            artist: album.artist,
+            artist: (album.artists || []).map((a) => a.name).join(", "),
+            artists: (album.artists || []).map((a) => a.name),
             coverUrl: album.coverUrl,
             owners: album._count.userAlbums,
           })),

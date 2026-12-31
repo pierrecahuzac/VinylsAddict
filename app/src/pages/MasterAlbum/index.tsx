@@ -20,6 +20,7 @@ import { AlbumEditModal, AlbumDeleteModal } from "../../components/AlbumModals";
 import { translateColorToFr } from "../../lib/color";
 import ColorSwatch from "../../components/ColorSwatch/index.tsx";
 import OtherCopies from "../../components/OtherCopies/index.tsx";
+import ArtistLinks from "../../components/ArtistLinks/index.tsx";
 import { formatReleaseDate } from "../../lib/releaseDate";
 import { discogsReleaseUrl } from "../../lib/discogs";
 import { IoTrendingUpOutline } from "react-icons/io5";
@@ -312,12 +313,7 @@ const MasterAlbum = () => {
             </button>
           </h1>
           <p className="text-[#10b981] font-semibold text-lg">
-            <button
-              onClick={() => masterAlbumDetails?.artist && navigate(`/artist/${encodeURIComponent(masterAlbumDetails.artist)}`)}
-              className="hover:underline"
-            >
-              {masterAlbumDetails?.artist}
-            </button>
+            <ArtistLinks artist={masterAlbumDetails?.artist} className="hover:underline" />
           </p>
         </div>
 
