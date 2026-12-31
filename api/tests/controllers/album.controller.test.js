@@ -14,6 +14,7 @@ vi.mock('../../database/prismaClient.js', () => ({
       delete: vi.fn(),
     },
     user: { findUnique: vi.fn() },
+    artist: { upsert: vi.fn() },
     $transaction: vi.fn(),
   },
 }));
@@ -65,7 +66,7 @@ describe('AlbumController', () => {
         where: {
           OR: [
             { title: { contains: 'pink', mode: 'insensitive' } },
-            { artist: { contains: 'pink', mode: 'insensitive' } },
+            { artists: { some: { name: { contains: 'pink', mode: 'insensitive' } } } },
           ],
         },
       }),
@@ -178,6 +179,7 @@ describe('AlbumController', () => {
     prisma.album.findUnique.mockResolvedValue(existing ?? { id: 'a1', userId: 'u1' });
     prisma.user.findUnique.mockResolvedValue({ id: 'u1', role: 'USER' });
     prisma.album.update.mockResolvedValue({ id: 'a1', title: 'T' });
+    prisma.artist.upsert.mockResolvedValue({ id: 'ar1', name: 'A2' });
   };
 
   it('update élargi : champs techniques + relations envoyés à Prisma', async () => {
@@ -205,6 +207,7 @@ describe('AlbumController', () => {
         vinylVariant: { connect: { id: 'v1' } },
         genres: { set: [{ id: 'g1' }] },
         styles: { set: [{ id: 's1' }] },
+        artists: { set: [{ id: 'ar1' }] },
       }),
     );
   });

@@ -345,7 +345,7 @@ export const DiscogsController = {
 
       const userAlbums = await prisma.userAlbum.findMany({
         where: { userId },
-        include: { album: true },
+        include: { album: { include: { artists: true } } },
       });
 
       let total = 0;
@@ -373,7 +373,7 @@ export const DiscogsController = {
         const entry = {
           value: round2(value),
           title: userAlbum.album?.title || "",
-          artist: userAlbum.album?.artist || "",
+          artist: (userAlbum.album?.artists || []).map((a) => a.name).join(", ") || userAlbum.album?.artist || "",
           at: at ? new Date(at).toISOString() : null,
         };
         if (!min || entry.value < min.value) min = entry;

@@ -8,6 +8,7 @@ export interface AdminStatsData {
     id: string;
     title: string;
     artist: string;
+    artists?: string[];
     coverUrl?: string | null;
     owners: number;
   }[];

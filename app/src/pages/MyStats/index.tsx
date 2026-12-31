@@ -177,7 +177,10 @@ const MyStats = () => {
     const totalValue = prices.reduce((acc, price) => acc + price, 0);
     const averagePrice = prices.length ? totalValue / prices.length : 0;
 
-    const topArtists = countBy(albums, (item) => item.album?.artist).slice(0, 5);
+    const expanded = albums.flatMap((item) =>
+      (item.album?.artists?.length ? item.album.artists : [item.album?.artist]).filter(Boolean).map((name) => ({ ...item, album: { ...item.album!, artist: name as string } })),
+    );
+    const topArtists = countBy(expanded, (item) => item.album?.artist).slice(0, 5);
     const topGenres = countBy(
       albums.flatMap((item) => item.album?.genres ?? []),
       (genre) => genre.nameFR || genre.name,
@@ -205,9 +208,11 @@ const MyStats = () => {
   const artistCovers = useMemo(() => {
     const map = new Map<string, string | undefined>();
     for (const item of albums) {
-      const artist = item.album?.artist;
-      if (!artist || map.has(artist)) continue;
-      map.set(artist, item.album?.coverUrl);
+      const names = item.album?.artists?.length ? item.album.artists : [item.album?.artist];
+      for (const artist of names) {
+        if (!artist || map.has(artist)) continue;
+        map.set(artist, item.album?.coverUrl);
+      }
     }
     return map;
   }, [albums]);
