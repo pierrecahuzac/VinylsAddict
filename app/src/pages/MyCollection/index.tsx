@@ -14,8 +14,9 @@ import type { AlbumState, UserAlbumData } from "../../types/album.ts";
 import Modale from "../../components/Modale/index.tsx";
 import AddAlbumFab from "../../components/AddAlbumFab/index.tsx";
 import Album from "../../components/Album/index.tsx";
-import { ALBUM_GRID_CLASS } from "../../lib/layout.ts";
 import AlphabetIndex from "../../components/AlphabetIndex/index.tsx";
+import Shelf from "../../components/Shelf/index.tsx";
+import { splitArtistNames } from "../../lib/artist.ts";
 import SearchFilter from "../../components/SearchFilter/index.tsx";
 import SortBar from "../../components/SortBar/index.tsx";
 import { matchesSearch } from "../../lib/search.ts";
@@ -149,6 +150,30 @@ const MyCollection = () => {
       }),
     [displayAlbums, sort],
   );
+  // Tableau de bord façon Bubble : albums, artistes, valeur, genres préférés.
+  const dashboard = useMemo(() => {
+    const artistNames = new Set<string>();
+    const genreCounts = new Map<string, number>();
+    let totalPrice = 0;
+    for (const item of albums) {
+      for (const n of splitArtistNames(item.album?.artists?.length ? item.album.artists.join(", ") : item.album?.artist)) {
+        artistNames.add(n);
+      }
+      for (const g of item.album?.genres || []) {
+        const name = g.nameFR || g.name;
+        if (!name) continue;
+        genreCounts.set(name, (genreCounts.get(name) || 0) + 1);
+      }
+      const price = Number(item.price);
+      if (Number.isFinite(price) && price > 0) totalPrice += price;
+    }
+    const topGenres = [...genreCounts.entries()]
+      .sort((a, b) => b[1] - a[1])
+      .slice(0, 3)
+      .map(([name, count]) => ({ name, count, pct: albums.length ? Math.round((count / albums.length) * 100) : 0 }));
+    return { artistCount: artistNames.size, totalPrice, topGenres };
+  }, [albums]);
+
   // L'index par lettre ne s'affiche que s'il y a des groupes (pas sur « Année »)
   const showGroups = groups.length > 0;
   const handleSort = (key: SortKey) => setSort((current) => nextSort(current, key));
@@ -168,6 +193,34 @@ const MyCollection = () => {
           </div>
         )}
       </header>
+
+      {!isLoading && albums.length > 0 && (
+        <section aria-label="Résumé de la collection" className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+          <div className="rounded-2xl border border-white/10 bg-white/5 p-4 text-center">
+            <p className="text-2xl font-black text-white">{albums.length}</p>
+            <p className="text-[11px] font-bold uppercase tracking-widest text-gray-500">Albums</p>
+          </div>
+          <div className="rounded-2xl border border-white/10 bg-white/5 p-4 text-center">
+            <p className="text-2xl font-black text-white">{dashboard.artistCount}</p>
+            <p className="text-[11px] font-bold uppercase tracking-widest text-gray-500">Artistes</p>
+          </div>
+          <div className="rounded-2xl border border-white/10 bg-white/5 p-4 text-center">
+            <p className="text-2xl font-black text-white">{dashboard.totalPrice.toLocaleString("fr-FR")} €</p>
+            <p className="text-[11px] font-bold uppercase tracking-widest text-gray-500">Valeur d'achat</p>
+          </div>
+          <div className="rounded-2xl border border-white/10 bg-white/5 p-4">
+            <p className="text-[11px] font-bold uppercase tracking-widest text-gray-500 text-center">Genres préférés</p>
+            <div className="mt-2 space-y-1.5">
+              {dashboard.topGenres.length ? dashboard.topGenres.map((g) => (
+                <div key={g.name}>
+                  <div className="flex justify-between text-[11px] text-gray-300"><span>{g.name}</span><span className="text-gray-500">{g.count}</span></div>
+                  <div className="h-1.5 rounded-full bg-white/10"><div className="h-full rounded-full bg-[#10b981]" style={{ width: `${g.pct}%` }} /></div>
+                </div>
+              )) : <p className="text-[11px] text-gray-500 text-center">—</p>}
+            </div>
+          </div>
+        </section>
+      )}
 
       {albums.length > 0 && (
         <SearchFilter
@@ -225,9 +278,9 @@ const MyCollection = () => {
                   <h2 className="mb-3 border-b border-white/10 pb-1 text-lg font-black text-[#10b981]">
                     {group.letter}
                   </h2>
-                  <div role="list" className={ALBUM_GRID_CLASS}>
+                  <div role="list" className="flex flex-col gap-1">
                     {group.items.map((item: UserAlbumData) => (
-                      <Album
+                      <Album variant="row"
                         id={item.id}
                         key={item.id}
                         title={item?.album?.title}
@@ -242,15 +295,16 @@ const MyCollection = () => {
                       />
                     ))}
                   </div>
+                  <Shelf />
                 </section>
               ))}
             </div>
             <AlphabetIndex groups={groups} onSelect={scrollToLetter} />
           </div>
         ) : (
-          <div role="list" className={ALBUM_GRID_CLASS}>
+          <div role="list" className="flex flex-col gap-1">
             {displayAlbums.map((item: UserAlbumData) => (
-              <Album
+              <Album variant="row"
                 id={item.id}
                 key={item.id}
                 title={item?.album?.title}

@@ -3,7 +3,8 @@ import { useNavigate, useParams } from "react-router-dom";
 import axios from "axios";
 import Album from "../../components/Album/index.tsx";
 import { IoArrowBackOutline, IoChevronDown, IoChevronUp } from "react-icons/io5";
-import { ALBUM_GRID_CLASS } from "../../lib/layout.ts";
+import Shelf from "../../components/Shelf/index.tsx";
+import { useMemo } from "react";
 
 interface ArtistAlbum {
   id: string;
@@ -12,6 +13,7 @@ interface ArtistAlbum {
   coverUrl?: string;
   releaseDate?: number | string;
   color?: string;
+  genres?: Array<{ id: string; name: string; nameFR?: string }>;
 }
 
 const Artist = () => {
@@ -61,6 +63,30 @@ const Artist = () => {
   }, [artistName]);
 
 
+  // Discographie façon Bubble : albums triés par année, groupés en
+  // étagères par décennie ; en-tête « série » avec genres et span d'années.
+  const { byDecade, yearsLabel, topGenres } = useMemo(() => {
+    const sorted = [...albums].sort((a, b) => Number(a.releaseDate || 0) - Number(b.releaseDate || 0));
+    const years = sorted.map((a) => Number(a.releaseDate)).filter((y) => Number.isFinite(y) && y > 0);
+    const genreCounts = new Map<string, number>();
+    for (const a of albums) for (const g of a.genres || []) {
+      const n = g.nameFR || g.name;
+      genreCounts.set(n, (genreCounts.get(n) || 0) + 1);
+    }
+    const map = new Map<string, ArtistAlbum[]>();
+    for (const a of sorted) {
+      const y = Number(a.releaseDate);
+      const label = Number.isFinite(y) && y > 0 ? `${Math.floor(y / 10) * 10}s` : "Sans année";
+      if (!map.has(label)) map.set(label, []);
+      map.get(label)!.push(a);
+    }
+    return {
+      byDecade: [...map.entries()],
+      yearsLabel: years.length ? (Math.min(...years) === Math.max(...years) ? `${Math.min(...years)}` : `${Math.min(...years)}–${Math.max(...years)}`) : null,
+      topGenres: [...genreCounts.entries()].sort((a, b) => b[1] - a[1]).slice(0, 3).map(([n]) => n),
+    };
+  }, [albums]);
+
   return (
     <div className="p-4 flex flex-col gap-6 max-w-6xl mx-auto w-full">
       <header className="space-y-3">
@@ -79,6 +105,8 @@ const Artist = () => {
           ) : (
             <>
               <span className="text-[#10b981] font-bold">{albums.length}</span> album{albums.length > 1 ? "s" : ""} trouvé{albums.length > 1 ? "s" : ""}
+              {yearsLabel && <span> · {yearsLabel}</span>}
+              {topGenres.length > 0 && <span> · {topGenres.join(" · ")}</span>}
             </>
           )}
         </div>
@@ -110,10 +138,26 @@ const Artist = () => {
           <p className="text-center text-gray-500 py-10 italic">
             Aucun album trouvé pour {artistName}.
           </p>
+        ) : byDecade.length > 1 ? (
+          <div className="space-y-8">
+            {byDecade.map(([decade, items]) => (
+              <section key={decade}>
+                <h3 className="mb-3 border-b border-white/10 pb-1 text-lg font-black text-[#10b981]">
+                  {decade} <span className="text-sm font-bold text-gray-500">· {items.length} album{items.length > 1 ? "s" : ""}</span>
+                </h3>
+                <div role="list" className="flex flex-col gap-1">
+                  {items.map((item) => (
+                    <Album variant="row" key={item.id} id={item.id} title={item.title} artist={item.artist} cover={item.coverUrl} year={String(item.releaseDate ?? "")} color={item.color} href={`/album/${item.id}`} className="w-full" />
+                  ))}
+                </div>
+                <Shelf />
+              </section>
+            ))}
+          </div>
         ) : (
-          <div role="list" className={ALBUM_GRID_CLASS}>
+          <div role="list" className="flex flex-col gap-1">
             {albums.map((item) => (
-              <Album
+              <Album variant="row"
                 id={item.id}
                 key={item.id}
                 title={item.title}
